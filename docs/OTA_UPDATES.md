@@ -44,6 +44,9 @@ patch**, Run workflow:
   than the App Store one. To reach everyone, patch every release that is
   still widely installed; each needs its own run.
 - `platforms`: both, or one.
+- `xcode`: the Xcode the release was built with (the Release run summary
+  says). `27.2` for releases from now on; `26.6` for `1.0.1+1001`, the one
+  release built before the switch to Xcode 27.
 - `track`: `staging` first if you want to try it on your own phone (see
   below), else `stable`.
 
@@ -87,6 +90,11 @@ looks right.
   (`shorebird usage` shows where you are).
 - The Flutter version is pinned in `release.yml` (`FLUTTER_VERSION`); patches
   are always built with their release's own Flutter version.
+- iOS builds run on GitHub's `xcode-27` runner with Xcode 27.2
+  (`XCODE_VERSION` in `release.yml`). Apple requires the iOS 27 SDK for
+  uploads from April 2027 (ITMS-90725). When moving to a newer Xcode, add it
+  to `patch.yml`'s `xcode` choices and keep the old one while its releases
+  still need patches.
 
 ## One-time setup
 

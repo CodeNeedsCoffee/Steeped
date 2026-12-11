@@ -124,10 +124,19 @@ jobs:
 
   ios:
     needs: checks
-    runs-on: macos-26
+    # Apple requires the iOS 27 SDK (Xcode 27) for uploads from April 2027
+    # (ITMS-90725). Keep XCODE_VERSION in step with patch.yml's default.
+    runs-on: xcode-27
     timeout-minutes: 75
+    env:
+      XCODE_VERSION: "27.2"
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
+          xcodebuild -version
 
       - uses: shorebirdtech/setup-shorebird@v1
         with:
@@ -171,7 +180,7 @@ jobs:
       - name: Summary
         run: |
           version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')+$((1000 + GITHUB_RUN_NUMBER))"
-          echo "Shorebird release **$version** (${GITHUB_REF_NAME}). Patch it with release_version \`$version\`." >> "$GITHUB_STEP_SUMMARY"
+          echo "Shorebird release **$version** (${GITHUB_REF_NAME}), built with Xcode $XCODE_VERSION. Patch it with release_version \`$version\` and xcode \`$XCODE_VERSION\`." >> "$GITHUB_STEP_SUMMARY"
 
   ios-submit:
     if: github.ref_name == 'main'

@@ -24,6 +24,11 @@ on:
         type: choice
         options: [android-and-ios, android, ios]
         default: android-and-ios
+      xcode:
+        description: Xcode the release was built with (iOS; the Release run summary says). 26.6 for 1.0.1+1001
+        type: choice
+        options: ["27.2", "26.6"]
+        default: "27.2"
       track:
         description: Track (staging = only devices you point at it, for testing first)
         type: choice
@@ -62,10 +67,18 @@ jobs:
 
   ios:
     if: inputs.platforms != 'android'
-    runs-on: macos-26
+    # Build a patch with the same Xcode as its release, so Shorebird sees no
+    # toolchain difference. Xcode 26 lives on macos-26, Xcode 27 on xcode-27.
+    runs-on: ${{ startsWith(inputs.xcode, '26.') && 'macos-26' || 'xcode-27' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s "/Applications/Xcode_${{ inputs.xcode }}.app"
+          xcodebuild -version
+
       - uses: shorebirdtech/setup-shorebird@v1
         with:
           cache: true
