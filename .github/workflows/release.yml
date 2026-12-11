@@ -1,0 +1,214 @@
+# Store builds, made with Shorebird so they can be patched over the air later
+# (patch.yml). See docs/OTA_UPDATES.md.
+#
+#   push to main     Android to Google Play (closed testing - Alpha), iOS to App Store
+#                    Connect and submitted for App Review
+#   push to preview  iOS to TestFlight: "Steeped Alpha Testers" and "Public
+#                    Beta" (what Xcode Cloud's Preview workflow did)
+#
+# Builds go through `shorebird release` instead of `flutter build`: the app
+# then carries Shorebird's engine and every build is registered with
+# Shorebird as a release, so it can be patched. Xcode Cloud can't do this (it
+# runs xcodebuild itself, without Shorebird's engine), so its workflows are
+# turned off once this one works.
+#
+# Build number: 1000 + this workflow's run number, shared by both branches and
+# both stores, so every build is "<pubspec version>+<n>" everywhere and never
+# repeats. The offset keeps it above every build uploaded before (iOS reached
+# 25, Android used 100 + the old workflow's run number).
+#
+# Repository secrets:
+#   SHOREBIRD_TOKEN          an API key of the Shorebird service account steeped-ci
+#   ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS,
+#   ANDROID_KEY_PASSWORD     upload keystore
+#   PLAY_SERVICE_ACCOUNT_JSON  Google Play API service account
+#   ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY  App Store Connect API team key.
+#     It also signs the iOS build (cloud-managed certificates), so its role
+#     must be Admin.
+# Repository variable:
+#   PLAY_RELEASE_STATUS      completed (default) | draft, to hold Android
+#                            releases for a manual rollout
+name: Release
+
+on:
+  push:
+    branches: [main, preview]
+  workflow_dispatch:
+
+env:
+  SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+  FLUTTER_VERSION: "3.44.8" # Shorebird serves this version; patches reuse the release's own
+  ASC_APP_ID: "6797693643"
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test
+
+  android:
+    if: github.ref_name == 'main'
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: Decode upload keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$KEYSTORE_B64" || { echo "ANDROID_KEYSTORE_BASE64 secret is missing"; exit 1; }
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/upload-keystore.jks"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/upload-keystore.jks" >> "$GITHUB_ENV"
+
+      - name: Shorebird release (signed app bundle)
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: >
+          shorebird release android
+          --flutter-version="$FLUTTER_VERSION"
+          --build-number=$((1000 + GITHUB_RUN_NUMBER))
+
+      - name: Play release notes
+        env:
+          NOTES: ${{ github.event.head_commit.message }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          printf '%s' "${NOTES:-Bug fixes and improvements}" | head -c 500 > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: steeped-release-aab
+          path: build/app/outputs/bundle/release/app-release.aab
+          retention-days: 30
+
+      # Straight to the closed test, where the testers are (and which counts
+      # toward the 12-testers-for-14-days rule before production access).
+      - name: Upload to Google Play (closed testing - Alpha)
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.codeneedscoffee.steeped
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          track: alpha
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+
+  ios:
+    needs: checks
+    runs-on: macos-26
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+
+      - name: App Store Connect API key
+        env:
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: |
+          test -n "$ASC_PRIVATE_KEY" || { echo "ASC_PRIVATE_KEY secret is missing"; exit 1; }
+          printf '%s\n' "$ASC_PRIVATE_KEY" > "$RUNNER_TEMP/asc_key.p8"
+
+      # Built unsigned and not yet published to Shorebird: the archive is signed
+      # by Apple's cloud signing in the next step, and only once App Store
+      # Connect has the build does Shorebird learn about the release.
+      - name: Shorebird release (unsigned archive)
+        run: >
+          shorebird release ios
+          --flutter-version="$FLUTTER_VERSION"
+          --build-number=$((1000 + GITHUB_RUN_NUMBER))
+          --no-codesign
+          --no-upload
+
+      - name: Sign and upload to App Store Connect
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: >
+          xcodebuild -exportArchive
+          -archivePath build/ios/archive/Runner.xcarchive
+          -exportOptionsPlist ios/ExportOptionsUpload.plist
+          -exportPath "$RUNNER_TEMP/export"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$RUNNER_TEMP/asc_key.p8"
+          -authenticationKeyID "$ASC_KEY_ID"
+          -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+
+      - name: Publish the release to Shorebird
+        run: shorebird release --upload-from build/shorebird/
+
+      - name: Summary
+        run: |
+          version="$(grep '^version:' pubspec.yaml | sed 's/version: *//; s/+.*//')+$((1000 + GITHUB_RUN_NUMBER))"
+          echo "Shorebird release **$version** (${GITHUB_REF_NAME}). Patch it with release_version \`$version\`." >> "$GITHUB_STEP_SUMMARY"
+
+  ios-submit:
+    if: github.ref_name == 'main'
+    needs: ios
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pyjwt[crypto]"
+      - name: Submit to App Review
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          RELEASE_NOTES: ${{ github.event.head_commit.message }}
+        run: BUILD_NUMBER=$((1000 + GITHUB_RUN_NUMBER)) python .github/scripts/submit_for_review.py
+
+  ios-testflight:
+    if: github.ref_name == 'preview'
+    needs: ios
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "pyjwt[crypto]"
+      - name: Send to TestFlight testers
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+          RELEASE_NOTES: ${{ github.event.head_commit.message }}
+          # Steeped Alpha Testers, Public Beta
+          BETA_GROUP_IDS: 8a62db60-928c-4dfe-8844-eab84d8a5c79,1cf8b191-a8e4-4df3-82e5-032be9018a4a
+        run: BUILD_NUMBER=$((1000 + GITHUB_RUN_NUMBER)) python .github/scripts/testflight_distribute.py

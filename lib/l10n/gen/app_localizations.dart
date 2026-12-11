@@ -1240,6 +1240,42 @@ abstract class AppLocalizations {
   /// **'Changing your password signs you out on your other devices. This one stays signed in.'**
   String get changingYourPasswordSignsYou;
 
+  /// No description provided for @appUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'App updates'**
+  String get appUpdates;
+
+  /// No description provided for @appUpdatesUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Built without Shorebird: no over-the-air updates'**
+  String get appUpdatesUnavailable;
+
+  /// No description provided for @appUpdatesStoreBuild.
+  ///
+  /// In en, this message translates to:
+  /// **'Store build, no patch installed'**
+  String get appUpdatesStoreBuild;
+
+  /// No description provided for @appUpdatesPatch.
+  ///
+  /// In en, this message translates to:
+  /// **'Patch {number}'**
+  String appUpdatesPatch(int number);
+
+  /// No description provided for @appUpdatesPatchReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Patch {current}, patch {next} applies on next launch'**
+  String appUpdatesPatchReady(int current, int next);
+
+  /// No description provided for @appUpdatesStorePatchReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Store build, patch {next} applies on next launch'**
+  String appUpdatesStorePatchReady(int next);
+
   /// No description provided for @logs.
   ///
   /// In en, this message translates to:

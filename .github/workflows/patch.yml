@@ -1,0 +1,78 @@
+# Ships a Dart-only change over the air with Shorebird: phones running the
+# targeted store release download it on their next launch and run it on the
+# launch after. Started by hand from the Actions tab (Run workflow), on main,
+# after the change is merged. See docs/OTA_UPDATES.md.
+#
+# Shorebird refuses the patch if it finds native changes (a new plugin,
+# permission, Info.plist or manifest entry) or changed assets: those need a
+# store release (release.yml).
+#
+# Signs in to Shorebird with the SHOREBIRD_TOKEN secret (an API key of the
+# service account steeped-ci).
+name: Shorebird patch
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        # No "latest": preview (TestFlight) builds are Shorebird releases too,
+        # so the newest release may be a beta build, not the App Store one.
+        description: 'Release to patch, e.g. 1.0.1+1012 (the Release run summary shows it)'
+        required: true
+      platforms:
+        description: Platforms to patch
+        type: choice
+        options: [android-and-ios, android, ios]
+        default: android-and-ios
+      track:
+        description: Track (staging = only devices you point at it, for testing first)
+        type: choice
+        options: [stable, staging]
+        default: stable
+
+env:
+  SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+
+concurrency:
+  group: shorebird-patch
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  android:
+    if: inputs.platforms != 'ios'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+      - name: Shorebird patch
+        run: >
+          shorebird patch android
+          --release-version="${{ inputs.release_version }}"
+          --track="${{ inputs.track }}"
+
+  ios:
+    if: inputs.platforms != 'android'
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shorebirdtech/setup-shorebird@v1
+        with:
+          cache: true
+      # A patch carries only compiled Dart code, nothing Apple signs.
+      - name: Shorebird patch
+        run: >
+          shorebird patch ios
+          --release-version="${{ inputs.release_version }}"
+          --track="${{ inputs.track }}"
+          --no-codesign

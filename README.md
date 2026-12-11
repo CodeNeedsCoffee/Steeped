@@ -60,6 +60,7 @@ Locked in during Phase 0 of the build plan — see the old build plan (`git show
 - [`PLAN.md`](PLAN.md) — the single plan: phased work, how each item is built and tested on the
   virtual Android device, and the remaining roadmap.
 - [`ROADMAP.md`](ROADMAP.md) — a lightweight, at-a-glance status tracker, updated as work lands.
+- [`docs/OTA_UPDATES.md`](docs/OTA_UPDATES.md) — store releases and over-the-air patches with Shorebird.
 
 ## Getting Started
 

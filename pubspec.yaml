@@ -16,7 +16,7 @@ publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 # https://developer.apple.com/library/archive/documentation/General/Reference/InfoPlistKeyReference/Articles/CoreFoundationKeys.html
 # In Windows, build-name is used as the major, minor, and patch parts
 # of the product and file versions while build-number is used as the build suffix.
-version: 1.0.0+2
+version: 1.0.1+2
 
 environment:
   sdk: ^3.12.2
@@ -79,6 +79,7 @@ dependencies:
   # system `mpv` binary; unlike just_audio_media_kit it doesn't conflict with
   # epub_view.
   just_audio_mpv: ^0.1.7
+  shorebird_code_push: ^2.0.7
 
 dev_dependencies:
   flutter_test:
@@ -117,6 +118,7 @@ flutter:
   assets:
     - assets/icon/steeped_logo.png
     - assets/audio/sleep_chime.wav
+    - shorebird.yaml
 
   # To add assets to your application, add an assets section, like this:
   # assets:

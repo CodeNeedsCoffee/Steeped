@@ -708,6 +708,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Changing your password signs you out on your other devices. This one stays signed in.';
 
   @override
+  String get appUpdates => 'App updates';
+
+  @override
+  String get appUpdatesUnavailable =>
+      'Built without Shorebird: no over-the-air updates';
+
+  @override
+  String get appUpdatesStoreBuild => 'Store build, no patch installed';
+
+  @override
+  String appUpdatesPatch(int number) {
+    return 'Patch $number';
+  }
+
+  @override
+  String appUpdatesPatchReady(int current, int next) {
+    return 'Patch $current, patch $next applies on next launch';
+  }
+
+  @override
+  String appUpdatesStorePatchReady(int next) {
+    return 'Store build, patch $next applies on next launch';
+  }
+
+  @override
   String get logs => 'Logs';
 
   @override

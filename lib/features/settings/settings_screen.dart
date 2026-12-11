@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:shorebird_code_push/shorebird_code_push.dart';
 
 import '../../core/theme/skin_registry.dart';
 import '../auth/state/session_controller.dart';
@@ -412,9 +413,66 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/logs'),
           ),
+          const _AppUpdatesTile(),
           const SizedBox(height: 32),
         ],
       ),
+    );
+  }
+}
+
+/// Which Shorebird patch this phone is running, so you can tell after
+/// `shorebird patch` whether it landed (docs/OTA_UPDATES.md). Shorebird's
+/// own auto_update (shorebird.yaml) does the checking: on launch it looks
+/// for a newer patch, downloads it in the background, and the next launch
+/// runs it. This tile only reads that state; it never triggers an update.
+class _AppUpdatesTile extends StatefulWidget {
+  const _AppUpdatesTile();
+
+  @override
+  State<_AppUpdatesTile> createState() => _AppUpdatesTileState();
+}
+
+class _AppUpdatesTileState extends State<_AppUpdatesTile> {
+  final _updater = ShorebirdUpdater();
+  late final Future<(Patch?, Patch?)> _patches = _read();
+
+  Future<(Patch?, Patch?)> _read() async {
+    try {
+      return (await _updater.readCurrentPatch(), await _updater.readNextPatch());
+    } on ReadPatchException {
+      return (null, null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return FutureBuilder<(Patch?, Patch?)>(
+      future: _patches,
+      builder: (context, snapshot) {
+        final (current, next) = snapshot.data ?? (null, null);
+        final pending = next != null && next.number != current?.number;
+        final String subtitle;
+        if (!_updater.isAvailable) {
+          subtitle = l10n.appUpdatesUnavailable;
+        } else if (!snapshot.hasData) {
+          subtitle = '';
+        } else if (current == null) {
+          subtitle = pending
+              ? l10n.appUpdatesStorePatchReady(next.number)
+              : l10n.appUpdatesStoreBuild;
+        } else {
+          subtitle = pending
+              ? l10n.appUpdatesPatchReady(current.number, next.number)
+              : l10n.appUpdatesPatch(current.number);
+        }
+        return ListTile(
+          leading: const Icon(Icons.system_update_outlined),
+          title: Text(l10n.appUpdates),
+          subtitle: Text(subtitle),
+        );
+      },
     );
   }
 }
