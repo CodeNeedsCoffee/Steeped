@@ -43,8 +43,8 @@ Dart code that calls native code a release does not have (a method channel
 with no Kotlin/Swift handler, a missing permission) fails at runtime, and
 Shorebird cannot catch that because the native side did not change. Such
 features sit behind a flag in `lib/core/native_features.dart`, off until the
-store release that adds their native code. Today that is Precise sync and
-streak reminders, both waiting for 1.0.2. Turn a flag on in the same change
+store release that adds their native code. Precise sync and streak reminders were
+off for 1.0.1 patches and are on from 1.1.0. Turn a flag on in the same change
 that adds its native code, never in a patch.
 
 ## Shipping
@@ -119,6 +119,11 @@ looks right.
   (`shorebird usage` shows where you are).
 - The Flutter version is pinned in `release.yml` (`FLUTTER_VERSION`); patches
   are always built with their release's own Flutter version.
+- **Never put an iOS patch for 1.0.1+1001 on stable.** That release was built
+  with Flutter 3.44.8, and Shorebird's Flutter version notes say iOS releases
+  built with 3.44.0-3.44.8 can crash once a patch installs. Android 1.0.1 is
+  unaffected. Releases from 1.1.0 use Flutter 3.50.2. Check Shorebird's
+  version notes (docs.shorebird.dev, Flutter versions) before changing it.
 - iOS builds run on GitHub's `xcode-27` runner with Xcode 27.2
   (`XCODE_VERSION` in `release.yml`). Apple requires the iOS 27 SDK for
   uploads from April 2027 (ITMS-90725). When moving to a newer Xcode, add it

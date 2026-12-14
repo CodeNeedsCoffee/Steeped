@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:ui';
 
 import 'package:flutter/foundation.dart' show debugPrint;
@@ -63,12 +62,12 @@ AppLocalizations _strings() {
   }
 }
 
-/// Keeps the Android alarm in step with the streak and the reminder settings:
+/// Keeps the scheduled notification (Android alarm, iOS local notification) in step with the streak and the reminder settings:
 /// schedules the next reminder, or cancels it when reminders are off, the day
 /// is done or there is no streak. Watched once from Home. Alarms do not
 /// survive a reboot, so the next app start schedules it again.
 final reminderSyncProvider = Provider<void>((ref) {
-  if (!NativeFeatures.streakReminders || !Platform.isAndroid) return;
+  if (!NativeFeatures.streakReminders) return;
   final settings = ref.watch(appSettingsProvider).valueOrNull;
   final streak = ref.watch(streakProvider).valueOrNull;
   if (settings == null || streak == null) return;
@@ -118,14 +117,15 @@ Future<void> _sync(Ref ref, dynamic settings, dynamic streak) async {
 }
 
 /// Settings "Send a test reminder": one notification in about 5 seconds, using
-/// the current streak wording. Does not touch the real reminder's schedule
-/// until the next sync, which replaces it.
+/// the current streak wording. Uses its own slot (`test`), so the real
+/// reminder stays scheduled.
 Future<void> sendTestReminder(int streakDays, {bool weekly = false}) async {
-  if (!Platform.isAndroid) return;
+  if (!NativeFeatures.streakReminders) return;
   final l = _strings();
   final unit = weekly ? l.streakWeeks(streakDays) : l.streakDays(streakDays);
   await _channel.invokeMethod<void>('schedule', {
     'at': DateTime.now().add(const Duration(seconds: 5)).millisecondsSinceEpoch,
+    'test': true,
     'title': l.reminderTitle,
     'body': l.streakBanner(unit),
     'channelName': l.reminderChannelName,

@@ -1,8 +1,15 @@
 package com.codeneedscoffee.steeped
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
+import android.content.pm.ApplicationInfo
+import android.os.PowerManager
 import android.os.StatFs
+import android.provider.Settings
+import android.util.Log
 import androidx.annotation.NonNull
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -10,6 +17,35 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : AudioServiceActivity() {
     private val channelName = "steeped/device_storage"
+    private val reminderChannelName = "steeped/reminders"
+    private val preciseChannelName = "steeped/precise"
+    private val precise by lazy { PreciseRecognizer(this) }
+    private var preciseChannel: MethodChannel? = null
+
+    // Debug builds only: adb can start a recognition test with
+    //   am start -n .../.MainActivity --es precise_url URL --el precise_start MS
+    //     --el precise_dur MS --es precise_lang en-US
+    // and read the outcome from `logcat -s PreciseSpike`.
+    private fun runPreciseSpike(intent: Intent?) {
+        val url = intent?.getStringExtra("precise_url") ?: return
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        val start = intent.getLongExtra("precise_start", 0)
+        val dur = intent.getLongExtra("precise_dur", 30000)
+        val lang = intent.getStringExtra("precise_lang") ?: "en-US"
+        Log.i("PreciseSpike", "available=${precise.available()}")
+        precise.start(0, url, start, dur, lang, {}) { r -> Log.i("PreciseSpike", "result=$r") }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        runPreciseSpike(intent)
+    }
+
+    override fun onPostResume() {
+        super.onPostResume()
+        runPreciseSpike(intent)
+        intent?.removeExtra("precise_url")
+    }
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -27,6 +63,98 @@ class MainActivity : AudioServiceActivity() {
                         val cm = getSystemService(Context.CONNECTIVITY_SERVICE)
                             as ConnectivityManager
                         result.success(cm.isActiveNetworkMetered)
+                    }
+                    // Battery optimization, read and opened without the
+                    // REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission (a Play
+                    // policy risk for media apps): the user picks Steeped in
+                    // the system list and chooses "Don't optimize".
+                    "isIgnoringBatteryOptimizations" -> {
+                        val pm = getSystemService(Context.POWER_SERVICE)
+                            as PowerManager
+                        result.success(pm.isIgnoringBatteryOptimizations(packageName))
+                    }
+                    "openBatteryOptimizationSettings" -> {
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                            )
+                            result.success(true)
+                        } catch (e: Exception) {
+                            // Some OEM builds lack this screen; fall back to
+                            // the app's own system info page.
+                            try {
+                                startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                                        .setData(android.net.Uri.parse("package:$packageName"))
+                                )
+                                result.success(true)
+                            } catch (e2: Exception) {
+                                result.success(false)
+                            }
+                        }
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        preciseChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, preciseChannelName)
+        preciseChannel!!.setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "available" -> result.success(precise.available())
+                    "recognize" -> precise.start(
+                        (call.argument<Number>("id") ?: 0).toInt(),
+                        call.argument<String>("url") ?: "",
+                        (call.argument<Number>("startMs") ?: 0).toLong(),
+                        (call.argument<Number>("durMs") ?: 30000).toLong(),
+                        call.argument<String>("lang") ?: "en-US",
+                        { m -> preciseChannel?.invokeMethod("partial", m) },
+                    ) { r ->
+                        Log.i("PreciseSpike", "recognize result=$r")
+                        result.success(r)
+                    }
+                    "cancel" -> {
+                        precise.cancel((call.argument<Number>("id") ?: 0).toInt())
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
+        // Streak reminders (PLAN.md G7): one inexact alarm. Inexact on
+        // purpose: `setAndAllowWhileIdle` needs no exact-alarm permission and
+        // a reminder a few minutes late is fine. Alarms do not survive a
+        // reboot; Dart reschedules on the next app start.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, reminderChannelName)
+            .setMethodCallHandler { call, result ->
+                val alarms = getSystemService(Context.ALARM_SERVICE) as AlarmManager
+                // The test reminder gets its own request code so it never
+                // replaces the real one.
+                fun pending(extras: Map<String, String?>, test: Boolean = false): PendingIntent {
+                    val intent = Intent(this, ReminderReceiver::class.java)
+                    extras.forEach { (k, v) -> intent.putExtra(k, v) }
+                    return PendingIntent.getBroadcast(
+                        this, if (test) 4712 else 4711, intent,
+                        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+                    )
+                }
+                when (call.method) {
+                    "schedule" -> {
+                        val at = (call.argument<Number>("at") ?: 0).toLong()
+                        alarms.setAndAllowWhileIdle(
+                            AlarmManager.RTC,
+                            at,
+                            pending(
+                                mapOf(
+                                    "title" to call.argument<String>("title"),
+                                    "body" to call.argument<String>("body"),
+                                    "channelName" to call.argument<String>("channelName"),
+                                ),
+                                call.argument<Boolean>("test") == true,
+                            ),
+                        )
+                        result.success(null)
+                    }
+                    "cancel" -> {
+                        alarms.cancel(pending(emptyMap()))
+                        result.success(null)
                     }
                     else -> result.notImplemented()
                 }

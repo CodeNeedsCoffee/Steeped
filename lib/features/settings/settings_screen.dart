@@ -8,6 +8,7 @@ import '../linking/sync_strategy.dart' show SyncMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter/services.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:shorebird_code_push/shorebird_code_push.dart';
 
@@ -417,7 +418,7 @@ class SettingsScreen extends ConsumerWidget {
                 controller.save(settings.copyWith(streakWeekly: v)),
           ),
 
-          if (NativeFeatures.streakReminders && Platform.isAndroid) ...[
+          if (NativeFeatures.streakReminders) ...[
             SwitchListTile(
               title: Text(context.l10n.streakReminder),
               subtitle: Text(context.l10n.streakReminderHint),
@@ -651,18 +652,22 @@ class _AppUpdatesTileState extends State<_AppUpdatesTile> {
   }
 }
 
-/// Bug fix 2026-09-22 (evan: streamed playback silently stalling while the
-/// phone is locked). Android's app-standby/Doze battery management can
-/// throttle a backgrounded app's audio focus and networking even with a
+/// Bug fix 2026-09-22: streamed playback silently stalled while the phone
+/// was locked. Android's app-standby/Doze battery management can throttle a
+/// backgrounded app's audio focus and networking even with a
 /// correctly-declared `mediaPlayback` foreground service (see
 /// AndroidManifest.xml) — confirmed live via `adb shell cmd appops get`
-/// showing `TAKE_AUDIO_FOCUS`/`CONTROL_AUDIO` scoped to foreground-only for
-/// this app. `Permission.ignoreBatteryOptimizations` is the user-facing,
-/// Play-Store-safe way to ask the OS to exempt Steeped from that (the
-/// `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` manifest permission only lets the
-/// app *ask*; Android still shows its own system dialog for the user to
-/// accept). iOS has no equivalent concept — `UIBackgroundModes: audio`
-/// (Info.plist) is the entire story there — so this tile is Android-only.
+/// showing `TAKE_AUDIO_FOCUS`/`CONTROL_AUDIO` scoped to foreground-only.
+///
+/// Changed 2026-12-11: this used to ask for the exemption directly, which
+/// needs the `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` permission. Google Play
+/// only allows that for a short list of app types, and media players aren't
+/// on it. The tile now opens Android's battery optimization list instead
+/// (no permission needed), where the user picks Steeped and chooses
+/// "Don't optimize". Both calls live in MainActivity.kt on the
+/// `steeped/device_storage` channel. iOS has no equivalent concept —
+/// `UIBackgroundModes: audio` (Info.plist) is the entire story there — so
+/// this tile is Android-only.
 class _BatteryOptimizationTile extends StatefulWidget {
   const _BatteryOptimizationTile();
 
@@ -673,7 +678,9 @@ class _BatteryOptimizationTile extends StatefulWidget {
 
 class _BatteryOptimizationTileState extends State<_BatteryOptimizationTile>
     with WidgetsBindingObserver {
-  PermissionStatus? _status;
+  static const _channel = MethodChannel('steeped/device_storage');
+
+  bool? _exempt;
 
   @override
   void initState() {
@@ -690,38 +697,47 @@ class _BatteryOptimizationTileState extends State<_BatteryOptimizationTile>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // A `.request()` that falls through to the system Settings app (some
-    // OEMs do this instead of the in-app dialog) only updates `_status`
-    // once the user comes back here, not when `request()` itself returns.
+    // The change is made in the system Settings app, so re-read it when the
+    // user comes back here.
     if (state == AppLifecycleState.resumed) _refresh();
   }
 
   Future<void> _refresh() async {
-    final status = await Permission.ignoreBatteryOptimizations.status;
-    if (mounted) setState(() => _status = status);
+    bool? exempt;
+    try {
+      exempt = await _channel.invokeMethod<bool>(
+        'isIgnoringBatteryOptimizations',
+      );
+    } on PlatformException {
+      exempt = null;
+    }
+    if (mounted) setState(() => _exempt = exempt);
   }
 
-  Future<void> _request() async {
-    final status = await Permission.ignoreBatteryOptimizations.request();
-    if (mounted) setState(() => _status = status);
+  Future<void> _openSettings() async {
+    try {
+      await _channel.invokeMethod<bool>('openBatteryOptimizationSettings');
+    } on PlatformException {
+      // Nothing to open on this device; the tile simply stays as it was.
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final granted = _status?.isGranted ?? false;
+    final exempt = _exempt ?? false;
     return ListTile(
       leading: const Icon(Icons.battery_charging_full_outlined),
       title: Text(context.l10n.unrestrictedBackgroundPlayback),
       subtitle: Text(
-        granted ? context.l10n.batteryExempt : context.l10n.batteryRecommended,
+        exempt ? context.l10n.batteryExempt : context.l10n.batteryRecommended,
       ),
-      trailing: granted
+      trailing: exempt
           ? Icon(
               Icons.check_circle,
               color: Theme.of(context).colorScheme.primary,
             )
           : const Icon(Icons.chevron_right),
-      onTap: granted ? null : _request,
+      onTap: exempt ? null : _openSettings,
     );
   }
 }
@@ -896,7 +912,10 @@ class _SyncModeTile extends StatelessWidget {
       title: Text(title),
       subtitle: Text(switch (mode) {
         'off' => l10n.linkSyncOffHint,
-        'precise' => l10n.linkSyncPreciseHint,
+        'precise' =>
+          Platform.isIOS
+              ? l10n.preciseDownloadFirst
+              : l10n.linkSyncPreciseHint,
         _ => l10n.linkSyncEstimatedHint,
       }),
       trailing: SizedBox(
@@ -917,9 +936,24 @@ class _SyncModeTile extends StatelessWidget {
               }
               if (!await preciseHasPermission(ask: true)) {
                 messenger.showSnackBar(
-                  SnackBar(content: Text(l10n.preciseNeedsPermission)),
+                  SnackBar(
+                    content: Text(
+                      Platform.isIOS
+                          ? l10n.preciseNeedsSpeechPermission
+                          : l10n.preciseNeedsPermission,
+                    ),
+                  ),
                 );
                 return;
+              }
+              if (!await preciseModelReady()) {
+                if (!context.mounted) return;
+                if (!await _prepareSpeechModel(context)) {
+                  messenger.showSnackBar(
+                    SnackBar(content: Text(l10n.preciseModelFailed)),
+                  );
+                  return;
+                }
               }
             }
             onSave(v);
@@ -943,4 +977,38 @@ class _SyncModeTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// iOS: installs the speech model behind a progress dialog. True when ready.
+Future<bool> _prepareSpeechModel(BuildContext context) async {
+  final l10n = context.l10n;
+  final progress = ValueNotifier<double>(0);
+  final navigator = Navigator.of(context, rootNavigator: true);
+  showDialog<void>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: Text(l10n.precisePreparingModel),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.precisePreparingModelHint),
+            const SizedBox(height: 16),
+            ValueListenableBuilder<double>(
+              valueListenable: progress,
+              builder: (_, v, _) =>
+                  LinearProgressIndicator(value: v > 0 ? v : null),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+  final ok = await precisePrepare(onProgress: (f) => progress.value = f);
+  navigator.pop();
+  progress.dispose();
+  return ok;
 }

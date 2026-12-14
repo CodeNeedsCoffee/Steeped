@@ -16,7 +16,7 @@ cd "$CI_PRIMARY_REPOSITORY_PATH"
 # doesn't bring the tag ref along, so the SDK reports itself as
 # "0.0.0-unknown" and breaks pub's version solving for any plugin with a
 # Flutter SDK constraint (broke on flutter_file_dialog in Build 8).
-FLUTTER_VERSION="3.44.8"
+FLUTTER_VERSION="3.50.2"
 git clone https://github.com/flutter/flutter.git -b "$FLUTTER_VERSION" --depth 1 "$HOME/flutter"
 export PATH="$PATH:$HOME/flutter/bin"
 

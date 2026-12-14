@@ -5,6 +5,8 @@ Notable changes to Steeped, newest first. Versions follow `pubspec.yaml` (`MAJOR
 
 ## Unreleased
 
+## 1.1.0 - 2026-12-14
+
 ### Added
 - **Linked books:** link an ebook and its audiobook (matched by ASIN, then ISBN, then author and title, with a manual
   search) and switch between them, landing at the matching spot (Settings -> Linked books: Off or Estimated). Read and
@@ -12,14 +14,19 @@ Notable changes to Steeped, newest first. Versions follow `pubspec.yaml` (`MAJOR
 - **Streaks:** one streak for listening and reading, a Home chip (dimmed 0 when there is none), a 7-day dot row and
   longest streak on Stats, an evening at-risk banner, milestone messages, and Settings for the daily bar, forgiveness
   and weekly mode. Reading time is recorded on the device only.
-- **Streak reminders (Android):** an optional daily notification, off by default, with quiet hours and a test button.
-  Built but switched off until the next store release, which adds its native code (see `lib/core/native_features.dart`).
+- **Streak reminders** on Android and iOS: an optional daily notification, off by default, with quiet hours and a test
+  button. Scheduled on the device; no push service.
+- **Precise** linked-book sync on Android and iOS (iOS 26+): the device's own speech recognizer lines up a downloaded
+  audiobook with the ebook text. Nothing leaves the device.
 - **Ebook reader:** search in the book, time left, a Listen action, and EPUBs whose chapters are split across files no
   longer show only headings.
 - **Library icons** from the server in the library picker; one **menu** for Account, Search, Downloads and Settings.
 - Reading positions that fail to upload are retried (offline queue).
 
 ### Changed
+- The battery setting on Android opens the system's battery list instead of asking for an exemption directly (the
+  app no longer requests that permission).
+- Built with Flutter 3.50.2 (Gradle 9.5.0, Android Gradle Plugin 9.3.1, Kotlin 2.4.20).
 - Home bar: the Live badge no longer shows the network type (and its setting is gone); the library picker is icon-only
   when closed.
 - "Play all" skips ebook-only books; descriptions show as plain text; the Play button is hidden on ebook-only items.

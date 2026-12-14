@@ -1325,6 +1325,25 @@ class AppLocalizationsEn extends AppLocalizations {
       'Precise needs the microphone permission to run speech recognition (the microphone is not used)';
 
   @override
+  String get preciseNeedsSpeechPermission =>
+      'Precise needs the speech recognition permission (it runs on this iPhone; nothing is sent to Apple or the server)';
+
+  @override
+  String get precisePreparingModel => 'Preparing speech model';
+
+  @override
+  String get precisePreparingModelHint =>
+      'Downloading Apple\'s on-device speech model. This happens once.';
+
+  @override
+  String get preciseModelFailed =>
+      'Couldn\'t install the speech model. Check your connection and storage, then try again.';
+
+  @override
+  String get preciseDownloadFirst =>
+      'On iPhone, Precise works on downloaded audiobooks. Download the audiobook to use it.';
+
+  @override
   String get preciseUnavailable =>
       'This phone has no on-device speech recognition for Precise';
 
@@ -1411,7 +1430,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get batteryRecommended =>
-      'Recommended — prevents Android from throttling audio focus and networking while the phone is locked';
+      'Recommended — keeps audio from stalling while the phone is locked. Opens Android\'s battery list: find Steeped and choose Don\'t optimize';
 
   @override
   String get sortTitle => 'Title';

@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2224,6 +2221,36 @@ abstract class AppLocalizations {
   /// **'Precise needs the microphone permission to run speech recognition (the microphone is not used)'**
   String get preciseNeedsPermission;
 
+  /// No description provided for @preciseNeedsSpeechPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise needs the speech recognition permission (it runs on this iPhone; nothing is sent to Apple or the server)'**
+  String get preciseNeedsSpeechPermission;
+
+  /// No description provided for @precisePreparingModel.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing speech model'**
+  String get precisePreparingModel;
+
+  /// No description provided for @precisePreparingModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading Apple\'s on-device speech model. This happens once.'**
+  String get precisePreparingModelHint;
+
+  /// No description provided for @preciseModelFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t install the speech model. Check your connection and storage, then try again.'**
+  String get preciseModelFailed;
+
+  /// No description provided for @preciseDownloadFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'On iPhone, Precise works on downloaded audiobooks. Download the audiobook to use it.'**
+  String get preciseDownloadFirst;
+
   /// No description provided for @preciseUnavailable.
   ///
   /// In en, this message translates to:
@@ -2365,7 +2392,7 @@ abstract class AppLocalizations {
   /// No description provided for @batteryRecommended.
   ///
   /// In en, this message translates to:
-  /// **'Recommended — prevents Android from throttling audio focus and networking while the phone is locked'**
+  /// **'Recommended — keeps audio from stalling while the phone is locked. Opens Android\'s battery list: find Steeped and choose Don\'t optimize'**
   String get batteryRecommended;
 
   /// No description provided for @sortTitle.

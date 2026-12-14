@@ -37,7 +37,7 @@ on:
 
 env:
   SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
-  FLUTTER_VERSION: "3.44.8" # Shorebird serves this version; patches reuse the release's own
+  FLUTTER_VERSION: "3.50.2" # Shorebird serves this version; patches reuse the release's own. 3.44.0-3.44.8 iOS releases can crash once patched (Shorebird version notes)
   ASC_APP_ID: "6797693643"
 
 concurrency:
