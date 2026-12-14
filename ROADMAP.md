@@ -308,19 +308,290 @@ server was reasoned about, not exercised.
 - Whenever real app-icon artwork exists: revisit Phase 9.9, including whether `epub_view`'s `image` ^3.x
   pin still blocks `flutter_launcher_icons`/`flutter_native_splash`.
 
+## Run log (PLAN.md automated run, started 2026-11-11)
+
+Emulator: AVD `steeped_test` (Android 35, headless, `-gpu host`), debug APK from the `qol-run` worktree, demo server
+audiobooks.dev. Audio output is off, so playback is not audible. The demo server has only EPUBs (5, one an EPUB3 Media
+Overlay) and no PDF or comic items, so PDF and CBZ checks are blocked there.
+
+- **V1 verified:** emulator boots, APK installs and launches, login works, library switcher and Books library load.
+- **V3 EPUB reader, partly verified on the emulator:**
+  - Opens and renders; header, footer scrubber, chapter label and percent show.
+  - **Bug found and fixed:** edge taps never turned the page and the middle tap never toggled the bars, because the
+    EPUB body's `SelectionArea` won the gesture arena against the reader's tap handler. Taps are now read from raw
+    pointer events (`reader_chrome.dart`). Verified: right-edge tap advances; regression tests added
+    (`reader_chrome_test.dart`).
+  - **Bug found and fixed:** progress jumped to 100% after one page turn because the book length was guessed from the
+    table of contents. It now uses the real paragraph count. Verified: 0% after one turn at the start.
+  - **Fixed:** a finished book's button said "Continue reading (100%)"; it now says "Read again". Verified.
+  - **V4 sync and resume verified on the emulator (EPUB):** the position is sent to the server every 20 s and on
+    leaving the reader (the item page's progress bar changed after reading). Note the demo server gives every login
+    its own guest account, so check server state from the app, not from a separate curl login.
+  - **Bug found and fixed:** reopening could land on the first screen. `epub_view` writes the first spine item as
+    `/6/0[...]` and cannot parse it back (it swallows the error), so the saved position was ignored. The reader now
+    falls back to the saved fraction when the position does not land. Verified: left at ~1%, reopened in the same
+    part of the book (approximate: it resumes at the saved paragraph, not the exact scroll offset).
+  - **Fixed:** a re-read of a finished book showed "Read again"/100% because the server keeps `isFinished`; the item
+    page now trusts the reading position once there is one. The server flag itself stays set (PLAN.md J0).
+  - **Fixed (cosmetic):** header and footer bars were 96% opaque and let text show through; now opaque. Rebuild to
+    confirm.
+  - **Resume of a position written by the official app verified** (Frankenstein, 11%, epub.js CFI).
+  - **Verified on the emulator:** bookmark toggle, persisting across reopening, bookmarks sheet; contents sheet;
+    reading settings panel renders (mode, tap-to-turn, keep screen on, brightness, font, size, spacing, justify,
+    margins, theme).
+  - **Bug found and fixed (highlights never worked):** text drawn by `flutter_html` inside a list cannot be
+    selected by `SelectionArea` (confirmed with a widget test), so the long-press did nothing. Plain-text
+    paragraphs (only text and inline formatting) are now drawn as selectable rich text
+    (`selectable_paragraph.dart`); images, headings, lists and tables still use `Html` and are not selectable.
+    Verified on the emulator: long-press selects a word and shows Copy / Share / Select all / Read aloud /
+    **Highlight**; Highlight paints it and lists it under Highlights.
+  - **Bug found and fixed:** the highlight was painted on the first matching paragraph near the reader's position
+    rather than the one selected. It now uses the on-screen position of the selection. Verified on the emulator
+    (selected the second "mind" of two in adjacent paragraphs; the highlight landed on it). Highlights also persist
+    across leaving and reopening the book.
+  - **Bug found and fixed (cross-app sync):** `epub_view` writes every saved position as `/6/0[<anchor>]`, which
+    is not a real spine position, so the official app and AudioBooth could not resume from a position this app
+    wrote. The package step is now rewritten from the book's spine (e.g. `/6/16[item9]!/4/2[pgepubid00007]/8`).
+    Verified in the app's database on the emulator. NOT verified: that the official app actually opens at that spot
+    (needs the official app or a second client); bookmarks created before this fix keep the old value.
+  - **Resume hardened:** if the saved position lands more than 8 points from the saved fraction (or at the very
+    top), the reader jumps by the fraction instead.
+  - **Bug found and fixed:** the footer/bookmark chapter label stayed on the first chapter ("THE FULL PROJECT
+    GUTENBERG LICENSE") deep into a book; it now comes from the table of contents. Verified ("Chapter 1").
+  - **Known limits:** a word that occurs twice in the same paragraph highlights the first occurrence; headings and
+    paragraphs with images are not selectable; link taps in the new renderer are kept but untested on device.
+  - Still to check: scrubber drag, scroll mode, Light/Black themes, highlights surviving reopen.
+- **V2 stuck-header fix verified on the emulator.** A stand-in server (forwards to the demo server, but returns no
+  libraries or a 500 for `/api/libraries`) reproduced the half-configured server: the empty state shows
+  "No libraries on this server." and the failed state shows the error with Retry and View Downloads, both with the
+  account, settings and log out buttons in the header; log out returns to "Connect to Server". The failed state's
+  raw error text ran edge to edge; it is now padded and centered (not re-checked on the emulator).
+- **V6:** `flutter test` (234 tests) and `flutter analyze` (no errors; 22 existing deprecation notices) pass.
+- **Pages/Scroll switch verified by unit test; emulator re-check pending:** changing the mode while reading did
+  nothing until the book was reopened; `PagedScrollBehavior.shouldNotify` fixes it (test fails without the fix).
+- **Scrubber verified:** tap to 50% jumps to "Chapter 14 - 50%". Light theme verified; Black not looked at.
+- **H7 verified on the emulator:** an ebook-only item (Pride and Prejudice) shows only "Read again" (no disabled
+  Play); an audiobook still shows Play and Download. Still showing Play: the "Play all" buttons on series and
+  collection pages when every book in them is an ebook (not changed).
+- **Noticed, not fixed:** an audiobook's description shows raw `<br />` tags, and its details line ends with a
+  stray "· 0" (probably an empty published year).
+- **Phase I (listening sessions) was already built; verified on the emulator:** `/play` -> `sync` -> `close` against
+  the demo server raised today's listening stats and created a History session, and the item's progress moved with
+  it (so the session sync and the progress PATCH write the same value). In the app, ~1 minute of playback (the emulator
+  plays silently) created a History row, today's bar, "Days listened 1" and "Current streak 1 day". The server's day
+  key (2026-11-12) was ahead of the local date (11-11) and the Stats chart still placed it on today.
+  The account menu ("Add server or account", "Manage accounts") and the Settings screen (separate jump lengths,
+  lock-screen seek, auto-rewind) render. Not checked: the offline session queue (needs airplane mode), audio-dependent
+  behaviour.
+- **Plan correction:** the old sessions plan I merged in had gone stale; Phase I was marked unbuilt in error.
+- **Audit of "not built" items against the code (2026-11-11):** already built, not re-verified on the emulator: K1 audio
+  bookmarks, K2 search by author/narrator/genre/tag, K8 keep-screen-awake setting, the Stats streak count. Genuinely
+  not built: K7 (custom-time start), K9 (changelog), G1-G6 reading streaks and Home chip, H8-H10, Phase J. Unknown:
+  K4 widget, K5 tablet layouts, K6 more skins, K10 shared widgets (not found in code).
+- **J0 built:** the readers now send `isFinished: true` only when the item has no audio (`ebookFinishedFlag`), so
+  finishing the ebook half of a combined item no longer marks the audiobook finished. Not covered: the server itself
+  clears `isFinished` when audio progress moves on an item whose flag was set by the ebook (server behaviour; the
+  client can't prevent it). No combined audio+ebook item exists on the demo server to try it on.
+- **Known, not fixed:** the disabled Play button still shows on ebook-only items (PLAN.md H7).
+- **Blocked on the demo server:** PDF reader, comic (CBZ) reader. Needs a library with those formats.
+
+### Phase J: linking (J1-J4), built and checked on the emulator 2026-11-12
+
+- **Built:** `ItemLinks` stored in the existing key-value table (one JSON list per server profile, no schema bump),
+  ASIN -> ISBN -> author + title matching (`link_matching.dart`), `SyncStrategy` with Off and Estimated
+  (`sync_strategy.dart`: chapter-title match, interpolation inside the chapter, overall-fraction fallback), EPUB chapter
+  spans by text length, a "Linked books" setting (Off / Estimated), and a link row on single-format item pages
+  (suggest, confirm, Read/Listen, unlink). 31 new unit tests; suite passes.
+- **Emulator:** the demo server has no ebook/audiobook pair with matching titles, so a local proxy
+  (`link_proxy.py`) relabelled "Pride and Prejudice" as "First Fifty Digits of Pi" / Scott Hemphill. Verified: the
+  suggestion dialog lists it ("Matched by author and title"), confirming saves the link, the row shows "Linked
+  ebook", and Read opened the reader at 65% (the audiobook's 65%) through the fraction fallback.
+- **Listen direction verified:** the new headphones action in the EPUB reader, with the reader at 30%, started the
+  audiobook at 16:11 of 53:42 and opened Now Playing.
+- **Not verified:** chapter-title matching on a real pair; ASIN/ISBN matches on a real server (the demo has neither). Switching from Now Playing
+  (J2) is not built; the reader has the Listen action, PDF/comic readers do not. Linked progress is written by each reader's/player's normal sync after the
+  switch, not as a separate write.
+- Precise mode (J5/J6) not started; `precise` currently behaves as Estimated and is not offered in Settings.
+
+### Phase G: streaks (G1-G5), built and checked on the emulator 2026-11-12
+
+- **Built:** `computeStreak` (pure; listening + reading merged, goal threshold, one forgiven miss per 7 days and never two
+  in a row, weekly mode, server-timezone anchor), per-profile reading seconds in the key-value table (no schema
+  bump), a `ReadingClock` (idle gaps over 2 min earn nothing) wired into the EPUB, PDF and comic readers, a flame chip
+  in the Home bar (outlined while today is empty; tooltip shows forgiven days and the at-risk hint), a Streaks section
+  in Settings (show chip, daily bar, forgive, weekly), and Stats now uses the merged streak plus a Longest streak tile.
+  16 streak tests + 5 reading-clock tests.
+- **Bug found by the emulator and fixed:** the clock floored every sub-second gap to 0, so scrolling earned about
+  2 s. A test now fails without the fix. After it, about 85 s of reading credited 81 s.
+- **Verified:** chip shows after playback (1), Stats shows Current and Longest streak, reading seconds land in the
+  database for the active profile.
+- **Not verified / cost:** the chip squeezes the library name in the Home bar further ("Au..." on this 1080 px
+  emulator); consider moving it. Milestone toast (7/30/100/365) and the at-risk banner are not built (the at-risk state shows in
+  the chip's tooltip only). The reserved reminder settings keys are not added. G6 (server reading sessions) not spiked.
+
+### Home bar changes, checked on the emulator 2026-11-12
+
+- Library picker shows the server's icon (Material mapping in `library_icon.dart`): icon only when collapsed, icon +
+  name in the list. The Live badge lost its (metered)/(cellular) suffix and the "Show network type" setting was
+  removed. Account, Search, Downloads and Settings moved into one hamburger menu at the top right. This also fixed
+  the squeezed library name noted under Phase G.
+- The streak chip now always shows: a dimmed flame with 0 when there is no streak (checked on the emulator by raising the daily bar to 60 min).
+- The emulator showed "Offline" only because the login still pointed at the link proxy, which was stopped.
+
+### Linking on the real server (Alchemised), 2026-11-12
+
+- **Reported:** Alchemised (audiobook in "Audio Books", ebook in "eBooks", both titled Alchemised by SenLinYu) would not
+  link; the dialog said "No matching book found". Reproduced on the emulator against the real server.
+- **Cause (probable):** the matching itself was fine for identical metadata, so the other-format filter was rejecting the
+  ebook: a search result only counts as ebook-only when `numAudioFiles` is 0, and search results on that server do not
+  carry it (it defaulted to "has audio"). Now `hasAudio` falls back to the `audioFiles`/`tracks` lists and `hasEbook` to
+  `ebookFile`. Not confirmed by reading the raw response (no credentials used), but the fixed build links it.
+- **Also changed:** titles match on the part before a subtitle, authors ignore spaces ("SenLinYu" = "Sen Lin Yu"), and the
+  link dialog has a "Search by title" box for books the rules miss.
+- **Verified on the emulator:** the suggestion "Alchemised, SenLinYu, Matched by author and title" appears and the link
+  saves ("Linked ebook"). Read/Listen were not pressed on the real server, because they write progress there.
+
+### EPUB reader showed only chapter headings (Alchemised), fixed 2026-11-12
+
+- **Cause:** `epub_view` builds pages only from the table of contents. Alchemised splits every chapter into
+  `chapterNNN_split_000.xhtml` (the heading, 802 bytes) and `_split_001.xhtml` (the text) and lists only the heading, so
+  the text was dropped (the book's text was 83 KB instead of 2.5 MB).
+- **Fix:** `epub_loader.dart` appends the spine files a contents entry is followed by (and that the contents do not list)
+  to that entry. Used by the reader and by the linking chapter spans (which had been sizing chapters by their headings).
+  Checked on the real file and in the reader: chapter 68 text now shows, at the position mapped from the audio.
+- **Known limit:** positions written to the server (CFIs) for text inside a merged file point at the chapter's heading
+  file, so another app resuming from them lands at that chapter start, not the exact paragraph. Front matter before the
+  first contents entry is still not shown.
+- **Also fixed:** the book page now refetches its progress when Now Playing closes, when playback starts or stops,
+  so a rewound book no longer keeps saying "Finished" (checked: it now shows "84% complete").
+
+### Streak extras, reminders, ebook queue and other fixes, built 2026-11-12
+
+- **G5 done:** a 7-day dot row under the Stats tiles, a dismissible at-risk banner on Home (from 5 pm, only with a streak
+  running and today empty), a one-time milestone message at 7/30/100/365 days (4/12/26/52 weeks in weekly mode).
+  Unit-tested; the banner has widget tests. Not yet looked at on the emulator.
+- **G7 built (Android):** opt-in reminder (Settings -> Streaks): an explanation dialog first, then the system permission
+  (it was already requested at app start for the playback notification, so no new prompt or manifest permission);
+  time picker (default 7 pm), quiet hours (10 pm-8 am), "Send a test reminder". A small Kotlin channel sets one
+  inexact alarm (`setAndAllowWhileIdle`, so no exact-alarm permission); `ReminderReceiver` posts the notification.
+  Rules (unit-tested): off by default, none once the day is done, none without a streak, none in quiet hours, stops
+  after 3 ignored in a row. Verified on the emulator: the test reminder appeared with the flame icon and text.
+  **Limits:** alarms do not survive a reboot (rescheduled on the next app start; adding RECEIVE_BOOT_COMPLETED
+  would be another permission); the time is fixed, not derived from the user's habits; iOS is not built (needs the Mac,
+  a Swift channel on `UNUserNotificationCenter`).
+- **H9 done:** reading positions that fail to upload are kept in a per-profile queue and retried by the sync controller
+  (app start, reconnect, every 3 min); a queued position older than what the server holds is dropped, not pushed over
+  it. Unit-tested (store); the flush itself is not exercised on a device.
+- **J2 done:** Listen action in the PDF and comic readers (PDF and comics map by overall fraction and open at the mapped
+  page), and a Read action in Now Playing for a linked audiobook (uses the live playback position). Not yet looked
+  at on the emulator.
+- **H8 partly done:** in-book search (bottom sheet, tap a passage to jump) and a time-left estimate in the EPUB footer
+  (about 250 words a minute, from the text length) are built and verified on the emulator. No in-app dictionary: it would send
+  words to a third-party service (a store disclosure) and Android's selection menu already has system Define/Translate
+  where installed. **K9 done:** `CHANGELOG.md` and `RELEASING.md`.
+- **Also:** "Play all" on collections and playlists skips ebook-only books (button disabled when nothing is playable);
+  descriptions render as plain text (no raw `<br />`); a published year of 0 is hidden.
+
+### Real-phone testing on the Pixel 8 Pro (2026-11-12), reader problems found and fixed
+
+Tested with a separate debug build (`com.codeneedscoffee.steeped.debug`, "Steeped Dev"; a profile build has its own id
+too), so the installed app was never replaced. Linking, Read at the matching spot and the new Home header all worked.
+The user then reported four reader problems, all on Alchemised:
+
+- **Laggy, highlight not working, odd paging: one root cause.** The book wraps each chapter in `<section>`, and
+  `epub_view` makes one item per direct child of `<body>` (looking only inside `<div>`), so each chapter became one
+  huge item: 90 items for the whole book instead of about 13,000 paragraphs. That item was built in one go (build
+  frames of 300-850 ms), could not be selected from, and made page steps coarse. `unwrapContainerTags` removes
+  section/article/main/aside wrappers; after it the reader shows normal paragraphs with the book's own indents,
+  and the slow frames are only the one-off ones at load. A real-file check and two unit tests cover it.
+- **Highlight:** long press now starts a selection with handles and the toolbar (verified on the phone). "Highlight" was
+  last in the toolbar and hidden behind the overflow arrow behind the phone's many system items (ChatGPT, Vivaldi, Reddit,
+  Translate...); it is now first. A real finger selection and the saved highlight were not exercised (adb cannot select a
+  word); needs a manual check.
+- **Cut-off bottom line and top gap:** a page step was 92% of the whole screen, ignoring the bars that cover the top and
+  bottom, and the last visible line was cut mid-glyph. Page turns now step by the visible height minus 1.5 lines, the last
+  line fades out, and the blank band above the text when the bars are hidden is only as tall as the camera cut-out.
+  Not yet judged by the user on the phone.
+- **Back after switching ebook -> audio -> ebook:** switches now replace the screen instead of stacking, so Back goes to the
+  book page. Not yet exercised on the phone.
+- **Measuring:** debug/profile builds log slow frames (build vs raster) as `[frame]` lines: the lag was all UI-thread build
+  time, never the GPU; the phone's CPU was mostly idle. Page turns after the fix were 0-1 slow frames.
+- A first fix for the crash "Cannot get size during build" (measuring the bottom bar while building) was caught
+  on the phone and fixed; a test now covers the page-step geometry.
+
+### Quick switch no longer freezes (2026-11-12), verified on the emulator
+
+- **Cause:** a switch did all its work before changing screens: for Read it downloaded and parsed the whole EPUB to
+  find chapter spans, for Listen it fetched the reading position, parsed the EPUB again and loaded the audio, and both
+  could re-fetch item details (auto-disposing providers). The old screen just sat there.
+- **Fix:** the screen changes at once and the slow parts run behind the destination's own spinner. Read: the reader
+  maps the audio position itself after it has opened the book (one parse, shared with the reader). Listen: the open
+  reader hands over its position and chapters (no network, no second parse), Now Playing opens first with its spinner,
+  and the audio loads behind it; if it fails to load the screen pops back. The buttons load the linked item's details
+  in the background so tapping needs no wait.
+- **Measured (emulator, debug build):** Read -> reader with spinner in 0.74 s, Listen -> spinner in 0.74 s, Now Playing's
+  Read -> reader in 0.41 s. Landing spots: reader 65% for audio 65%; audio at 34:55 of 53:42 (65%). One Back press
+  after Read -> Listen -> Read returns to the book page. Not yet re-checked on the Pixel (the user needed it).
+- Also done in this round: top/bottom margin slider, smaller top gap, Justify under Bold. Still open: tap-to-turn on the
+  Pixel (works on the emulator; the user has not said where they tap).
+
+### Highlight/bookmark fixes and Phase M (read and listen together), built 2026-11-13, not yet run on a device
+
+- **Reader fixes:** a word highlighted twice is kept once (`mergeHighlights`); bookmarks can be renamed (reader: pencil in the Bookmarks tab; audio: new `PATCH /api/me/item/:id/bookmark`, assumed from the server API and unchecked); jumping to a highlight or bookmark now measures where the line landed and corrects it (`_revealIn`), and a bookmark jumps by its saved fraction instead of the CFI. The "a page too far" cause was not reproduced, so this needs the Pixel to confirm.
+- **M0:** Listen (reader, EPUB only) and Read (Now Playing) open a drop-down: switch, or listen while reading / read along. Setting "When switching" (ask / switch / both); long-press always asks; already playing -> "Show player".
+- **M1:** `ReaderPlayerDock` in the reader's bottom bar for the linked audiobook only (play/pause, skips, chapter time left, Follow, expand sheet with speed, sleep timer, chapter skip). Counted as covered area for page turns.
+- **M2:** Follow: audio position -> paragraph (`followPosition`), accent band on that paragraph, scrolls only when it leaves the comfort zone, detaches on page turn / scrub / jump / finger drag. Settings: strip on/off, follow on/off.
+- **M3:** long-press "Play from here" in the text selection menu.
+- **M4:** Now Playing "Read along" text window (`bookTextProvider`, same paragraph split as the reader), tap opens the reader at that spot.
+- **M7:** reading beside playing audio no longer adds streak minutes (`ReadingTracker` skips while audio plays).
+- **M5:** at 720 dp wide or more (landscape phone, tablet) the strip becomes a 320 dp player column beside the page: cover, title, chapter, progress, play/skips, Follow switch, chapter skip, speed, sleep timer.
+- **Tests:** 360 pass (new: read_along, switch_menu, merge_highlights, reading_overlap). **Not done / needs a device:** the real layout of the strip, Follow scrolling feel, "a page too far" confirmation, Play from here accuracy, the M5 layout on a real landscape screen, M6 Precise.
+
+### Precise sync (J5/J6) built and verified on the Pixel, 2026-11-13
+
+- **Spike:** the on-device recogniser transcribes decoded clips from a file (no microphone), about 20x faster than playback; needs the `RECORD_AUDIO` permission (now in the manifest) and the speech pack. Findings in PLAN.md (J5).
+- **Audio -> ebook** (Read from the Alchemised page, Precise on): the reader opened on the exact paragraph the narrator was reading ("Paladia's a critical source of lumithium..."), checked on screen; the percentage estimate was about 300 paragraphs out, so the search widens.
+- **Ebook -> audio** (Listen in the reader): guided search, 4 listens in about 21 s, landed on the audio position the book was at (30:34 + ~6 s). A plain scan took 52 s and missed because the estimate was 6 minutes out.
+- **UI:** a centred frosted-glass "Finding your place..." card with a step counter ("check 3 of 4") on both the reader and Now Playing.
+- **Touched real data:** the Alchemised audio position was moved by the tests; I put it back to 30:34 by hand. Its ebook position moved too (now near chapter 66).
+- **Tests:** 373 pass (matcher incl. a real misheard transcript, guided search, fallbacks).
+
+### Precise on a second book: Clockwork Angel (Cassandra Clare), 2026-11-13, on the Pixel
+
+- **Finished book at the end:** reader opened on the acknowledgements at 100%; Precise found nothing there (silence) and kept the estimate - correct fallback.
+- **The percentage estimate can be very far out:** at 40% of the ebook the chapter-weight estimate was 17,817 s while the true place was about 20,900 s (50 minutes out). A fixed window scan around it could never find it.
+- **Fix:** ebook -> audio is now iterative: listen (25 s) at the guess, find the narrator's paragraph anywhere in the book, convert the word distance to seconds (speed measured from the last two listens), jump, repeat until within about 20 s. Round trip on the Pixel: reader at paragraph 1362 -> audio 20,915 s, score 0.96, 3 listens, about 15 s; the opposite direction from the audio time landed on paragraph 1363.
+- **Data touched:** the test un-finished the book (progress 40%); I marked it finished again from Now Playing. Ebook position left near chapter 8; audio position left at 5:49:19 (it was at the end before).
+- **Open:** why chapter-weight estimates drift this far for this book (chapter titles are "Chapter N", so title matching does nothing) - the overall-fraction fallback was closer (39.6% vs 33.9%); worth using as the first guess when titles are generic.
+
+### Precise v2: faster and sharper (steps 1-4 of the research plan), 2026-11-13, on the Pixel
+
+- **1. Better first guess:** ebook places are now counted in words, not paragraphs or HTML size (`ParagraphMap`: chapters from the contents list, word fraction both ways). The reader, Follow, Play-from-here and the Now Playing read-along all use it. On Alchemised the first guess is within about 40 paragraphs (0.3%) with no listening.
+- **2. Calibration anchors:** every confirmed match (Precise either direction, Play from here) is saved as (word fraction, audio time) per book in the key-value table (`sync_anchors.dart`, max 40). Later guesses interpolate between anchors, or lean on a lone one within 10% of the book. Clockwork Angel: second switch's first guess was within 2 s.
+- **3. Streaming listen with early stop:** the audio is decoded straight into the recogniser through a pipe and the words heard so far are sent to Dart, which judges them at about 5, 10, 18 and 26 s and cancels at the first confident match. Warm listens on the Pixel: 0.9-3 s (was about 7 s); a cold first listen after the app starts can still take about 10 s (network and recogniser start-up).
+- **4. Matching upgrades:** rare words weigh more (book-wide frequency), a run of words in order is required (4 for a 5 s clip, 3 for 10 s, 2 for the full clip), and a margin over the runner-up (repeated passages are not trusted early). `BookIndex` is built once per switch.
+- **Results:** Clockwork Angel audio -> ebook: 1 listen, 1.7 s, 5.2 s of audio; ebook -> audio: 0.9 s. Alchemised (no anchors) audio -> ebook: 3.2 s; ebook -> audio from a spot 5% away: 2 listens, about 3 s total, score 0.91.
+- **Settings:** "Ebook to audiobook" and "Audiobook to ebook" are separate dropdowns (Off / Estimated / Precise each), so Precise one way and chapter sync the other works. A settings file from before the split carries its single value into both.
+- **Left as it was:** Alchemised audio put back at 30:34:19; Clockwork Angel marked finished again (its page shows 40% until refreshed).
+- **Tests:** 389 pass.
+
 ## To do
 
+- G6: spike `POST /api/session/local` for reading sessions (decide device-only vs server).
+- G7 on iOS (needs the Mac), reschedule-after-reboot decision, habit-based reminder time.
+- L1-L7: update the website's policies and pages (L7; the Steeped-Site repo, `src/worker/pages/privacy.ts`; publish before submitting, the policy URL goes in both consoles), the Google Play Console (Data safety, foreground service, battery-optimisation and notification/microphone declarations) and App Store Connect (App Privacy, background audio, notifications), the store text and screenshots, and the privacy policy for the new permissions and data uses. Needs the user (console access); I prepare the inventory and wording. See PLAN.md Phase L.
+- J2: Read switch in Now Playing, and Listen in the PDF/comic readers (item page and EPUB reader done).
+- J4: confirm on the real Pixel that a Listen switch starts at the mapped time and that both progress rows update.
+- J5/J6: Precise mode spike and build. Environment check 2026-11-12: the emulator (API 35, Google APIs image) has `RecognitionService`s (Google app voice search, `AiAiSpeechRecognitionService`), so the spike can start there, but it needs a Kotlin clip decoder (`MediaExtractor`/`MediaCodec`), `SpeechRecognizer.createOnDeviceSpeechRecognizer` with a file-descriptor audio source, an on-device language pack, and the `RECORD_AUDIO` question answered; whether it works depends on the Pixel's speech services, so plan to finish it on the Pixel. Not started.
+- J7: emulator check of Listen direction and of a real ASIN/ISBN pair.
 Maintained by the PLAN.md automated run: anything not built, not tested on the emulator, or needing the real Pixel is
 logged here with the reason. Seeded 2026-11-10:
 
-- **Emulator not yet verified.** `tool/emulator.sh` (AVD `steeped_test`, `-gpu host`) has not completed a boot yet;
-  the first emulator run must confirm it boots and that the debug APK installs. Software GPU modes segfault.
-- **Phase H (ebook reader) is built but only checked with unit tests and `flutter analyze`**, not on a device or
-  emulator. The E-book progress item below is covered by H2/H3/H9 once this is exercised.
-- **Phase H7-H10 are open** (hide Play where there is no audio, dictionary/search/time-left, offline position queue,
-  true EPUB pagination). **Phases G (streaks), I (listening sessions) and K (remaining roadmap)** are plan-only; the ebook<->audiobook link is not in the plan yet.
-- **Known risk, not fixed:** on an item with both audio and ebook the progress row is shared, so a reader's
-  `isFinished` (at >= 99.5%) can mark the audiobook finished; fix this first when the ebook<->audiobook link is added to the plan.
+- **Emulator works** (`tool/emulator.sh`, AVD `steeped_test`, `-gpu host`); stop it during `flutter build` to avoid the OOM killer.
+- **Still open from the original list:** H8-H10 (dictionary/search/time-left, offline position queue, true EPUB
+  pagination), K4-K7/K9, and the Phase A-F re-checks on the emulator. Phase I is built and verified.
+- **Known risk, now mitigated (J0):** a reader's `isFinished` on a combined audio+ebook item could mark the audiobook
+  finished; readers no longer send it for items with audio.
 
 - **Chromecast (Android) skipped** by decision 2026-11-10: needs a Cast SDK package, which conflicts with the
   first-party-only dependency rule. Revisit if that rule is relaxed (PLAN.md K3).

@@ -1,4 +1,7 @@
 import 'dart:async';
+import '../linking/link_providers.dart';
+import '../linking/linked_listen_action.dart';
+import '../streaks/streak_providers.dart';
 import 'dart:io';
 
 import 'package:archive/archive.dart';
@@ -66,21 +69,27 @@ class _ComicReaderScreenState extends ConsumerState<ComicReaderScreen> {
   bool _extracting = false;
   String? _error;
   String _title = '';
+  bool _hasAudio = false;
   int _currentPage = 0; // 0-based in memory, 1-based on the wire
   Timer? _syncTimer;
   PageController? _pageController;
   final _listController = ItemScrollController();
   final _positions = ItemPositionsListener.create();
 
+  late final ReadingTracker _reading;
+
   @override
   void initState() {
     super.initState();
+    _reading = ReadingTracker(ProviderScope.containerOf(context, listen: false))
+      ..touch();
     _load();
   }
 
   Future<void> _load() async {
     final item = await ref.read(itemDetailProvider(widget.itemId).future);
     _title = item.title;
+    _hasAudio = item.tracks.isNotEmpty;
     try {
       final file = await ref
           .read(ebookRepositoryProvider)
@@ -95,13 +104,21 @@ class _ComicReaderScreenState extends ConsumerState<ComicReaderScreen> {
       final bytes = await File(file.path).readAsBytes();
       final pages = await compute(_decodeCbzPages, bytes);
       final start = await resolveStartPosition(
-        ref,
+        ProviderScope.containerOf(context, listen: false),
         widget.itemId,
         fromDetail: item.progress,
       );
       if (!mounted) return;
       // The official apps store a 1-based page number.
-      final startPage = (int.tryParse(start?.location ?? '') ?? 1) - 1;
+      var startPage = (int.tryParse(start?.location ?? '') ?? 1) - 1;
+      // A switch from the linked audiobook picked the spot (a fraction).
+      final jump = ref.read(pendingEbookJumpProvider)[widget.itemId];
+      if (jump != null) {
+        ref
+            .read(pendingEbookJumpProvider.notifier)
+            .update((m) => {...m}..remove(widget.itemId));
+        startPage = (jump * pages.length).floor();
+      }
       _currentPage = startPage.clamp(0, (pages.length - 1).clamp(0, 1 << 30));
       _pageController = PageController(initialPage: _currentPage);
       _positions.itemPositions.addListener(_onScrolled);
@@ -118,6 +135,7 @@ class _ComicReaderScreenState extends ConsumerState<ComicReaderScreen> {
 
   /// Scroll mode: the page occupying most of the top of the viewport.
   void _onScrolled() {
+    _reading.touch();
     final visible = _positions.itemPositions.value;
     if (visible.isEmpty) return;
     final top = visible
@@ -141,7 +159,10 @@ class _ComicReaderScreenState extends ConsumerState<ComicReaderScreen> {
       itemId: widget.itemId,
       location: '${_currentPage + 1}',
       fraction: _fraction,
-      isFinished: (isFinished || _currentPage >= pages.length - 1) ? true : null,
+      isFinished: ebookFinishedFlag(
+        reachedEnd: isFinished || _currentPage >= pages.length - 1,
+        hasAudio: _hasAudio,
+      ),
     );
   }
 
@@ -162,6 +183,7 @@ class _ComicReaderScreenState extends ConsumerState<ComicReaderScreen> {
     _syncTimer?.cancel();
     _positions.itemPositions.removeListener(_onScrolled);
     _sync();
+    _reading.close();
     _pageController?.dispose();
     super.dispose();
   }
@@ -224,6 +246,7 @@ class _ComicReaderScreenState extends ConsumerState<ComicReaderScreen> {
             controller: PageController(initialPage: _currentPage),
             itemCount: pages.length,
             onPageChanged: (index) {
+              _reading.touch();
               setState(() => _currentPage = index);
               _sync();
             },
@@ -249,6 +272,7 @@ class _ComicReaderScreenState extends ConsumerState<ComicReaderScreen> {
           ? null
           : context.l10n.pageOfTotal(_currentPage + 1, pages.length),
       actions: [
+        LinkedListenAction(itemId: widget.itemId, saveFirst: _sync),
         IconButton(
           icon: const Icon(Icons.tune),
           tooltip: context.l10n.readingSettingsTooltip,

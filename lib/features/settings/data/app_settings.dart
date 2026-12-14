@@ -26,7 +26,6 @@ class AppSettings {
     this.cellularStreaming = CellularPolicy.always,
     this.cellularDownloads = CellularPolicy.always,
     this.treatMeteredAsCellular = false,
-    this.showNetworkType = true,
     this.confirmSwitchWhilePlaying = true,
     this.showOtherServerDownloads = true,
     this.maskServerAddress = false,
@@ -44,6 +43,18 @@ class AppSettings {
     this.autoRewindScale = false,
     this.sleepFadeOut = true,
     this.sleepFadeSeconds = 10,
+    this.linkSyncToAudio = 'estimated',
+    this.linkSyncToEbook = 'estimated',
+    this.linkSwitchMode = 'ask',
+    this.linkFollow = true,
+    this.linkDock = true,
+    this.showStreak = true,
+    this.streakGoalMinutes = 0,
+    this.streakForgive = true,
+    this.streakWeekly = false,
+    this.streakReminder = false,
+    this.streakReminderMinutes = 19 * 60,
+    this.streakReminderQuiet = true,
     this.sleepChime = false,
     this.sleepExtendMinutes = 5,
     this.sleepAutoWindow = false,
@@ -81,7 +92,6 @@ class AppSettings {
         json['allowCellularDownloads'],
       ),
       treatMeteredAsCellular: json['treatMeteredAsCellular'] as bool? ?? false,
-      showNetworkType: json['showNetworkType'] as bool? ?? true,
       confirmSwitchWhilePlaying:
           json['confirmSwitchWhilePlaying'] as bool? ?? true,
       showOtherServerDownloads:
@@ -102,6 +112,25 @@ class AppSettings {
       autoRewindScale: json['autoRewindScale'] as bool? ?? false,
       sleepFadeOut: json['sleepFadeOut'] as bool? ?? true,
       sleepFadeSeconds: json['sleepFadeSeconds'] as int? ?? 10,
+      // One setting used to cover both directions.
+      linkSyncToAudio:
+          json['linkSyncToAudio'] as String? ??
+          json['linkSyncMode'] as String? ??
+          'estimated',
+      linkSyncToEbook:
+          json['linkSyncToEbook'] as String? ??
+          json['linkSyncMode'] as String? ??
+          'estimated',
+      linkSwitchMode: json['linkSwitchMode'] as String? ?? 'ask',
+      linkFollow: json['linkFollow'] as bool? ?? true,
+      linkDock: json['linkDock'] as bool? ?? true,
+      showStreak: json['showStreak'] as bool? ?? true,
+      streakGoalMinutes: json['streakGoalMinutes'] as int? ?? 0,
+      streakForgive: json['streakForgive'] as bool? ?? true,
+      streakWeekly: json['streakWeekly'] as bool? ?? false,
+      streakReminder: json['streakReminder'] as bool? ?? false,
+      streakReminderMinutes: json['streakReminderMinutes'] as int? ?? 19 * 60,
+      streakReminderQuiet: json['streakReminderQuiet'] as bool? ?? true,
       sleepChime: json['sleepChime'] as bool? ?? false,
       sleepExtendMinutes: json['sleepExtendMinutes'] as int? ?? 5,
       sleepAutoWindow: json['sleepAutoWindow'] as bool? ?? false,
@@ -147,9 +176,7 @@ class AppSettings {
   final CellularPolicy cellularDownloads;
 
   /// Data: apply the cellular policy to metered Wi-Fi (a phone hotspot) too.
-  /// User Interface: label the Live badge with the network type.
   final bool treatMeteredAsCellular;
-  final bool showNetworkType;
 
   /// Account: ask before switching servers/accounts while something is
   /// playing; list downloads that came from other servers too.
@@ -198,6 +225,37 @@ class AppSettings {
   /// since midnight; the window may cross midnight).
   final bool sleepFadeOut;
   final int sleepFadeSeconds;
+
+  /// Linked ebook/audiobook: how a switch finds the matching spot. A
+  /// `SyncMode` name: `off` or `estimated` (`precise` is added with J6).
+  /// How a switch from the ebook finds its place in the audiobook, and from
+  /// the audiobook its place in the ebook: off, estimated or precise, each
+  /// way on its own.
+  final String linkSyncToAudio;
+  final String linkSyncToEbook;
+
+  /// What the Listen/Read buttons do: ask, switch, or both (listen while
+  /// reading / read along).
+  final String linkSwitchMode;
+
+  /// Scroll the page to follow the audio when listening while reading.
+  final bool linkFollow;
+
+  /// Show the player strip in the reader for the linked audiobook.
+  final bool linkDock;
+
+  /// Streaks: show the Home chip; the daily bar in minutes (0 = any activity);
+  /// forgive one missed day a week; count weeks instead of days.
+  final bool showStreak;
+  final int streakGoalMinutes;
+  final bool streakForgive;
+  final bool streakWeekly;
+
+  /// Streak reminder (Android, opt-in): a local notification at
+  /// [streakReminderMinutes] after midnight, skipping quiet hours (10pm-8am).
+  final bool streakReminder;
+  final int streakReminderMinutes;
+  final bool streakReminderQuiet;
   final bool sleepChime;
   final int sleepExtendMinutes;
   final bool sleepAutoWindow;
@@ -239,7 +297,6 @@ class AppSettings {
     'cellularStreaming': cellularStreaming.name,
     'cellularDownloads': cellularDownloads.name,
     'treatMeteredAsCellular': treatMeteredAsCellular,
-    'showNetworkType': showNetworkType,
     'confirmSwitchWhilePlaying': confirmSwitchWhilePlaying,
     'showOtherServerDownloads': showOtherServerDownloads,
     'maskServerAddress': maskServerAddress,
@@ -257,6 +314,18 @@ class AppSettings {
     'autoRewindScale': autoRewindScale,
     'sleepFadeOut': sleepFadeOut,
     'sleepFadeSeconds': sleepFadeSeconds,
+    'linkSyncToAudio': linkSyncToAudio,
+    'linkSyncToEbook': linkSyncToEbook,
+    'linkSwitchMode': linkSwitchMode,
+    'linkFollow': linkFollow,
+    'linkDock': linkDock,
+    'showStreak': showStreak,
+    'streakGoalMinutes': streakGoalMinutes,
+    'streakForgive': streakForgive,
+    'streakWeekly': streakWeekly,
+    'streakReminder': streakReminder,
+    'streakReminderMinutes': streakReminderMinutes,
+    'streakReminderQuiet': streakReminderQuiet,
     'sleepChime': sleepChime,
     'sleepExtendMinutes': sleepExtendMinutes,
     'sleepAutoWindow': sleepAutoWindow,
@@ -277,7 +346,6 @@ class AppSettings {
     CellularPolicy? cellularStreaming,
     CellularPolicy? cellularDownloads,
     bool? treatMeteredAsCellular,
-    bool? showNetworkType,
     bool? confirmSwitchWhilePlaying,
     bool? showOtherServerDownloads,
     bool? maskServerAddress,
@@ -295,6 +363,18 @@ class AppSettings {
     bool? autoRewindScale,
     bool? sleepFadeOut,
     int? sleepFadeSeconds,
+    String? linkSyncToAudio,
+    String? linkSyncToEbook,
+    String? linkSwitchMode,
+    bool? linkFollow,
+    bool? linkDock,
+    bool? showStreak,
+    int? streakGoalMinutes,
+    bool? streakForgive,
+    bool? streakWeekly,
+    bool? streakReminder,
+    int? streakReminderMinutes,
+    bool? streakReminderQuiet,
     bool? sleepChime,
     int? sleepExtendMinutes,
     bool? sleepAutoWindow,
@@ -316,7 +396,6 @@ class AppSettings {
       cellularDownloads: cellularDownloads ?? this.cellularDownloads,
       treatMeteredAsCellular:
           treatMeteredAsCellular ?? this.treatMeteredAsCellular,
-      showNetworkType: showNetworkType ?? this.showNetworkType,
       confirmSwitchWhilePlaying:
           confirmSwitchWhilePlaying ?? this.confirmSwitchWhilePlaying,
       showOtherServerDownloads:
@@ -341,6 +420,19 @@ class AppSettings {
       autoRewindScale: autoRewindScale ?? this.autoRewindScale,
       sleepFadeOut: sleepFadeOut ?? this.sleepFadeOut,
       sleepFadeSeconds: sleepFadeSeconds ?? this.sleepFadeSeconds,
+      linkSyncToAudio: linkSyncToAudio ?? this.linkSyncToAudio,
+      linkSyncToEbook: linkSyncToEbook ?? this.linkSyncToEbook,
+      linkSwitchMode: linkSwitchMode ?? this.linkSwitchMode,
+      linkFollow: linkFollow ?? this.linkFollow,
+      linkDock: linkDock ?? this.linkDock,
+      showStreak: showStreak ?? this.showStreak,
+      streakGoalMinutes: streakGoalMinutes ?? this.streakGoalMinutes,
+      streakForgive: streakForgive ?? this.streakForgive,
+      streakWeekly: streakWeekly ?? this.streakWeekly,
+      streakReminder: streakReminder ?? this.streakReminder,
+      streakReminderMinutes:
+          streakReminderMinutes ?? this.streakReminderMinutes,
+      streakReminderQuiet: streakReminderQuiet ?? this.streakReminderQuiet,
       sleepChime: sleepChime ?? this.sleepChime,
       sleepExtendMinutes: sleepExtendMinutes ?? this.sleepExtendMinutes,
       sleepAutoWindow: sleepAutoWindow ?? this.sleepAutoWindow,

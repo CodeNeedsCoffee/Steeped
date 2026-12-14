@@ -1,4 +1,4 @@
-# Steeped Plan (branch `qol-features`)
+# Steeped Plan (branch `qol-run`)
 
 Everything that isn't blocked by admin permissions or Mac/Apple access. Written 2026-10-07.
 Blocked and out of scope here: add podcast, podcast auto-download, RSS feeds, primary/supplementary ebooks,
@@ -40,7 +40,7 @@ Deferred by decision: podcast episodes in playlists and new-episode markers (old
   keeps today's behaviour unless stated otherwise.
 - **Dependency policy:** only first-party Google/Dart/Flutter packages, and nothing that forces changes to the iOS
   or Google Play submissions (no new permissions, entitlements, privacy-manifest entries or Info.plist usage
-  strings). **Exception (decided 2026-11-10):** the opt-in Precise sync mode (Phase J) may use the `RECORD_AUDIO` permission, requested only when the user enables it. No new dependencies are currently planned: `intl`/`flutter_localizations`, `just_audio`,
+  strings). **Exception (decided 2026-11-10):** the opt-in Precise sync mode (Phase J) may use the `RECORD_AUDIO` permission, requested only when the user enables it. **Exception (decided 2026-11-12):** opt-in streak reminders (G7) may use local notifications (`POST_NOTIFICATIONS`, already declared for the playback notification, and the iOS notification authorization). Any permission or data-use change must be reflected in the store listings before release (Phase L). No new dependencies are currently planned: `intl`/`flutter_localizations`, `just_audio`,
   `connectivity_plus` and `drift` are already in the project. Native Android code inside the app (Kotlin, like the
   existing storage channel) is fine since it adds no package or permission.
 - Each phase ends with `flutter analyze --no-fatal-infos` clean, all tests green, and ROADMAP.md updated.
@@ -193,27 +193,30 @@ choice (any activity or a minutes goal), forgive an occasional miss, and keep it
 
 | # | Item | Approach | Size |
 |---|------|----------|------|
-| G1 | Reading counts as activity | Readers record active reading time per day on the device (foreground, reset after ~2 min idle, so an open book on a table counts for nothing). Stored in a small drift table `ReadingDays(profileId, date, seconds)`, keyed by the device's local date. | M |
-| G2 | One merged streak | A day is active when server listening seconds + local reading seconds reach the threshold. Pure function `computeStreak(days, readingDays, settings, now)` replacing the two getters; no stored streak state, so it can't drift or need repair. Keeps the existing server-timezone anchor. | M |
-| G3 | Daily goal / threshold | Setting: "Any activity" (default) or a goal of 5 / 10 / 15 / 30 / 60 min. Matches Apple Books' goal model and AudioBooth's `dailyGoalMinutes`. | S |
-| G4 | Forgiveness | Setting "Forgive a missed day" (default on): one missed day is bridged at most once per 7 days and never two in a row. Computed from history, so it is deterministic and explainable ("1 day saved"). Optional **Weekly** mode (one active day per week) like Kindle / StoryGraph. | M |
-| G5 | Surfaces | Flame + count chip in the Home app bar (tap opens Stats); a "today" ring or tick on it; a 7-day dot row and **longest streak (all time)** on Stats; a quiet in-app banner when the streak is at risk (today empty, active yesterday); a one-time toast at 7 / 30 / 100 / 365 days. | M |
+| G1 | **Built 2026-11-12** Reading counts as activity | Readers record active reading time per day on the device (foreground, reset after ~2 min idle, so an open book on a table counts for nothing). Stored in a small drift table `ReadingDays(profileId, date, seconds)`, keyed by the device's local date. | M |
+| G2 | **Built 2026-11-12** One merged streak | A day is active when server listening seconds + local reading seconds reach the threshold. Pure function `computeStreak(days, readingDays, settings, now)` replacing the two getters; no stored streak state, so it can't drift or need repair. Keeps the existing server-timezone anchor. | M |
+| G3 | **Built 2026-11-12** Daily goal / threshold | Setting: "Any activity" (default) or a goal of 5 / 10 / 15 / 30 / 60 min. Matches Apple Books' goal model and AudioBooth's `dailyGoalMinutes`. | S |
+| G4 | **Built 2026-11-12** Forgiveness | Setting "Forgive a missed day" (default on): one missed day is bridged at most once per 7 days and never two in a row. Computed from history, so it is deterministic and explainable ("1 day saved"). Optional **Weekly** mode (one active day per week) like Kindle / StoryGraph. | M |
+| G5 | **Built 2026-11-12** Surfaces | Flame + count chip in the Home app bar (tap opens Stats); a "today" ring or tick on it; a 7-day dot row and **longest streak (all time)** on Stats; a quiet in-app banner when the streak is at risk (today empty, active yesterday); a one-time toast at 7 / 30 / 100 / 365 days. | M |
 | G6 | Cross-device reading (spike first) | `POST /api/session/local` (what the official app uses to sync offline sessions) could record a reading session so reading shows up in the server's stats and on other devices. **Unverified and risky:** it also writes media progress from the session (`duration` 0 for an ebook) and would add reading time to "listening" totals and admin stats. Test against the local server (`~/Code/audiobookshelf`, a throwaway item) before deciding; ship G1-G5 without it. | M (spike S) |
+| G7 | **Built 2026-11-12 (Android; iOS needs the Mac)** Streak reminders | Local scheduled notification, off by default, opt-in with a short explanation before the system prompt. See "G7: Streak reminders" below. Depends on G5's at-risk function. | M |
 
-### Later: push notifications (parked, not in scope now)
+### G7: Streak reminders (back in scope, decided 2026-11-12)
 
-Decided 2026-11-09: build G1-G5 in-app only, but leave room so reminders can be added without rework.
+Originally parked on 2026-11-09 (G1-G5 in-app only). Notifications are back in the plan: build them after G5, local only, opt-in.
 
-- **Why parked:** a reminder needs the notification permission (Android 13+ `POST_NOTIFICATIONS`, iOS authorization and a
-  possible Info.plist/privacy update). That breaks this plan's "no new permissions" rule, so it needs its own decision
-  and a Play / App Store submission check first.
-- **Design now so it slots in later:**
+- **Permissions:** Android 13+ `POST_NOTIFICATIONS` is already declared (playback notification), so the manifest does not
+  change; the runtime prompt for reminders must be explained first and only requested when the user turns reminders on.
+  iOS needs the notification authorization request (no Info.plist usage string). Exact alarms are not needed: a reminder
+  that fires within a few minutes of the chosen time is fine, so do not declare `SCHEDULE_EXACT_ALARM`. Record the
+  change in the store listings (Phase L1-L3).
+- **Design (build on what G5 already has):**
   - Keep the "at risk" test as one pure function (`streakAtRisk(days, readingDays, settings, now)`) that the in-app
     banner calls today and a notifier can call later.
   - Keep the user's usual activity time of day (derived from the local `ReadingDays` / session times) available from
     the stats code, so a reminder can be timed for a few hours before they normally read or listen.
-  - Reserve the settings keys now (stored, no UI yet): `streakReminderEnabled` (false), `streakReminderTime`
-    (null = auto from habit), `streakReminderQuietHours`.
+  - Settings keys (add with the UI): `streakReminderEnabled` (false), `streakReminderTime` (null = auto from habit),
+    `streakReminderQuietHours`.
 - **Likely approach:** local scheduled notifications only (no server, no push service, no account data leaves the
   device). The first-party option is `flutter_local_notifications` (not Google-published, so check the dependency
   policy) or a small Kotlin/Swift channel like the existing storage channel, which fits the policy better.
@@ -228,7 +231,7 @@ Decided 2026-11-09: build G1-G5 in-app only, but leave room so reminders can be 
 
 ### Decisions to make
 
-1. **Notifications.** Decided: in-app only for now; push reminders are parked in "Later: push notifications" above.
+1. **Notifications.** Decided 2026-11-12: reminders are in scope as G7 (local, opt-in, off by default); the store listings are updated for them in Phase L.
 2. **Weekly mode and goal default.** Default is daily + any activity + forgiveness on. Confirm.
 3. **G6 spike.** Run it, or keep reading streaks device-only?
 
@@ -261,8 +264,8 @@ H7 onward is open. See the debug APK note in the project memory for how fixes re
 | H5 | Bookmarks and highlights (device-only: the server has no ebook support for either) | Built |
 | H6 | Stuck screens on a half-configured server: header, account menu and log out on the empty / failed / loading Home states | Built |
 | **H7** | **Hide the Play button on ebook-only items** (see below) | **Open** |
-| H8 | Dictionary lookup, in-book text search, time-left estimate | Open |
-| H9 | Offline queue for reading-position syncs (a failed sync is only retried on the next change today) | Open |
+| H8 | Dictionary lookup, in-book text search, time-left estimate | **Search and time-left built 2026-11-12; dictionary not built** (an in-app lookup would send the word to a third-party service and need a store disclosure; Android's selection menu already offers the system's Define/Translate where installed) |
+| H9 | Offline queue for reading-position syncs (a failed sync is only retried on the next change today) | **Built 2026-11-12** |
 | H10 | True EPUB pagination (needs a custom renderer; `epub_view` can only scroll, so "pages" are screen-height jumps today) | Open, large |
 
 ### H7: hide Play where there is no audio
@@ -284,7 +287,17 @@ Today an ebook-only item (EPUB, PDF, comic with no audio files) still shows a gr
 - **Tests:** widget test for the item page with (audio only, ebook only, both): Play visible, Read visible, primary
   button correct; unit test for the `hasAudio` parse with and without the field (older servers).
 
-## Phase I: Listening sessions (prerequisite for streaks and History)
+## Phase I: Listening sessions (prerequisite for streaks and History) - BUILT, verified 2026-11-11
+
+**Status correction (2026-11-11):** this phase was already built in the committed code
+(`listening_session_repository.dart`, `listening_session_tracker.dart` with `listening_session_tracker_test.dart`,
+the `PendingListeningSessions` table and its upload in `pending_sync_controller.dart`); the text below was merged in
+from a stale plan and described it as unbuilt. Verified this run: I0 (the endpoints behave as described) and I7
+(about a minute of playback on the emulator produced a History row, today's bar, "Days listened 1" and a 1-day
+streak). Not re-verified: I4 offline queue upload, and the midnight/timezone edge (the server's day key was
+already "tomorrow" locally; the Stats chart handled it with the existing anchor). Treat I1-I7 as done unless a
+check below fails; only I4's emulator check and I5's timezone rule remain open.
+
 
 Merged from the former `SESSIONS_PLAN.md` on 2026-11-10. Written from knowledge of the Audiobookshelf API; **nothing
 below is verified yet**, which is what step I0 is for. Do this before Phase G: the streak has nothing to count without it.
@@ -392,13 +405,21 @@ off Android and disabled with an explanation when no on-device recogniser exists
 
 | # | Item | Approach | Size |
 |---|------|----------|------|
-| J0 | Fix the shared `isFinished` | Readers send `isFinished` only on an explicit "Mark finished" or the audiobook's own finish, not at >= 99.5%; audio sync must not un-finish an ebook-finished item. Verify against the server first. | S |
-| J1 | Link model + auto-suggest | `ItemLinks` table (schema bump with the existing backup), candidate matching, confirm / unlink UI on the item page | M |
-| J2 | Switch buttons | "Read" / "Listen" on the item page and Now Playing / reader menus, using the link (or the same item) | S |
-| J3 | `SyncStrategy` + Estimated mode | Chapter/TOC matching and interpolation as pure functions with tests; settings row (Off / Estimated / Precise) | M |
-| J4 | Keep progress in step | After a switch, write the mapped position to the other item's progress (not just locally), with the newest-wins rule from H3; never mark finished from the mapped value | M |
-| J5 | Precise spike on the emulator | Confirm file-based `SpeechRecognizer` works on the AVD image, whether `RECORD_AUDIO` is required, and the language pack requirement; record findings. Build the real feature only if the spike passes and the policy decision allows it | M (spike S) |
-| J6 | Precise mode | Clip extraction, recognition, fuzzy match, confidence threshold, fallback | L |
+| J0 | **Built 2026-11-11 (unit-tested; not exercised on a device).** Fix the shared `isFinished` | Readers send `isFinished` only on an explicit "Mark finished" or the audiobook's own finish, not at >= 99.5%; audio sync must not un-finish an ebook-finished item. Verify against the server first. | S |
+| J1 | **Built 2026-11-12** Link model + auto-suggest | Stored in `KeyValueEntries` (no new table), candidate matching, confirm / unlink UI on the item page | M |
+| J2 | **Item page built 2026-11-12; reader/Now Playing menus not yet** Switch buttons | "Read" / "Listen" on the item page and Now Playing / reader menus, using the link (or the same item) | S |
+| J3 | **Built 2026-11-12** `SyncStrategy` + Estimated mode | Chapter/TOC matching and interpolation as pure functions with tests; settings row (Off / Estimated / Precise) | M |
+| J4 | **Built 2026-11-12 (readers/player write on their own sync)** Keep progress in step | After a switch, write the mapped position to the other item's progress (not just locally), with the newest-wins rule from H3; never mark finished from the mapped value | M |
+| J5 | Precise spike (done 2026-11-13 on the Pixel 8 Pro, Android 17; the emulator was not needed) | Confirm file-based `SpeechRecognizer` works on the AVD image, whether `RECORD_AUDIO` is required, and the language pack requirement; record findings. Build the real feature only if the spike passes and the policy decision allows it | M (spike S) |
+| J6 | Precise mode (built 2026-11-13, verified on the Pixel) | Clip extraction, recognition, fuzzy match, confidence threshold, fallback | L |
+
+**Precise, ebook to audio (added 2026-11-13).** Both directions use the same alignment. From the reader: take the words on screen (the first two or three lines at the top of the visible page, from `paragraphBounds`/`snippetY`), take the estimated audio time as a starting point, extract a clip of about 2 minutes around it, recognise it on the device, fuzzy-match the recognised words against the on-screen words, and start the audio at the matched time. If the match is weak (below the confidence threshold) or recognition isn't available, fall back to Estimated and say so ("approximate spot"). From the audio side it is the reverse: recognise a short clip at the current time and find those words in the book. Today's Estimated mode already works ebook -> audio (checked on the emulator: 65% in the book started the audio at 65%); Precise only improves how close it lands.
+
+**J5 spike findings (2026-11-13, Pixel 8 Pro, Android 17):** the on-device recogniser (`SpeechRecognizer.createOnDeviceSpeechRecognizer`, Google's speech pack) accepts a file as audio: decode a clip with `MediaExtractor`/`MediaCodec` to 16 kHz mono 16-bit PCM and pass a pipe through `EXTRA_AUDIO_SOURCE`. It needs `RECORD_AUDIO` granted even though the microphone is never opened, and `<queries>` for `android.speech.RecognitionService`. Text arrives only as partial results (the final result covers just the first utterance, and segmented mode stops after it), so the transcript is built from the partials. Speed: 40 s of audio transcribes in about 2 s; opening a server file costs about 3 s once (the opened file is reused for a minute). Quality: names and endings are often wrong ("Paladin" for "Paladia"), so matching is fuzzy (first four letters, distinct words, a share-of-words score).
+
+**J6 as built:** `PreciseRecognizer.kt` + `precise_match.dart` (matching, pure and tested) + `precise_service.dart` (channel, permission, streaming URL). Audio -> ebook: one 25 s listen at the saved audio time, found among all paragraphs (widening search), then the reader jumps there. Ebook -> audio: one listen at the percentage guess to see which paragraph the narrator is on, a jump by the word distance (2.6 words/s), then up to three 60 s confirming listens against the words on screen (about 20 s in all on the Pixel, against 50 s and a miss for a plain scan). Any failure keeps the Estimated spot and says so. Also used by "Play from here". Settings: Switch position -> Precise asks for the microphone permission and checks the recogniser. Progress shows as a centred glass card with a step counter. Works for English (`en-US`) only so far.
+
+**Still open for Precise:** other languages (take the book's language), the audio-side switch from Now Playing's own Read button (uses the reader path, so it works), follow-mode drift correction (M6 proper: re-anchor while following), iOS (no equivalent plan yet), and a tolerance test with a second book.
 | J7 | Tests | Pure-function tests for matching and interpolation, link table migration, `isFinished` rules, strategy fallback; emulator check of the switch flow on a linked pair | M |
 
 ### Decisions
@@ -414,22 +435,22 @@ off Android and disabled with an explanation when no on-device recogniser exists
 ## Phase K: Remaining roadmap (merged from the old build plan's unchecked items, 2026-11-10)
 
 The old build plan (`git show a9e7ad8:PLAN.md`) held the build history; its open items live here. I compared every unchecked
-box in it against this plan. Some of its "Deferred" notes are stale (for example 4.6 filter/sort and the Authors /
-Collections / Playlists sections already exist, per D1), so confirm in the app before building anything below.
+box in it against this plan. Some of its "Deferred" notes are stale: K1, K2 and K8 below turned out to be built already, as are filter/sort and the
+Authors / Collections / Playlists sections (D1). Check the code before building anything below.
 
 ### New work (not covered by phases A-J)
 
 | # | Old plan ref | Item | Notes | Size |
 |---|---------|------|-------|------|
-| K1 | 5.8 | Audio bookmarks | The server stores them (`time` + `title`, per user); list, add, rename, delete and jump from Now Playing. Pairs with the device-only ebook bookmarks in H5. | M |
-| K2 | 4.7 | Search: Authors / Narrators / Tags / Genres | `GET /api/libraries/:id/search` already returns these groups; needs a destination for each tap (author page exists; others filter the library). | M |
+| K1 | 5.8 | **Built (found in code 2026-11-11; not re-verified on the emulator).** Audio bookmarks | The server stores them (`time` + `title`, per user); list, add, rename, delete and jump from Now Playing. Pairs with the device-only ebook bookmarks in H5. | M |
+| K2 | 4.7 | **Built (found in code 2026-11-11; not re-verified).** Search: Authors / Narrators / Tags / Genres | `GET /api/libraries/:id/search` already returns these groups; needs a destination for each tap (author page exists; others filter the library). | M |
 | K3 | 11.1 | Chromecast (Android only) | **Skipped for now (decided 2026-11-10); tracked in ROADMAP To do.** Needs a Cast SDK package, which breaks the first-party-only rule. | XL |
 | K4 | 11.2 | Home-screen / lock-screen playback widget | Android App Widget in Kotlin (no package); iOS widget needs the Mac. | L |
 | K5 | 11.3 | Tablet / foldable layouts | Responsive breakpoints for Home, detail and Now Playing. | L |
 | K6 | 11.4 | More skins | After F1 (theme variants) so each skin gets light/dark/black for free. | M |
 | K7 | 11.5 | Custom-time playback start and other power-user options | Seen in the reference app; scope when picked up. | S |
-| K8 | 5.13 | Keep-screen-awake toggle for Now Playing | Small; `wakelock_plus` is already used by the reader. Lock-player UI and MP3 index seeking stay excluded (see the top of this file). | S |
-| K9 | 12.3 | Versioning / changelog convention | Doc plus a release checklist. | S |
+| K8 | 5.13 | **Built (setting `keepScreenAwake` exists; not re-verified).** Keep-screen-awake toggle for Now Playing | Small; `wakelock_plus` is already used by the reader. Lock-player UI and MP3 index seeking stay excluded (see the top of this file). | S |
+| K9 | 12.3 | **Built 2026-11-12** Versioning / changelog convention | `CHANGELOG.md` and `RELEASING.md` (versioning, changelog rule, release checklist including Phase L). | S |
 | K10 | 2.5 | Shared skin-aware widget set (buttons, sheets, tab bar) | Overlaps the F1 colour audit; do together. | M |
 
 ### Already covered elsewhere in this plan
@@ -446,9 +467,121 @@ artwork) · 10.5 / 10.7 Android Auto settings and voice -> F5 · 2.5 contrast an
 - **Needs a second language first:** 12.5 localization QA (F4 ships English only).
 - **Excluded by decision:** 5.11 volume-key navigation, MP3 index seeking, lock-player UI.
 
+## Phase L: Store listings and permissions (needs the user: console access)
+
+Added 2026-11-12. Every permission, background mode or data use this plan adds must be declared accurately in the Google
+Play Console and App Store Connect before the build that uses it ships. I can prepare the text and the checklist from
+the code; the user submits it (I have no console access). Do this once G7 and J5/J6 are decided, and again before each
+release (ties to K9).
+
+| # | Item | Approach | Size |
+|---|------|----------|------|
+| L1 | Inventory what the build actually uses | List from the merged Android manifest and `Info.plist`: Android `INTERNET`, `WAKE_LOCK`, `FOREGROUND_SERVICE` + `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, `POST_NOTIFICATIONS`, `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, and `RECORD_AUDIO` if Precise ships; iOS background audio mode and notification authorization. Also list what data the app stores or sends: account name and token to the user's own server, listening and reading progress, listening sessions, reading time (on device only), ebook/audiobook links (on device only), logs (on device). | S |
+| L2 | Google Play Console | Update the **Data safety** form (data types, whether collected or shared, encryption in transit, deletion); the **foreground service** declaration (media playback) with its justification; the **`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`** justification (Play restricts it: give the core-function reason or drop it); the **`POST_NOTIFICATIONS`** use for reminders; the **`RECORD_AUDIO`** sensitive-permission explanation and the in-app prominent disclosure if Precise ships (on-device recognition, audio never leaves the device); the privacy policy URL; the content/target-audience answers if they change. | M |
+| L3 | App Store Connect | Update **App Privacy** (data types and whether linked to the user: the app sends data only to the server the user configures, decide and record how that is declared); background audio justification and review notes with demo server credentials; notification use for reminders; check whether any new "required reason" API is used (privacy manifest). Precise is Android-only, so no microphone usage string is added on iOS. | M |
+| L4 | Store listing text and screenshots | "What's new" and description for: linked ebook/audiobook switching, streaks and reminders (optional), library icons and the new Home menu, reader fixes. Refresh screenshots (Home header, link row, Settings). Mention optional permissions as optional. | S |
+| L5 | Privacy policy text and in-app disclosure | Update the policy for: reading time and links stored on the device, reminders, microphone use for Precise (if shipped), logs. Make sure each permission prompt is preceded by an in-app explanation (reminders and Precise already require one). | S |
+| L7 | Website | Update the published policies and pages so they match the listings: privacy policy (the same changes as L5), terms if any, and the support/FAQ and feature pages for linking, streaks, reminders and Precise (what each permission is for and how to turn it off). The privacy policy URL given to Google Play and App Store Connect must be this page, so publish it **before** submitting L2/L3. The site is the separate **Steeped-Site** repo (`~/Code/Steeped-Site`, Cloudflare Worker; the privacy policy is `src/worker/pages/privacy.ts`, served at `/privacy`). I draft the wording and the edit there; the same rule applies as for this repo (no push without being asked). | S-M |
+| L6 | Release checklist | Add L1-L5 and L7 to the K9 release checklist: after any dependency or manifest change, diff the merged manifest against the last release and update the console answers before submitting. | S |
+
+## Phase M: Read and listen at the same time (planned 2026-11-13)
+
+Audio already keeps playing while you read (it runs in the background service), so what is missing is control and sync inside the reader. Three levels, each useful on its own:
+
+1. **Dock** - control the audio without leaving the page.
+2. **Follow** - the page tracks the audio (read-along).
+3. **Tap to hear** - tap a paragraph, the audio jumps there.
+
+Only linked books get 2 and 3 (Phase J gives the chapter map). An unlinked ebook still gets the dock if something is playing.
+
+### Layout (phone, portrait)
+
+- **Collapsed dock** (default while audio is loaded): one 52 px row docked to the bottom *inside* the reader chrome, above the progress bar: play/pause, -15 s, +30 s, a thin progress bar with chapter time left, and an expand handle. It counts as covered area, so page turns and the "text under the bars" maths keep working.
+- **Expanded dock** (tap or swipe up): a bottom sheet over the lower 40% with chapter title, speed, sleep timer, chapter skip and the Follow toggle. Swipe down to collapse.
+- **Follow chip** top centre of the page: "Following audio" (on) / "Follow" (off) / "Re-sync" (shown after the reader scrolled away from the audio). One tap each.
+- **Spot marker**: a thin accent band on the left margin at the paragraph the audio is reading (estimated; see accuracy below). In Follow the page scrolls so the band sits at about 30% down.
+- **Landscape / tablet**: reader on the left (about 60%), a fixed player column on the right (cover, chapter, controls). No dock needed.
+- **Now Playing -> Read along** (the reverse direction): below the cover, a 3-5 line text window around the current position that scrolls with the audio; tap it to open the reader at that spot. Replaces nothing; it is an option under the existing Read button.
+
+Rejected: a floating video-style window (covers text, awkward gestures), and splitting a portrait phone screen in half (too little text per screen).
+
+### How the sync works
+
+- Audio position -> chapter span (already built: `ChapterSpan`, `AudioPoint`) -> paragraph by word-count interpolation within the chapter (`reader_math` words per paragraph) -> `_revealIn(index)` (the jump helper added 2026-11-13).
+- The reader reads the live `playbackPositionProvider`; throttle to about one update per second and only move when the audio paragraph changes.
+- Any manual scroll or page turn switches Follow off and shows "Re-sync" (never fight the finger). Page turns while following still work; they just detach.
+- Tap to hear: long-press a paragraph -> "Play from here" (reuses the selection toolbar item); a short tap stays page-turn/bar toggle. The audio seeks to the paragraph's estimated time.
+- Single source of truth: while Follow is on, the audio position drives the saved ebook position (write both from the player's progress sync); the reader's own periodic save is skipped so the two don't ping-pong. With Follow off they save independently as today.
+
+### Accuracy
+
+Interpolation drifts within a chapter (narration speed, front matter, abridged audio). Expect a paragraph or two of error, and visibly more where an edition differs. Mitigations: show the spot marker as a soft band, not a line; correct on "Play from here" (store the audio/paragraph pair as an anchor and interpolate between anchors); the Precise mode already planned in J5/J6 (on-device speech recognition matched against the text) is the proper fix and plugs in as another `SyncStrategy`.
+
+### Steps
+
+- M1 (built, untested on a device) Dock: collapsed/expanded, play/pause, skips, speed, sleep timer; counted as covered area; hidden when nothing is playing.
+- M2 (built, untested on a device) Follow: position -> paragraph, marker band, scroll, Follow/Re-sync chip, detach on manual scroll.
+- M3 (built, untested on a device) Play from here (long-press) plus anchors that refine the estimate.
+- M4 (built, untested on a device) Now Playing read-along window (reverse direction).
+- M5 (built 2026-11-13, untested on a device) Landscape/tablet split: at 720 dp wide or more the strip becomes a 320 dp player column beside the page (`ReaderPlayerPanel`).
+- M6 Precise alignment (needs J5/J6).
+- M7 (built) Streaks and stats: reading and listening at the same time must count wall-clock minutes once per day (union of the two sessions), not twice; the "keep screen on" setting stays the reader's own.
+- M0 (built 2026-11-13, untested on a device) Switch-button drop-down (above) and the "When switching" setting.
+- M8 Settings: Follow on by default for linked books (on/off), dock on/off, marker on/off. Strings, tests (pure position->paragraph mapping, anchors, dedupe of minutes), emulator check with the Pi pair.
+
+**Decided 2026-11-13:** the dock appears only for the linked audiobook of the book being read (never for something unrelated that happens to be playing).
+
+**Switch button asks first.** The quick-switch button (Listen in the reader, Read in Now Playing) opens a small drop-down menu instead of switching straight away:
+
+- In the reader (Listen button): "Switch to audiobook" (today's behaviour: close the reader, open Now Playing at the matching spot) or "Listen while reading" (stay on the page, start the audio at the matching spot, show the dock with Follow on).
+- In Now Playing (Read button): "Switch to ebook" (today's behaviour) or "Read along" (stay on Now Playing, show the read-along text window; its tap opens the reader with the dock).
+- If the linked audio is already playing, the reader's menu shows "Show player" (open the dock) in place of "Listen while reading".
+- Remember the last choice in settings ("When switching: ask / always switch / always both") so a regular user can make it one tap; the menu stays reachable by long-press.
+- Switching must still change screens immediately (the quick-switch spinner rule); "Listen while reading" starts the audio behind the page.
+
+
+## Phase N: Precise on iOS (DRAFT 2026-11-13, awaiting the user's approval of section N2)
+
+Cannot be built or run on the Linux machine: needs a Mac with Xcode 26 and an iPhone on iOS 26 or later. Reference for the integration: `~/Code/AudioBooth` (MPL 2.0: ideas yes, copying Swift code no).
+
+### N1. What AudioBooth shows about integrating Apple's recogniser
+
+- **API:** iOS 26+ only, `SpeechAnalyzer` + `SpeechTranscriber` (module `Speech`), gated with `#available(iOS 26, *)` and `SpeechTranscriber.isAvailable`. Their app target is iOS 18 with the feature weak-linked; ours stays at 15 and `available` simply answers false below 26.
+- **Language model:** `SpeechTranscriber.supportedLocale(equivalentTo:)`, then `AssetInventory.status(forModules:)`; if not installed, `assetInstallationRequest(supporting:)` + `downloadAndInstall()` with a progress poll, then `AssetInventory.reserve(locale:)` (evicting another reserved locale if full). First use therefore needs a "Preparing speech model" step with progress.
+- **Transcriber:** `SpeechTranscriber(locale:, transcriptionOptions: [], reportingOptions: [], attributeOptions: [.audioTimeRange])`; each result run carries an `audioTimeRange`, so **every word has its start time**.
+- **Feeding audio:** `AVAssetReader` over the local file, buffers converted to `SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith:)`, yielded into an `AsyncStream<AnalyzerInput>` (`AnalyzerInput(buffer:, bufferStartTime:)`), `analyzer.start(inputSequence:)`, results read from `transcriber.results`, end with `finalizeAndFinishThroughEndOfInput()`; cancel with `cancelAndFinishNow()`. `SpeechAnalyzer.Options(priority: .userInitiated, modelRetention: .lingering)` for short interactive samples.
+- **Source:** downloaded audiobooks only (`track.localPath`); there is no streaming path.
+- **Permission:** `NSSpeechRecognitionUsageDescription` in Info.plist (no microphone string).
+- **Sampling:** 15-30 s clips, at least 12-20 words, alignment score 0.5, collected until a deadline or a 25-90 s read ceiling.
+
+### N2. Proposed logic changes (each needs the user's yes)
+
+First version, same logic as Android, only what iOS requires:
+- **A1. Same channel contract**, Swift plugin `PreciseRecognizer.swift` answering `available` / `recognize` (streaming `partial {id, text, audioMs}`) / `cancel`; Dart unchanged except the points below.
+- **A2. Availability and permission per platform:** on iOS `available` = iOS 26+ and a supported locale; the permission step asks for speech recognition instead of the microphone; a `prepare` call installs and reserves the language model with progress (new "Preparing speech model" dialog, shown once).
+- **A3. Audio source on iOS = downloaded files only** (like AudioBooth) in version 1; Settings says "Download the audiobook to use Precise" when it is not. Streaming from the server on iOS comes later.
+- **A4. Partial results:** `reportingOptions: [.volatileResults]` so early stop works; `audioMs` comes from the real word end times (more accurate than Android's estimate). To be confirmed on a device.
+
+Optional improvements, each separately (both platforms unless said):
+- **B1. Use real word times where the platform gives them** (iOS): the audio time is the matched word's own start, not a proportional guess, so the confirming listens can be dropped. (Android could approximate this from when words first appear: "word clock".)
+- **B2. Ordered alignment instead of bag-of-words:** candidates from an index of rare words, then a local dynamic-programming alignment with penalties for skipped and wrong words and a bonus near the expected place (AudioBooth's `TranscriptAligner`). Gives the exact first word, a cleaner confidence, and faster searches.
+- **B3. Chapter-title mapping like AudioBooth's:** Roman numerals, spelled-out numbers past 20, a unique "contains" match, a confidence (high/medium/low) that sets the search radius (45/120/240 s), and several candidate guesses tried in turn instead of the plain window scan as the fallback.
+- **B4. "The narrator is N pages ahead/behind - jump?" banner** in the reader (AudioBooth's Position Sync), shown only when you are more than about 600 words away.
+- **B5. Live read-along from streaming results** to correct Follow's drift (AudioBooth transcribes up to 5 minutes ahead of the playhead).
+
+Recommendation: build A1-A4 first (least risk when testing on a device), then B1 and B2 once iOS works, B3 next, B4 and B5 last.
+
+### N3. Things I cannot confirm from here (check on the Mac)
+
+- The exact initialiser and option names for volatile results with `SpeechAnalyzer` on a custom input sequence; whether partials arrive before the 15 s finalisation AudioBooth uses.
+- Whether recognition needs the speech-permission prompt at all with `SpeechTranscriber`.
+- Speed of the iOS recogniser relative to playback (Android: about 20x).
+- That Steeped's CI image has Xcode 26 (needed to compile the iOS 26 symbols).
+- `engineBridge.applicationRegistrar.messenger()` as the way to create the channel in `didInitializeImplicitFlutterEngine` (documented by Flutter, not tried here).
+
 ## Suggested order
 
-A (A1, A4, A3, A5, A2) -> B1 -> B2/B3/B4 -> C1/C2 -> B6/B5 -> D1/D2/D4/D3/D5 -> F3 -> F1/F2 -> E1 -> F5 -> F4 -> E2. Phase I (listening sessions) goes after C and before G, since streaks and History need real sessions: I0 -> I1 -> I2/I3 -> I5 -> I6/I7, with I4 (offline queue) after E2. Phase G (streaks) comes next: G1 -> G2/G3 -> G4 -> G5, with the G6 spike last. Phase J (linking): J0 -> J1 -> J2 -> J3 -> J4 -> J7, with J5/J6 (Precise) last. Phase V (verification) runs before all of this. Phase H: H7 is a small, quick win and can go first; H8-H10 are optional follow-ups to the reader.
+A (A1, A4, A3, A5, A2) -> B1 -> B2/B3/B4 -> C1/C2 -> B6/B5 -> D1/D2/D4/D3/D5 -> F3 -> F1/F2 -> E1 -> F5 -> F4 -> E2. Phase I (listening sessions) is already built (see its status note); only the I4 offline-queue check and the I5 timezone rule remain. Phase G (streaks) comes next: G1 -> G2/G3 -> G4 -> G5 -> G7 (reminders), with the G6 spike last. Phase L (store listings) follows G7 and J5/J6 and repeats before every release. Phase J (linking): J0 -> J1 -> J2 -> J3 -> J4 -> J7, with J5/J6 (Precise) last. Phase V (verification) runs before all of this. Phase H: H7 is a small, quick win and can go first; H8-H10 are optional follow-ups to the reader.
 Small, high-visibility items first; the two large items (E2 multi-server, F4 translations) last.
 
 ## Settings matrix (every preference gets a control)
@@ -458,7 +591,6 @@ Small, high-visibility items first; the two large items (E2 multi-server, F4 tra
 | Jump back / jump forward seconds (A1) | Playback | 30 / 30 (migrated from today's value) |
 | Cellular streaming / downloads: Ask, Always, Never (A2) | Data | Always (today's behaviour) |
 | Treat metered Wi-Fi like cellular (E1) | Data | Off |
-| Show network type on the Live badge (E1) | User Interface | On |
 | Mask server address (A3) | Account | Off |
 | Allow seeking on lock-screen controls (A5) | Playback | On |
 | Auto-rewind amount; scale after long pauses (B1) | Playback | Off; off |
@@ -471,6 +603,7 @@ Small, high-visibility items first; the two large items (E2 multi-server, F4 tra
 | Show streak on Home (G5) | User Interface | On |
 | Streak bar: any activity or daily goal minutes (G3) | Streaks (new section) | Any activity |
 | Forgive a missed day; weekly streak mode (G4) | Streaks | On; off |
+| Streak reminder: on/off, time, quiet hours (G7) | Streaks | Off |
 
 ## Decisions (resolved 2026-10-07)
 

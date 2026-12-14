@@ -1,10 +1,12 @@
-import 'dart:io' show Platform;
 
+import 'library_icon.dart';
+import '../streaks/reminder_service.dart';
+import '../streaks/streak_banner.dart';
+import '../streaks/streak_chip.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/network/connectivity_service.dart';
 import '../../core/network/cover_image_url.dart';
 import '../../core/network/socket_service.dart';
 import '../../core/storage/app_database.dart';
@@ -24,7 +26,6 @@ import '../player/mini_player.dart';
 import '../player/now_playing_navigation.dart';
 import '../player/state/pending_sync_controller.dart';
 import '../player/state/playback_controller.dart';
-import '../settings/state/settings_providers.dart';
 import 'library_actions.dart';
 import 'library_browse_tab.dart';
 import 'state/library_providers.dart';
@@ -150,21 +151,27 @@ class _NoLibrariesFallback extends ConsumerWidget {
     return Scaffold(
       appBar: const _EscapeAppBar(),
       body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(context.l10n.failedToLoadLibraries(error)),
-            const SizedBox(height: 12),
-            FilledButton.tonal(
-              onPressed: () => ref.invalidate(librariesProvider),
-              child: Text(context.l10n.retry),
-            ),
-            const SizedBox(height: 12),
-            OutlinedButton(
-              onPressed: () => context.push('/downloads'),
-              child: Text(context.l10n.viewDownloads),
-            ),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                context.l10n.failedToLoadLibraries(error),
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 12),
+              FilledButton.tonal(
+                onPressed: () => ref.invalidate(librariesProvider),
+                child: Text(context.l10n.retry),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
+                onPressed: () => context.push('/downloads'),
+                child: Text(context.l10n.viewDownloads),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -238,7 +245,9 @@ class _HomeShellTabs extends ConsumerWidget {
     final topInset =
         MediaQuery.paddingOf(context).top + kToolbarHeight + kTextTabBarHeight + 16;
 
-    return DefaultTabController(
+    ref.watch(reminderSyncProvider);
+    return StreakMilestoneListener(
+      child: DefaultTabController(
       length: tabs.length,
       child: Scaffold(
         // PLAN.md Phase 2.2: the shelves need to actually scroll *behind*
@@ -256,29 +265,11 @@ class _HomeShellTabs extends ConsumerWidget {
               child: Center(
                 child: _ConnectionBadge(
                   status: ref.watch(socketServiceProvider),
-                  network: ref.watch(networkKindProvider).valueOrNull,
-                  showNetwork:
-                      ref.watch(appSettingsProvider).valueOrNull?.showNetworkType ??
-                      true,
                 ),
               ),
             ),
-            const ProfileMenuButton(),
-            IconButton(
-              icon: const Icon(Icons.search),
-              tooltip: context.l10n.search,
-              onPressed: () => context.push('/search/$libraryId'),
-            ),
-            IconButton(
-              icon: const Icon(Icons.download_done_outlined),
-              tooltip: context.l10n.downloads,
-              onPressed: () => context.push('/downloads'),
-            ),
-            IconButton(
-              icon: const Icon(Icons.settings_outlined),
-              tooltip: context.l10n.settings,
-              onPressed: () => context.push('/settings'),
-            ),
+            const StreakChip(),
+            _HomeMenu(libraryId: libraryId),
           ],
           bottom: TabBar(tabs: tabs),
         ),
@@ -306,8 +297,40 @@ class _HomeShellTabs extends ConsumerWidget {
         ),
         bottomNavigationBar: const MiniPlayer(),
       ),
+      ),
     );
   }
+}
+
+/// The one menu at the top right of Home: account, search, downloads and
+/// settings, so the bar keeps its room for the library icon and the badge.
+class _HomeMenu extends StatelessWidget {
+  const _HomeMenu({required this.libraryId});
+
+  final String libraryId;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<String>(
+      tooltip: context.l10n.menu,
+      icon: const Icon(Icons.menu),
+      onSelected: (route) => context.push(route),
+      itemBuilder: (context) => [
+        _item('/account', Icons.account_circle_outlined, context.l10n.account),
+        _item('/search/$libraryId', Icons.search, context.l10n.search),
+        _item('/downloads', Icons.download_done_outlined, context.l10n.downloads),
+        _item('/settings', Icons.settings_outlined, context.l10n.settings),
+      ],
+    );
+  }
+
+  PopupMenuItem<String> _item(String route, IconData icon, String label) =>
+      PopupMenuItem(
+        value: route,
+        child: Row(
+          children: [Icon(icon), const SizedBox(width: 12), Text(label)],
+        ),
+      );
 }
 
 class _LibraryPicker extends ConsumerWidget {
@@ -321,16 +344,28 @@ class _LibraryPicker extends ConsumerWidget {
     final selected = libraries.firstWhere((l) => l.id == selectedId);
     return PopupMenuButton<String>(
       initialValue: selectedId,
+      tooltip: selected.name,
       onSelected: (id) => ref.read(selectedLibraryIdProvider.notifier).state = id,
       itemBuilder: (context) => libraries
-          .map((l) => PopupMenuItem(value: l.id, child: Text(l.name)))
+          .map(
+            (l) => PopupMenuItem(
+              value: l.id,
+              child: Row(
+                children: [
+                  libraryIcon(l.icon),
+                  const SizedBox(width: 12),
+                  Flexible(child: Text(l.name, overflow: TextOverflow.ellipsis)),
+                ],
+              ),
+            ),
+          )
           .toList(),
+      // Collapsed it is just the icon, which leaves the bar room for the
+      // connection badge, streak and actions; the menu shows icon and name.
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Flexible(
-            child: Text(selected.name, overflow: TextOverflow.ellipsis),
-          ),
+          libraryIcon(selected.icon),
           const Icon(Icons.arrow_drop_down),
         ],
       ),
@@ -403,6 +438,7 @@ class _HomeTab extends ConsumerWidget {
       child: ListView(
         padding: EdgeInsets.fromLTRB(0, topInset, 0, 16),
         children: [
+          const StreakBanner(),
           // PLAN.md Phase 7.6: quick access to the newest episodes across a
           // podcast library.
           if (isPodcast) ...[
@@ -922,26 +958,16 @@ class _OfflineTabPlaceholder extends ConsumerWidget {
 }
 
 class _ConnectionBadge extends StatelessWidget {
-  const _ConnectionBadge({
-    required this.status,
-    required this.network,
-    required this.showNetwork,
-  });
+  const _ConnectionBadge({required this.status});
 
   final SocketConnectionStatus status;
-  final NetworkKind? network;
-  final bool showNetwork;
 
   @override
   Widget build(BuildContext context) {
     final (color, label) = switch (status) {
       SocketConnectionStatus.authenticated => (
         Colors.greenAccent,
-        switch (showNetwork && Platform.isAndroid ? network : null) {
-          NetworkKind.cellular => context.l10n.liveCellular,
-          NetworkKind.meteredWifi => context.l10n.liveMetered,
-          _ => context.l10n.live,
-        },
+        context.l10n.live,
       ),
       SocketConnectionStatus.connected => (Colors.amber, context.l10n.connecting),
       SocketConnectionStatus.connecting => (Colors.amber, context.l10n.connecting),

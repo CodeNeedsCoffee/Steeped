@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import '../linking/link_providers.dart';
+import '../linking/linked_listen_action.dart';
+import '../streaks/streak_providers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:pdfx/pdfx.dart';
@@ -32,18 +35,24 @@ class _PdfReaderScreenState extends ConsumerState<PdfReaderScreen> {
   String? _error;
   Timer? _syncTimer;
   String _title = '';
+  bool _hasAudio = false;
   int _page = 1;
   int _pageCount = 1;
+
+  late final ReadingTracker _reading;
 
   @override
   void initState() {
     super.initState();
+    _reading = ReadingTracker(ProviderScope.containerOf(context, listen: false))
+      ..touch();
     _load();
   }
 
   Future<void> _load() async {
     final item = await ref.read(itemDetailProvider(widget.itemId).future);
     _title = item.title;
+    _hasAudio = item.tracks.isNotEmpty;
     try {
       final repo = ref.read(ebookRepositoryProvider);
       final file = await repo.ensureLocalFile(
@@ -53,16 +62,28 @@ class _PdfReaderScreenState extends ConsumerState<PdfReaderScreen> {
         },
       );
       final start = await resolveStartPosition(
-        ref,
+        ProviderScope.containerOf(context, listen: false),
         widget.itemId,
         fromDetail: item.progress,
       );
       if (!mounted) return;
       _page = (int.tryParse(start?.location ?? '') ?? 1).clamp(1, 1 << 30);
-      final controller = PdfController(
-        document: PdfDocument.openFile(file.path),
-        initialPage: _page,
-      );
+      // A switch from the linked audiobook picked the spot (a fraction).
+      final jump = ref.read(pendingEbookJumpProvider)[widget.itemId];
+      if (jump != null) {
+        ref
+            .read(pendingEbookJumpProvider.notifier)
+            .update((m) => {...m}..remove(widget.itemId));
+      }
+      final document = PdfDocument.openFile(file.path);
+      final controller = PdfController(document: document, initialPage: _page);
+      if (jump != null) {
+        document.then((d) {
+          if (mounted) {
+            controller.jumpToPage((jump * d.pagesCount).floor().clamp(0, d.pagesCount - 1) + 1);
+          }
+        });
+      }
       setState(() {
         _controller = controller;
         _downloading = false;
@@ -86,9 +107,11 @@ class _PdfReaderScreenState extends ConsumerState<PdfReaderScreen> {
       itemId: widget.itemId,
       location: '${controller.page}',
       fraction: _fraction,
-      isFinished: (isFinished || controller.page >= _pageCount && _pageCount > 1)
-          ? true
-          : null,
+      isFinished: ebookFinishedFlag(
+        reachedEnd:
+            isFinished || (controller.page >= _pageCount && _pageCount > 1),
+        hasAudio: _hasAudio,
+      ),
     );
   }
 
@@ -96,6 +119,7 @@ class _PdfReaderScreenState extends ConsumerState<PdfReaderScreen> {
   void dispose() {
     _syncTimer?.cancel();
     _sync();
+    _reading.close();
     _controller?.dispose();
     super.dispose();
   }
@@ -138,6 +162,7 @@ class _PdfReaderScreenState extends ConsumerState<PdfReaderScreen> {
             pageSnapping: !scroll,
             onDocumentLoaded: (d) => setState(() => _pageCount = d.pagesCount),
             onPageChanged: (p) {
+              _reading.touch();
               setState(() => _page = p);
               _sync();
             },
@@ -161,6 +186,7 @@ class _PdfReaderScreenState extends ConsumerState<PdfReaderScreen> {
           : (f) => c.jumpToPage((f * _pageCount).floor().clamp(0, _pageCount - 1) + 1),
       footerLabel: context.l10n.pageOfTotal(_page, _pageCount),
       actions: [
+        LinkedListenAction(itemId: widget.itemId, saveFirst: _sync),
         IconButton(
           icon: const Icon(Icons.text_fields),
           tooltip: context.l10n.readingSettingsTooltip,

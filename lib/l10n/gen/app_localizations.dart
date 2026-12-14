@@ -418,6 +418,12 @@ abstract class AppLocalizations {
   /// **'Read'**
   String get read;
 
+  /// No description provided for @readAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Read again'**
+  String get readAgain;
+
   /// No description provided for @narratedBy.
   ///
   /// In en, this message translates to:
@@ -790,6 +796,24 @@ abstract class AppLocalizations {
   /// **'No results.'**
   String get noResults;
 
+  /// No description provided for @searchInBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Search in book'**
+  String get searchInBook;
+
+  /// No description provided for @searchInBookHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type at least 2 letters'**
+  String get searchInBookHint;
+
+  /// No description provided for @timeLeftInBook.
+  ///
+  /// In en, this message translates to:
+  /// **'{duration} left'**
+  String timeLeftInBook(String duration);
+
   /// No description provided for @searchFailed.
   ///
   /// In en, this message translates to:
@@ -981,6 +1005,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cancel timer'**
   String get cancelTimer;
+
+  /// No description provided for @cancelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get cancelDownload;
 
   /// No description provided for @queueFinished.
   ///
@@ -1468,18 +1498,6 @@ abstract class AppLocalizations {
   /// **'Show each series as a single tile in the Books grid'**
   String get showEachSeriesAsA;
 
-  /// No description provided for @showNetworkTypeOnThe.
-  ///
-  /// In en, this message translates to:
-  /// **'Show network type on the Live badge'**
-  String get showNetworkTypeOnThe;
-
-  /// No description provided for @forExampleLiveMetered.
-  ///
-  /// In en, this message translates to:
-  /// **'For example \"Live (metered)\"'**
-  String get forExampleLiveMetered;
-
   /// No description provided for @maskServerAddress.
   ///
   /// In en, this message translates to:
@@ -1846,6 +1864,462 @@ abstract class AppLocalizations {
   /// **'Ereader'**
   String get sectionEreader;
 
+  /// No description provided for @sectionLinkedBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked books'**
+  String get sectionLinkedBooks;
+
+  /// No description provided for @sectionStreaks.
+  ///
+  /// In en, this message translates to:
+  /// **'Streaks'**
+  String get sectionStreaks;
+
+  /// No description provided for @showStreakChip.
+  ///
+  /// In en, this message translates to:
+  /// **'Show streak on Home'**
+  String get showStreakChip;
+
+  /// No description provided for @showStreakChipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A flame with your current streak in the Home bar'**
+  String get showStreakChipHint;
+
+  /// No description provided for @streakBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily bar'**
+  String get streakBar;
+
+  /// No description provided for @streakBarHint.
+  ///
+  /// In en, this message translates to:
+  /// **'How much listening and reading counts as an active day'**
+  String get streakBarHint;
+
+  /// No description provided for @streakBarAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Any activity'**
+  String get streakBarAny;
+
+  /// No description provided for @streakBarMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min'**
+  String streakBarMinutes(int minutes);
+
+  /// No description provided for @streakForgive.
+  ///
+  /// In en, this message translates to:
+  /// **'Forgive a missed day'**
+  String get streakForgive;
+
+  /// No description provided for @streakForgiveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'One missed day is bridged, at most once a week'**
+  String get streakForgiveHint;
+
+  /// No description provided for @streakWeekly.
+  ///
+  /// In en, this message translates to:
+  /// **'Weekly streak'**
+  String get streakWeekly;
+
+  /// No description provided for @streakWeeklyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Count weeks with at least one active day instead of days'**
+  String get streakWeeklyHint;
+
+  /// No description provided for @streakWeeks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 week} other{{count} weeks}}'**
+  String streakWeeks(int count);
+
+  /// No description provided for @streakAtRisk.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen or read today to keep it going'**
+  String get streakAtRisk;
+
+  /// No description provided for @streakSavedDays.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 missed day forgiven} other{{count} missed days forgiven}}'**
+  String streakSavedDays(int count);
+
+  /// No description provided for @longestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get longestStreak;
+
+  /// No description provided for @streakReminder.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily reminder'**
+  String get streakReminder;
+
+  /// No description provided for @streakReminderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'A notification in the evening if you have a streak and have not listened or read yet'**
+  String get streakReminderHint;
+
+  /// No description provided for @streakReminderTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminder time'**
+  String get streakReminderTime;
+
+  /// No description provided for @streakReminderTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Send a test reminder'**
+  String get streakReminderTest;
+
+  /// No description provided for @streakReminderTestHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows one in a few seconds'**
+  String get streakReminderTestHint;
+
+  /// No description provided for @streakReminderQuiet.
+  ///
+  /// In en, this message translates to:
+  /// **'Quiet hours'**
+  String get streakReminderQuiet;
+
+  /// No description provided for @streakReminderQuietHint.
+  ///
+  /// In en, this message translates to:
+  /// **'No reminders between 10 pm and 8 am'**
+  String get streakReminderQuietHint;
+
+  /// No description provided for @streakReminderAskTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on reminders?'**
+  String get streakReminderAskTitle;
+
+  /// No description provided for @streakReminderAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Steeped will send one notification a day, only when you have a streak going and have not listened or read yet. It is created on this phone; nothing is sent to a server. You can turn it off here at any time.'**
+  String get streakReminderAskBody;
+
+  /// No description provided for @streakReminderAskTurnOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on'**
+  String get streakReminderAskTurnOn;
+
+  /// No description provided for @streakReminderDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications are turned off for Steeped. Allow them in the system settings to get reminders.'**
+  String get streakReminderDenied;
+
+  /// No description provided for @reminderChannelName.
+  ///
+  /// In en, this message translates to:
+  /// **'Streak reminders'**
+  String get reminderChannelName;
+
+  /// No description provided for @reminderTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Steeped'**
+  String get reminderTitle;
+
+  /// No description provided for @streakBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep your {unit} streak going: listen or read today'**
+  String streakBanner(String unit);
+
+  /// No description provided for @streakMilestone.
+  ///
+  /// In en, this message translates to:
+  /// **'{unit} in a row. Nicely done!'**
+  String streakMilestone(String unit);
+
+  /// No description provided for @linkSyncToAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Ebook to audiobook'**
+  String get linkSyncToAudio;
+
+  /// No description provided for @linkSyncToEbook.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobook to ebook'**
+  String get linkSyncToEbook;
+
+  /// No description provided for @switchToAudiobook.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to audiobook'**
+  String get switchToAudiobook;
+
+  /// No description provided for @listenWhileReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen while reading'**
+  String get listenWhileReading;
+
+  /// No description provided for @showPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Show player'**
+  String get showPlayer;
+
+  /// No description provided for @hidePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide player'**
+  String get hidePlayer;
+
+  /// No description provided for @switchToEbook.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to ebook'**
+  String get switchToEbook;
+
+  /// No description provided for @readAlong.
+  ///
+  /// In en, this message translates to:
+  /// **'Read along'**
+  String get readAlong;
+
+  /// No description provided for @linkSwitchBehaviour.
+  ///
+  /// In en, this message translates to:
+  /// **'When switching'**
+  String get linkSwitchBehaviour;
+
+  /// No description provided for @linkSwitchAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Ask'**
+  String get linkSwitchAsk;
+
+  /// No description provided for @linkSwitchSwitch.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch'**
+  String get linkSwitchSwitch;
+
+  /// No description provided for @linkSwitchBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both'**
+  String get linkSwitchBoth;
+
+  /// No description provided for @linkFollowSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow the audio while reading'**
+  String get linkFollowSetting;
+
+  /// No description provided for @linkDockSetting.
+  ///
+  /// In en, this message translates to:
+  /// **'Player strip in the reader'**
+  String get linkDockSetting;
+
+  /// No description provided for @followAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow'**
+  String get followAudio;
+
+  /// No description provided for @followingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Following audio'**
+  String get followingAudio;
+
+  /// No description provided for @playFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Play from here'**
+  String get playFromHere;
+
+  /// No description provided for @expandPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Expand player'**
+  String get expandPlayer;
+
+  /// No description provided for @timeLeftShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String timeLeftShort(String time);
+
+  /// No description provided for @linkSyncOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get linkSyncOff;
+
+  /// No description provided for @linkSyncEstimated.
+  ///
+  /// In en, this message translates to:
+  /// **'Estimated'**
+  String get linkSyncEstimated;
+
+  /// No description provided for @linkSyncPrecise.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise'**
+  String get linkSyncPrecise;
+
+  /// No description provided for @linkSyncPreciseHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Listens to the audio on this phone to find the exact words (uses the microphone permission; nothing leaves the device)'**
+  String get linkSyncPreciseHint;
+
+  /// No description provided for @preciseFinding.
+  ///
+  /// In en, this message translates to:
+  /// **'Finding your place…'**
+  String get preciseFinding;
+
+  /// No description provided for @preciseListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to the audiobook…'**
+  String get preciseListening;
+
+  /// No description provided for @preciseListeningStep.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening to the audiobook… check {step} of {of}'**
+  String preciseListeningStep(int step, int of);
+
+  /// No description provided for @preciseTakesAMoment.
+  ///
+  /// In en, this message translates to:
+  /// **'This can take up to a minute'**
+  String get preciseTakesAMoment;
+
+  /// No description provided for @preciseApproximate.
+  ///
+  /// In en, this message translates to:
+  /// **'Approximate spot - couldn\'t match the words'**
+  String get preciseApproximate;
+
+  /// No description provided for @preciseNeedsPermission.
+  ///
+  /// In en, this message translates to:
+  /// **'Precise needs the microphone permission to run speech recognition (the microphone is not used)'**
+  String get preciseNeedsPermission;
+
+  /// No description provided for @preciseUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone has no on-device speech recognition for Precise'**
+  String get preciseUnavailable;
+
+  /// No description provided for @linkSyncOffHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching opens the other format where you left it'**
+  String get linkSyncOffHint;
+
+  /// No description provided for @linkSyncEstimatedHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching jumps to the matching chapter and spot'**
+  String get linkSyncEstimatedHint;
+
+  /// No description provided for @linkedEbook.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked ebook'**
+  String get linkedEbook;
+
+  /// No description provided for @linkedAudiobook.
+  ///
+  /// In en, this message translates to:
+  /// **'Linked audiobook'**
+  String get linkedAudiobook;
+
+  /// No description provided for @linkBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Link ebook or audiobook'**
+  String get linkBook;
+
+  /// No description provided for @linkBookNone.
+  ///
+  /// In en, this message translates to:
+  /// **'No matching book found'**
+  String get linkBookNone;
+
+  /// No description provided for @linkBookSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search by title'**
+  String get linkBookSearch;
+
+  /// No description provided for @linkBookPick.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to this book?'**
+  String get linkBookPick;
+
+  /// No description provided for @linkBookMatchedBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Matched by {reason}'**
+  String linkBookMatchedBy(String reason);
+
+  /// No description provided for @linkReasonAsin.
+  ///
+  /// In en, this message translates to:
+  /// **'ASIN'**
+  String get linkReasonAsin;
+
+  /// No description provided for @linkReasonIsbn.
+  ///
+  /// In en, this message translates to:
+  /// **'ISBN'**
+  String get linkReasonIsbn;
+
+  /// No description provided for @linkReasonAuthorTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'author and title'**
+  String get linkReasonAuthorTitle;
+
+  /// No description provided for @unlinkBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlink'**
+  String get unlinkBook;
+
+  /// No description provided for @listenLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get listenLinked;
+
+  /// No description provided for @readLinked.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get readLinked;
+
   /// No description provided for @sectionAndroidAuto.
   ///
   /// In en, this message translates to:
@@ -2158,18 +2632,6 @@ abstract class AppLocalizations {
   /// **'Library'**
   String get tabLibrary;
 
-  /// No description provided for @liveCellular.
-  ///
-  /// In en, this message translates to:
-  /// **'Live (cellular)'**
-  String get liveCellular;
-
-  /// No description provided for @liveMetered.
-  ///
-  /// In en, this message translates to:
-  /// **'Live (metered)'**
-  String get liveMetered;
-
   /// No description provided for @live.
   ///
   /// In en, this message translates to:
@@ -2415,12 +2877,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Days active'**
   String get daysActive;
-
-  /// No description provided for @longestStreak.
-  ///
-  /// In en, this message translates to:
-  /// **'Longest streak'**
-  String get longestStreak;
 
   /// No description provided for @streakDaysShort.
   ///
@@ -2668,6 +3124,12 @@ abstract class AppLocalizations {
   /// **'Accounts'**
   String get accounts;
 
+  /// No description provided for @menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Menu'**
+  String get menu;
+
   /// No description provided for @addServerOrAccount.
   ///
   /// In en, this message translates to:
@@ -2841,6 +3303,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Margins'**
   String get margins;
+
+  /// No description provided for @marginsSides.
+  ///
+  /// In en, this message translates to:
+  /// **'Left and right margins'**
+  String get marginsSides;
+
+  /// No description provided for @marginsTopBottom.
+  ///
+  /// In en, this message translates to:
+  /// **'Top and bottom margins'**
+  String get marginsTopBottom;
 
   /// No description provided for @readingPercent.
   ///

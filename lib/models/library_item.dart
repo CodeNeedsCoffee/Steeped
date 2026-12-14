@@ -1,3 +1,16 @@
+/// Audio files in a book's `media`: the minified `numAudioFiles`, else the
+/// expanded `audioFiles`/`tracks` list (search results on older servers), else
+/// assume there is audio so Play is never hidden by mistake.
+num _audioFileCount(Map<String, dynamic> media) {
+  final n = media['numAudioFiles'];
+  if (n is num) return n;
+  for (final key in ['audioFiles', 'tracks']) {
+    final list = media[key];
+    if (list is List) return list.length;
+  }
+  return 1;
+}
+
 /// A single entry from `GET /api/libraries/:id/items` (`results[]`) or a
 /// `type: 'book'|'episode'|'podcast'` personalized shelf's `entities[]`.
 /// Server shape is `LibraryItemMinified` (book or podcast media) — see
@@ -18,6 +31,9 @@ class LibraryItem {
     required this.seriesName,
     required this.duration,
     required this.hasEbook,
+    this.hasAudio = true,
+    this.asin,
+    this.isbn,
     this.libraryId,
     this.seriesSequence,
     this.collapsedSeries,
@@ -43,7 +59,13 @@ class LibraryItem {
       duration: isPodcast
           ? null
           : (media['duration'] as num?)?.toDouble(),
-      hasEbook: !isPodcast && media['ebookFormat'] != null,
+      hasEbook:
+          !isPodcast &&
+          (media['ebookFormat'] != null || media['ebookFile'] != null),
+      // Absent on older servers/shapes: assume audio so Play is never hidden by mistake.
+      hasAudio: isPodcast || _audioFileCount(media) > 0,
+      asin: isPodcast ? null : metadata['asin']?.toString(),
+      isbn: isPodcast ? null : metadata['isbn']?.toString(),
       libraryId: json['libraryId']?.toString(),
       // Only present when the item came from an author page's series group.
       seriesSequence: metadata['series'] is Map<String, dynamic>
@@ -68,6 +90,13 @@ class LibraryItem {
   final String? seriesName;
   final double? duration; // seconds, books only in this minified shape
   final bool hasEbook;
+
+  /// False for ebook-only items, which have nothing to play.
+  final bool hasAudio;
+
+  /// Identifiers used to link an ebook item to its audiobook item.
+  final String? asin;
+  final String? isbn;
   final String? libraryId;
 
   /// Position within the series this item was grouped under (author pages).

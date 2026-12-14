@@ -193,6 +193,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get read => 'Read';
 
   @override
+  String get readAgain => 'Read again';
+
+  @override
   String narratedBy(Object join) {
     return 'Narrated by $join';
   }
@@ -451,6 +454,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noResults => 'No results.';
 
   @override
+  String get searchInBook => 'Search in book';
+
+  @override
+  String get searchInBookHint => 'Type at least 2 letters';
+
+  @override
+  String timeLeftInBook(String duration) {
+    return '$duration left';
+  }
+
+  @override
   String searchFailed(Object error) {
     return 'Search failed: $error';
   }
@@ -560,6 +574,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get cancelTimer => 'Cancel timer';
+
+  @override
+  String get cancelDownload => 'Cancel download';
 
   @override
   String get queueFinished => 'Queue finished.';
@@ -837,12 +854,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Show each series as a single tile in the Books grid';
 
   @override
-  String get showNetworkTypeOnThe => 'Show network type on the Live badge';
-
-  @override
-  String get forExampleLiveMetered => 'For example \"Live (metered)\"';
-
-  @override
   String get maskServerAddress => 'Mask server address';
 
   @override
@@ -1098,6 +1109,275 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionEreader => 'Ereader';
 
   @override
+  String get sectionLinkedBooks => 'Linked books';
+
+  @override
+  String get sectionStreaks => 'Streaks';
+
+  @override
+  String get showStreakChip => 'Show streak on Home';
+
+  @override
+  String get showStreakChipHint =>
+      'A flame with your current streak in the Home bar';
+
+  @override
+  String get streakBar => 'Daily bar';
+
+  @override
+  String get streakBarHint =>
+      'How much listening and reading counts as an active day';
+
+  @override
+  String get streakBarAny => 'Any activity';
+
+  @override
+  String streakBarMinutes(int minutes) {
+    return '$minutes min';
+  }
+
+  @override
+  String get streakForgive => 'Forgive a missed day';
+
+  @override
+  String get streakForgiveHint =>
+      'One missed day is bridged, at most once a week';
+
+  @override
+  String get streakWeekly => 'Weekly streak';
+
+  @override
+  String get streakWeeklyHint =>
+      'Count weeks with at least one active day instead of days';
+
+  @override
+  String streakWeeks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count weeks',
+      one: '1 week',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get streakAtRisk => 'Listen or read today to keep it going';
+
+  @override
+  String streakSavedDays(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count missed days forgiven',
+      one: '1 missed day forgiven',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get longestStreak => 'Longest streak';
+
+  @override
+  String get streakReminder => 'Daily reminder';
+
+  @override
+  String get streakReminderHint =>
+      'A notification in the evening if you have a streak and have not listened or read yet';
+
+  @override
+  String get streakReminderTime => 'Reminder time';
+
+  @override
+  String get streakReminderTest => 'Send a test reminder';
+
+  @override
+  String get streakReminderTestHint => 'Shows one in a few seconds';
+
+  @override
+  String get streakReminderQuiet => 'Quiet hours';
+
+  @override
+  String get streakReminderQuietHint => 'No reminders between 10 pm and 8 am';
+
+  @override
+  String get streakReminderAskTitle => 'Turn on reminders?';
+
+  @override
+  String get streakReminderAskBody =>
+      'Steeped will send one notification a day, only when you have a streak going and have not listened or read yet. It is created on this phone; nothing is sent to a server. You can turn it off here at any time.';
+
+  @override
+  String get streakReminderAskTurnOn => 'Turn on';
+
+  @override
+  String get streakReminderDenied =>
+      'Notifications are turned off for Steeped. Allow them in the system settings to get reminders.';
+
+  @override
+  String get reminderChannelName => 'Streak reminders';
+
+  @override
+  String get reminderTitle => 'Steeped';
+
+  @override
+  String streakBanner(String unit) {
+    return 'Keep your $unit streak going: listen or read today';
+  }
+
+  @override
+  String streakMilestone(String unit) {
+    return '$unit in a row. Nicely done!';
+  }
+
+  @override
+  String get linkSyncToAudio => 'Ebook to audiobook';
+
+  @override
+  String get linkSyncToEbook => 'Audiobook to ebook';
+
+  @override
+  String get switchToAudiobook => 'Switch to audiobook';
+
+  @override
+  String get listenWhileReading => 'Listen while reading';
+
+  @override
+  String get showPlayer => 'Show player';
+
+  @override
+  String get hidePlayer => 'Hide player';
+
+  @override
+  String get switchToEbook => 'Switch to ebook';
+
+  @override
+  String get readAlong => 'Read along';
+
+  @override
+  String get linkSwitchBehaviour => 'When switching';
+
+  @override
+  String get linkSwitchAsk => 'Ask';
+
+  @override
+  String get linkSwitchSwitch => 'Switch';
+
+  @override
+  String get linkSwitchBoth => 'Both';
+
+  @override
+  String get linkFollowSetting => 'Follow the audio while reading';
+
+  @override
+  String get linkDockSetting => 'Player strip in the reader';
+
+  @override
+  String get followAudio => 'Follow';
+
+  @override
+  String get followingAudio => 'Following audio';
+
+  @override
+  String get playFromHere => 'Play from here';
+
+  @override
+  String get expandPlayer => 'Expand player';
+
+  @override
+  String timeLeftShort(String time) {
+    return '$time left';
+  }
+
+  @override
+  String get linkSyncOff => 'Off';
+
+  @override
+  String get linkSyncEstimated => 'Estimated';
+
+  @override
+  String get linkSyncPrecise => 'Precise';
+
+  @override
+  String get linkSyncPreciseHint =>
+      'Listens to the audio on this phone to find the exact words (uses the microphone permission; nothing leaves the device)';
+
+  @override
+  String get preciseFinding => 'Finding your place…';
+
+  @override
+  String get preciseListening => 'Listening to the audiobook…';
+
+  @override
+  String preciseListeningStep(int step, int of) {
+    return 'Listening to the audiobook… check $step of $of';
+  }
+
+  @override
+  String get preciseTakesAMoment => 'This can take up to a minute';
+
+  @override
+  String get preciseApproximate =>
+      'Approximate spot - couldn\'t match the words';
+
+  @override
+  String get preciseNeedsPermission =>
+      'Precise needs the microphone permission to run speech recognition (the microphone is not used)';
+
+  @override
+  String get preciseUnavailable =>
+      'This phone has no on-device speech recognition for Precise';
+
+  @override
+  String get linkSyncOffHint =>
+      'Switching opens the other format where you left it';
+
+  @override
+  String get linkSyncEstimatedHint =>
+      'Switching jumps to the matching chapter and spot';
+
+  @override
+  String get linkedEbook => 'Linked ebook';
+
+  @override
+  String get linkedAudiobook => 'Linked audiobook';
+
+  @override
+  String get linkBook => 'Link ebook or audiobook';
+
+  @override
+  String get linkBookNone => 'No matching book found';
+
+  @override
+  String get linkBookSearch => 'Search by title';
+
+  @override
+  String get linkBookPick => 'Link to this book?';
+
+  @override
+  String linkBookMatchedBy(String reason) {
+    return 'Matched by $reason';
+  }
+
+  @override
+  String get linkReasonAsin => 'ASIN';
+
+  @override
+  String get linkReasonIsbn => 'ISBN';
+
+  @override
+  String get linkReasonAuthorTitle => 'author and title';
+
+  @override
+  String get unlinkBook => 'Unlink';
+
+  @override
+  String get listenLinked => 'Listen';
+
+  @override
+  String get readLinked => 'Read';
+
+  @override
   String get sectionAndroidAuto => 'Android Auto';
 
   @override
@@ -1270,12 +1550,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tabLibrary => 'Library';
 
   @override
-  String get liveCellular => 'Live (cellular)';
-
-  @override
-  String get liveMetered => 'Live (metered)';
-
-  @override
   String get live => 'Live';
 
   @override
@@ -1419,9 +1693,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get daysActive => 'Days active';
-
-  @override
-  String get longestStreak => 'Longest streak';
 
   @override
   String streakDaysShort(int count) {
@@ -1576,6 +1847,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accounts => 'Accounts';
 
   @override
+  String get menu => 'Menu';
+
+  @override
   String get addServerOrAccount => 'Add server or account';
 
   @override
@@ -1670,6 +1944,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get margins => 'Margins';
+
+  @override
+  String get marginsSides => 'Left and right margins';
+
+  @override
+  String get marginsTopBottom => 'Top and bottom margins';
 
   @override
   String readingPercent(int percent) {

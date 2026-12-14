@@ -1,4 +1,8 @@
+import '../linking/precise_busy.dart';
+import '../linking/read_along.dart';
+import '../linking/read_along_window.dart';
 import 'package:flutter/material.dart';
+import '../linking/linked_read_action.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -68,7 +72,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     if (item == null) {
       // Briefly true right after tapping Play, while playItem() is still
       // fetching item detail — genuinely nothing loaded yet if it persists.
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const PreciseBusyOverlay(
+        child: Scaffold(body: Center(child: CircularProgressIndicator())),
+      );
     }
 
     final session = ref.watch(sessionControllerProvider);
@@ -137,7 +143,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         ? ref.watch(bookmarksProvider(item.id)).valueOrNull ?? const []
         : const <Bookmark>[];
 
-    return Scaffold(
+    return PreciseBusyOverlay(child: Scaffold(
       appBar: AppBar(
         // A down-chevron rather than a back arrow: this screen slides up
         // from the mini-player (see the '/now-playing' route's
@@ -152,6 +158,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
         title: Text(item.title, maxLines: 1, overflow: TextOverflow.ellipsis),
         actions: [
           const SyncFailedBadge(),
+          LinkedReadAction(audio: item),
           if (queue != null)
             IconButton(
               icon: const Icon(Icons.queue_music),
@@ -266,6 +273,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               ),
             ),
           ],
+          if (ref.watch(readAlongOpenProvider)) ReadAlongWindow(audio: item),
           const _SleepTimerChip(),
           const SizedBox(height: 20),
           Builder(
@@ -447,7 +455,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           ],
         ],
       ),
-    );
+    ));
   }
 
   String _formatTime(double seconds) {
@@ -630,11 +638,22 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                             controller.seekToGlobalPosition(bookmark.time);
                             Navigator.pop(context);
                           },
-                          trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline),
-                            tooltip: context.l10n.deleteBookmarkTooltip,
-                            onPressed: () =>
-                                _deleteBookmark(context, item, bookmark),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(Icons.edit_outlined),
+                                tooltip: context.l10n.rename,
+                                onPressed: () =>
+                                    _renameBookmark(context, item, bookmark),
+                              ),
+                              IconButton(
+                                icon: const Icon(Icons.delete_outline),
+                                tooltip: context.l10n.deleteBookmarkTooltip,
+                                onPressed: () =>
+                                    _deleteBookmark(context, item, bookmark),
+                              ),
+                            ],
                           ),
                         );
                       }).toList(),
@@ -700,6 +719,52 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text(context.l10n.failedToAddBookmark)));
+    }
+  }
+
+  Future<void> _renameBookmark(
+    BuildContext context,
+    LibraryItemDetail item,
+    Bookmark bookmark,
+  ) async {
+    final textController = TextEditingController(text: bookmark.title);
+    final title = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(context.l10n.rename),
+        content: TextField(
+          controller: textController,
+          autofocus: true,
+          decoration: InputDecoration(labelText: context.l10n.note),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(context.l10n.cancel),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.of(dialogContext).pop(textController.text.trim()),
+            child: Text(context.l10n.save),
+          ),
+        ],
+      ),
+    );
+    if (title == null || title.isEmpty || title == bookmark.title) return;
+    try {
+      await ref
+          .read(bookmarkRepositoryProvider)
+          .renameBookmark(
+            libraryItemId: item.id,
+            time: bookmark.time,
+            title: title,
+          );
+      ref.invalidate(bookmarksProvider(item.id));
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(context.l10n.failedToAddBookmark)),
+      );
     }
   }
 

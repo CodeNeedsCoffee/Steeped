@@ -18,6 +18,35 @@ phones running that release.
 A patch only reaches phones running the release it targets. Phones on an older
 store build keep what they have until they update from the store.
 
+### New icons in a patch
+
+Release builds keep only the Material icon glyphs their code uses, and a patch
+cannot change that font, so an icon that is new in a patch draws as an empty
+box. `shorebird patch` reports this as an asset change in
+`fonts/MaterialIcons-Regular.otf`. Two guards:
+
+- `test/core/release_icon_font_test.dart` fails when `lib/` uses an `Icons.x`
+  that the targeted release's font lacks. Its list is that release's glyphs.
+- For a new icon, run `python3 tool/gen_patch_icons.py <names>` (needs
+  `pip install fonttools`) and use `PatchIcon(PatchIcons.x)`, which draws the
+  same outline as code (lib/core/patch_icons.dart).
+
+After a store release, refresh the test's list: download the release run's
+`steeped-release-aab` artifact, take
+`base/assets/flutter_assets/fonts/MaterialIcons-Regular.otf` out of the .aab
+(it is a zip), and list the icon names whose code points are in its cmap
+(fontTools `getBestCmap()`, codes from Flutter's `material/icons.dart`).
+
+### Features with a native half
+
+Dart code that calls native code a release does not have (a method channel
+with no Kotlin/Swift handler, a missing permission) fails at runtime, and
+Shorebird cannot catch that because the native side did not change. Such
+features sit behind a flag in `lib/core/native_features.dart`, off until the
+store release that adds their native code. Today that is Precise sync and
+streak reminders, both waiting for 1.0.2. Turn a flag on in the same change
+that adds its native code, never in a patch.
+
 ## Shipping
 
 **Store release** (unchanged habit): push to `main`. `.github/workflows/release.yml`

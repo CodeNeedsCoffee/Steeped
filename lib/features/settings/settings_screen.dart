@@ -1,5 +1,10 @@
+import '../../core/native_features.dart';
+import '../linking/precise_service.dart';
 import 'dart:io' show Platform;
 
+import '../streaks/reminder_service.dart';
+import '../streaks/streak_providers.dart';
+import '../linking/sync_strategy.dart' show SyncMode;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -324,14 +329,6 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           _SectionHeader(context.l10n.sectionUserInterface),
-          if (Platform.isAndroid)
-            SwitchListTile(
-              title: Text(context.l10n.showNetworkTypeOnThe),
-              subtitle: Text(context.l10n.forExampleLiveMetered),
-              value: settings.showNetworkType,
-              onChanged: (v) =>
-                  controller.save(settings.copyWith(showNetworkType: v)),
-            ),
           SwitchListTile(
             title: Text(context.l10n.hapticFeedback),
             value: settings.hapticFeedbackEnabled,
@@ -358,6 +355,180 @@ class SettingsScreen extends ConsumerWidget {
 
           _SectionHeader(context.l10n.sectionEreader),
           const EreaderSettingsPanel(showTheme: false),
+
+          _SectionHeader(context.l10n.sectionStreaks),
+          SwitchListTile(
+            title: Text(context.l10n.showStreakChip),
+            subtitle: Text(context.l10n.showStreakChipHint),
+            value: settings.showStreak,
+            onChanged: (v) => controller.save(settings.copyWith(showStreak: v)),
+          ),
+          ListTile(
+            title: Text(context.l10n.streakBar),
+            subtitle: Text(context.l10n.streakBarHint),
+            trailing: SizedBox(
+              width: 120,
+              child: DropdownButton<int>(
+                isExpanded: true,
+                value:
+                    const [
+                      0,
+                      5,
+                      10,
+                      15,
+                      30,
+                      60,
+                    ].contains(settings.streakGoalMinutes)
+                    ? settings.streakGoalMinutes
+                    : 0,
+                underline: const SizedBox.shrink(),
+                onChanged: (v) {
+                  if (v != null) {
+                    controller.save(settings.copyWith(streakGoalMinutes: v));
+                  }
+                },
+                items: [
+                  for (final v in const [0, 5, 10, 15, 30, 60])
+                    DropdownMenuItem(
+                      value: v,
+                      child: Text(
+                        v == 0
+                            ? context.l10n.streakBarAny
+                            : context.l10n.streakBarMinutes(v),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (!settings.streakWeekly)
+            SwitchListTile(
+              title: Text(context.l10n.streakForgive),
+              subtitle: Text(context.l10n.streakForgiveHint),
+              value: settings.streakForgive,
+              onChanged: (v) =>
+                  controller.save(settings.copyWith(streakForgive: v)),
+            ),
+          SwitchListTile(
+            title: Text(context.l10n.streakWeekly),
+            subtitle: Text(context.l10n.streakWeeklyHint),
+            value: settings.streakWeekly,
+            onChanged: (v) =>
+                controller.save(settings.copyWith(streakWeekly: v)),
+          ),
+
+          if (NativeFeatures.streakReminders && Platform.isAndroid) ...[
+            SwitchListTile(
+              title: Text(context.l10n.streakReminder),
+              subtitle: Text(context.l10n.streakReminderHint),
+              value: settings.streakReminder,
+              onChanged: (on) async {
+                if (!on) {
+                  controller.save(settings.copyWith(streakReminder: false));
+                  return;
+                }
+                final ok = await _enableReminder(context);
+                if (ok)
+                  controller.save(settings.copyWith(streakReminder: true));
+              },
+            ),
+            if (settings.streakReminder) ...[
+              ListTile(
+                title: Text(context.l10n.streakReminderTime),
+                trailing: Text(
+                  TimeOfDay(
+                    hour: settings.streakReminderMinutes ~/ 60,
+                    minute: settings.streakReminderMinutes % 60,
+                  ).format(context),
+                ),
+                onTap: () async {
+                  final t = await showTimePicker(
+                    context: context,
+                    initialTime: TimeOfDay(
+                      hour: settings.streakReminderMinutes ~/ 60,
+                      minute: settings.streakReminderMinutes % 60,
+                    ),
+                  );
+                  if (t != null) {
+                    controller.save(
+                      settings.copyWith(
+                        streakReminderMinutes: t.hour * 60 + t.minute,
+                      ),
+                    );
+                  }
+                },
+              ),
+              ListTile(
+                title: Text(context.l10n.streakReminderTest),
+                subtitle: Text(context.l10n.streakReminderTestHint),
+                onTap: () => sendTestReminder(
+                  ref.read(streakProvider).valueOrNull?.current ?? 1,
+                  weekly: settings.streakWeekly,
+                ),
+              ),
+              SwitchListTile(
+                title: Text(context.l10n.streakReminderQuiet),
+                subtitle: Text(context.l10n.streakReminderQuietHint),
+                value: settings.streakReminderQuiet,
+                onChanged: (v) =>
+                    controller.save(settings.copyWith(streakReminderQuiet: v)),
+              ),
+            ],
+          ],
+
+          _SectionHeader(context.l10n.sectionLinkedBooks),
+          ListTile(
+            title: Text(context.l10n.linkSwitchBehaviour),
+            trailing: SizedBox(
+              width: 140,
+              child: DropdownButton<String>(
+                isExpanded: true,
+                value: settings.linkSwitchMode,
+                underline: const SizedBox.shrink(),
+                onChanged: (v) {
+                  if (v != null) {
+                    controller.save(settings.copyWith(linkSwitchMode: v));
+                  }
+                },
+                items: [
+                  DropdownMenuItem(
+                    value: 'ask',
+                    child: Text(context.l10n.linkSwitchAsk),
+                  ),
+                  DropdownMenuItem(
+                    value: 'switch',
+                    child: Text(context.l10n.linkSwitchSwitch),
+                  ),
+                  DropdownMenuItem(
+                    value: 'both',
+                    child: Text(context.l10n.linkSwitchBoth),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SwitchListTile(
+            title: Text(context.l10n.linkDockSetting),
+            value: settings.linkDock,
+            onChanged: (v) => controller.save(settings.copyWith(linkDock: v)),
+          ),
+          SwitchListTile(
+            title: Text(context.l10n.linkFollowSetting),
+            value: settings.linkFollow,
+            onChanged: (v) => controller.save(settings.copyWith(linkFollow: v)),
+          ),
+          _SyncModeTile(
+            title: context.l10n.linkSyncToAudio,
+            value: settings.linkSyncToAudio,
+            onSave: (v) =>
+                controller.save(settings.copyWith(linkSyncToAudio: v)),
+          ),
+          _SyncModeTile(
+            title: context.l10n.linkSyncToEbook,
+            value: settings.linkSyncToEbook,
+            onSave: (v) =>
+                controller.save(settings.copyWith(linkSyncToEbook: v)),
+          ),
 
           if (Platform.isAndroid) ...[
             _SectionHeader(context.l10n.sectionAndroidAuto),
@@ -439,7 +610,10 @@ class _AppUpdatesTileState extends State<_AppUpdatesTile> {
 
   Future<(Patch?, Patch?)> _read() async {
     try {
-      return (await _updater.readCurrentPatch(), await _updater.readNextPatch());
+      return (
+        await _updater.readCurrentPatch(),
+        await _updater.readNextPatch(),
+      );
     } on ReadPatchException {
       return (null, null);
     }
@@ -659,6 +833,112 @@ class _SectionHeader extends StatelessWidget {
         style: Theme.of(context).textTheme.labelMedium?.copyWith(
           color: Theme.of(context).colorScheme.primary,
           letterSpacing: 1.1,
+        ),
+      ),
+    );
+  }
+}
+
+/// Explains the reminder, then asks for the notification permission. False
+/// when the user declines the explanation or the system permission.
+Future<bool> _enableReminder(BuildContext context) async {
+  final agreed = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(ctx.l10n.streakReminderAskTitle),
+      content: Text(ctx.l10n.streakReminderAskBody),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(ctx).pop(false),
+          child: Text(MaterialLocalizations.of(ctx).cancelButtonLabel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(ctx).pop(true),
+          child: Text(ctx.l10n.streakReminderAskTurnOn),
+        ),
+      ],
+    ),
+  );
+  if (agreed != true) return false;
+  final status = await Permission.notification.request();
+  if (!status.isGranted && context.mounted) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(context.l10n.streakReminderDenied)));
+    return false;
+  }
+  return status.isGranted;
+}
+
+/// A dropdown for how a switch finds its place (off, estimated or precise),
+/// used once for each direction. Turning on Precise checks that this phone can
+/// do it and asks for the microphone permission the recogniser needs.
+class _SyncModeTile extends StatelessWidget {
+  const _SyncModeTile({
+    required this.title,
+    required this.value,
+    required this.onSave,
+  });
+
+  final String title;
+  final String value;
+  final ValueChanged<String> onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final mode = value == SyncMode.off.name
+        ? SyncMode.off.name
+        : value == SyncMode.precise.name && NativeFeatures.preciseSync
+        ? SyncMode.precise.name
+        : SyncMode.estimated.name;
+    return ListTile(
+      title: Text(title),
+      subtitle: Text(switch (mode) {
+        'off' => l10n.linkSyncOffHint,
+        'precise' => l10n.linkSyncPreciseHint,
+        _ => l10n.linkSyncEstimatedHint,
+      }),
+      trailing: SizedBox(
+        width: 140,
+        child: DropdownButton<String>(
+          isExpanded: true,
+          value: mode,
+          underline: const SizedBox.shrink(),
+          onChanged: (v) async {
+            if (v == null) return;
+            final messenger = ScaffoldMessenger.of(context);
+            if (v == SyncMode.precise.name) {
+              if (!await preciseAvailable()) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.preciseUnavailable)),
+                );
+                return;
+              }
+              if (!await preciseHasPermission(ask: true)) {
+                messenger.showSnackBar(
+                  SnackBar(content: Text(l10n.preciseNeedsPermission)),
+                );
+                return;
+              }
+            }
+            onSave(v);
+          },
+          items: [
+            DropdownMenuItem(
+              value: SyncMode.off.name,
+              child: Text(l10n.linkSyncOff),
+            ),
+            DropdownMenuItem(
+              value: SyncMode.estimated.name,
+              child: Text(l10n.linkSyncEstimated),
+            ),
+            if (NativeFeatures.preciseSync)
+              DropdownMenuItem(
+                value: SyncMode.precise.name,
+                child: Text(l10n.linkSyncPrecise),
+              ),
+          ],
         ),
       ),
     );
