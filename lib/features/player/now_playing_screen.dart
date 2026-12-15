@@ -499,12 +499,13 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      builder: (sheetContext) => _SleepTimerSheet(
+      builder: (sheetContext) => SleepTimerSheet(
         initialMinutes: settings.sleepTimerDefaultMinutes,
         isActive: isActive,
         chapterMinutesLeft: chapterMinutesLeft,
         onStart: (minutes) =>
             controller.startSleepTimer(Duration(minutes: minutes)),
+        onStartChapterEnd: controller.startSleepTimerAtChapterEnd,
         onCancel: controller.cancelSleepTimer,
       ),
     );
@@ -1144,14 +1145,20 @@ class _SpeedSheetState extends State<_SpeedSheet> {
 
 /// Sleep-timer picker: a minutes slider with presets. Nothing applies until
 /// "Start timer" -- a timer that began on every tweak would be running
-/// before it was set. "End of chapter" fills the slider with the time left
-/// in the chapter; the timer still starts from "Start timer".
-class _SleepTimerSheet extends StatefulWidget {
-  const _SleepTimerSheet({
+/// before it was set. "End of chapter" picks the chapter-end mode (and shows
+/// the time left in the chapter); "Start timer" then starts a timer that
+/// follows the chapter itself, so it stops exactly at the chapter's end and
+/// keeps up with speed changes. Moving the slider or picking a preset goes
+/// back to a plain duration.
+@visibleForTesting
+class SleepTimerSheet extends StatefulWidget {
+  const SleepTimerSheet({
+    super.key,
     required this.initialMinutes,
     required this.isActive,
     required this.chapterMinutesLeft,
     required this.onStart,
+    required this.onStartChapterEnd,
     required this.onCancel,
   });
 
@@ -1162,16 +1169,21 @@ class _SleepTimerSheet extends StatefulWidget {
   /// when the book has no chapters.
   final int? chapterMinutesLeft;
   final ValueChanged<int> onStart;
+  final VoidCallback onStartChapterEnd;
   final VoidCallback onCancel;
 
   @override
-  State<_SleepTimerSheet> createState() => _SleepTimerSheetState();
+  State<SleepTimerSheet> createState() => SleepTimerSheetState();
 }
 
-class _SleepTimerSheetState extends State<_SleepTimerSheet> {
+@visibleForTesting
+class SleepTimerSheetState extends State<SleepTimerSheet> {
   static const _sliderMax = 240;
 
   late int _minutes = _clamp(widget.initialMinutes);
+
+  /// "End of chapter" is selected: Start runs the chapter-end timer.
+  bool _chapterEnd = false;
 
   static int _clamp(int minutes) =>
       normalizeSleepMinutes(minutes).clamp(minSleepMinutes, _sliderMax);
@@ -1203,7 +1215,10 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
               max: _sliderMax.toDouble(),
               divisions: _sliderMax - minSleepMinutes,
               label: formatSleepMinutes(_minutes),
-              onChanged: (v) => setState(() => _minutes = v.round()),
+              onChanged: (v) => setState(() {
+                _minutes = v.round();
+                _chapterEnd = false;
+              }),
             ),
             const SizedBox(height: 8),
             Wrap(
@@ -1216,22 +1231,34 @@ class _SleepTimerSheetState extends State<_SleepTimerSheet> {
                 }.where((m) => m <= _sliderMax).toList()..sort())
                   ChoiceChip(
                     label: Text(formatSleepMinutes(preset)),
-                    selected: _minutes == preset,
-                    onSelected: (_) => setState(() => _minutes = preset),
+                    selected: !_chapterEnd && _minutes == preset,
+                    onSelected: (_) => setState(() {
+                      _minutes = preset;
+                      _chapterEnd = false;
+                    }),
                   ),
               ],
             ),
             const SizedBox(height: 16),
             if (chapterLeft != null)
               TextButton.icon(
-                onPressed: () => setState(() => _minutes = _clamp(chapterLeft)),
-                icon: const Icon(Icons.bookmark_outline),
+                onPressed: () => setState(() {
+                  _minutes = _clamp(chapterLeft);
+                  _chapterEnd = true;
+                }),
+                icon: Icon(
+                  _chapterEnd ? Icons.check : Icons.bookmark_outline,
+                ),
                 label: Text(context.l10n.endOfChapter),
               ),
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: () => _finish(() => widget.onStart(_minutes)),
+                onPressed: () => _finish(
+                  _chapterEnd
+                      ? widget.onStartChapterEnd
+                      : () => widget.onStart(_minutes),
+                ),
                 icon: const Icon(Icons.bedtime_outlined),
                 label: Text(context.l10n.startTimer),
               ),
