@@ -4,6 +4,7 @@ import 'package:just_audio/just_audio.dart';
 import '../../models/audio_track.dart';
 import '../../models/library_item_detail.dart';
 import 'car_content_tree.dart';
+import 'live_position_tracker.dart';
 
 /// PLAN.md Phase 5.1/5.3/5.4/5.12. Wraps a single `just_audio` [AudioPlayer]
 /// with a gapless multi-source playlist (one child per [AudioTrack]) via
@@ -22,6 +23,15 @@ import 'car_content_tree.dart';
 class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
   SteepedAudioHandler() {
     _player.playbackEventStream.listen(_broadcastState);
+    // Keeps [_livePosition] current even when nothing else is reading the
+    // position (screen off, no sync tick due), so a source error always
+    // finds a position at most a second old. See [LivePositionTracker].
+    _player
+        .createPositionStream(
+          minPeriod: const Duration(seconds: 1),
+          maxPeriod: const Duration(seconds: 1),
+        )
+        .listen((_) => globalPositionSeconds);
     _player.processingStateStream.listen((state) {
       if (state == ProcessingState.completed) {
         // just_audio's `playing` flag only reflects explicit play()/pause()
@@ -93,6 +103,7 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
     audioLoadConfiguration: _loadConfiguration,
   );
   List<AudioTrack> _tracks = const [];
+  final _livePosition = LivePositionTracker();
 
   /// Fired when the loaded item finishes playing entirely — used by
   /// [PlaybackController] to mark-finished / do a final progress sync.
@@ -205,6 +216,7 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
     ) = startPosition > 0 && _tracks.isNotEmpty
         ? _trackAndOffsetFor(startPosition)
         : (0, Duration.zero);
+    _livePosition.set(startPosition);
     await _player.setAudioSources(
       children,
       initialIndex: initialIndex,
@@ -228,11 +240,19 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> seekToGlobalPosition(double seconds) async {
     if (_tracks.isEmpty) return;
     final (index, offset) = _trackAndOffsetFor(seconds);
+    _livePosition.set(seconds);
     await _player.seek(offset, index: index);
   }
 
   /// Current position across the whole concatenated playlist, in seconds.
-  double get globalPositionSeconds {
+  ///
+  /// Goes through [LivePositionTracker]: after a stream error `just_audio`
+  /// reports a stale position (often where play was pressed), and error
+  /// recovery and progress sync both read this.
+  double get globalPositionSeconds =>
+      _livePosition.read(_player.processingState, _rawGlobalPositionSeconds);
+
+  double _rawGlobalPositionSeconds() {
     if (_tracks.isEmpty) return _player.position.inMilliseconds / 1000;
     final index = _player.currentIndex ?? 0;
     final track = index < _tracks.length ? _tracks[index] : _tracks.last;
