@@ -2212,5 +2212,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateGot => 'Got it';
 
   @override
+  String get percolateShareBooks => 'Share all my books';
+
+  @override
   String get bookmarkAdded => 'Bookmark added';
 }

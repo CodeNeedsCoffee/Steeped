@@ -3814,6 +3814,12 @@ abstract class AppLocalizations {
   /// **'Got it'**
   String get percolateGot;
 
+  /// No description provided for @percolateShareBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Share all my books'**
+  String get percolateShareBooks;
+
   /// No description provided for @bookmarkAdded.
   ///
   /// In en, this message translates to:

@@ -547,6 +547,43 @@ class PercolateApi {
       (r['title'] as String, Duration(milliseconds: r['start_ms'] as int)),
   ];
 
+  // -- sharing ---------------------------------------------------------------
+
+  /// The people who can see all my books, including ones added later.
+  Future<Set<String>> sharingWith() async => {
+    for (final r in await _rows(
+      'library_access?select=person_id,libraries!inner(owner_id,all_books)'
+      '&libraries.owner_id=eq.$_me&libraries.all_books=is.true',
+    ))
+      if (r['person_id'] case final String id) id,
+  };
+
+  Future<void> setSharing(String personId, {required bool on}) async {
+    final query = 'libraries?select=id&owner_id=eq.$_me&all_books=is.true';
+    var mine = await _rows(query);
+    if (on && mine.isEmpty) {
+      await _write('POST', 'libraries', {
+        'owner_id': _me,
+        'name': 'All my books',
+        'all_books': true,
+      });
+      mine = await _rows(query);
+    }
+    if (mine.isEmpty) return;
+    final library = mine.first['id'] as String;
+    if (on) {
+      await _write('POST', 'library_access', {
+        'library_id': library,
+        'person_id': personId,
+      });
+    } else {
+      await _write(
+        'DELETE',
+        'library_access?library_id=eq.$library&person_id=eq.$personId',
+      );
+    }
+  }
+
   // -- highlights and bookmarks ----------------------------------------------
 
   Future<List<Map<String, dynamic>>> notes(

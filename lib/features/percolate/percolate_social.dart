@@ -135,10 +135,14 @@ class PercolateTogether extends StatelessWidget {
     ),
   );
 
-  Widget _friends() => _Loaded<(List<PercolateFriend>, bool)>(
-    load: () async => (await api.friends(), await api.discoverable()),
+  Widget _friends() => _Loaded<(List<PercolateFriend>, bool, Set<String>)>(
+    load: () async => (
+      await api.friends(),
+      await api.discoverable(),
+      await api.sharingWith(),
+    ),
     builder: (context, data, act) {
-      final (friends, discoverable) = data;
+      final (friends, discoverable, sharing) = data;
       final l10n = context.l10n;
       return ListView(
         children: [
@@ -167,7 +171,7 @@ class PercolateTogether extends StatelessWidget {
             },
           ),
           if (friends.isEmpty) ListTile(title: Text(l10n.percolateNoFriends)),
-          for (final f in friends)
+          for (final f in friends) ...[
             ListTile(
               title: Text(f.name),
               subtitle: f.accepted
@@ -191,6 +195,14 @@ class PercolateTogether extends StatelessWidget {
                 ],
               ),
             ),
+            if (f.accepted)
+              SwitchListTile(
+                dense: true,
+                title: Text(l10n.percolateShareBooks),
+                value: sharing.contains(f.id),
+                onChanged: (v) => act(() => api.setSharing(f.id, on: v)),
+              ),
+          ],
         ],
       );
     },

@@ -1294,6 +1294,7 @@
   "percolatePrint": "Print",
   "percolateComic": "Comic",
   "percolateGot": "Got it",
+  "percolateShareBooks": "Share all my books",
   "bookmarkAdded": "Bookmark added",
   "@percolateRating": {"placeholders": {"stars": {"type": "String"}}}
 }

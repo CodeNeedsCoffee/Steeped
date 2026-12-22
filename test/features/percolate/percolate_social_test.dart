@@ -34,6 +34,9 @@ class _Empty extends PercolateApi {
   Future<bool> discoverable() async => false;
 
   @override
+  Future<Set<String>> sharingWith() async => const {};
+
+  @override
   Future<List<PercolateCircle>> circles() async => const [];
 
   @override
