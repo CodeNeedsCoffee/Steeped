@@ -26,6 +26,7 @@
 #     It also signs the iOS build (cloud-managed certificates), so its role
 #     must be Admin.
 #   GOOGLE_SERVICES_JSON     optional: Firebase settings file, for push on Android
+#   GOOGLE_SERVICE_INFO_PLIST  optional: the same for iOS
 # Repository variable:
 #   PLAY_RELEASE_STATUS      completed (default) | draft, to hold Android
 #                            releases for a manual rollout
@@ -143,6 +144,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Firebase settings for push notifications
+        env:
+          GOOGLE_SERVICE_INFO_PLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST }}
+        run: |
+          # without the secret the app builds, just without push
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            printf '%s' "$GOOGLE_SERVICE_INFO_PLIST" > ios/Runner/GoogleService-Info.plist
+          fi
+
       - name: Select Xcode
         run: |
           sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app"
@@ -169,6 +179,14 @@ jobs:
           --build-number=$((1000 + GITHUB_RUN_NUMBER))
           --no-codesign
           --no-upload
+
+      # An unsigned archive carries no entitlements, so the export would drop push.
+      # A throwaway signature records them; the export replaces it with Apple's.
+      - name: Record the app's entitlements
+        run: >
+          codesign --force --sign -
+          --entitlements ios/Runner/Runner.entitlements
+          build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app
 
       - name: Sign and upload to App Store Connect
         env:

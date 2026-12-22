@@ -36,6 +36,12 @@ class PercolatePush {
       if (settings.authorizationStatus == AuthorizationStatus.denied) {
         return null;
       }
+      // Apple's address can arrive a moment after the yes; Firebase needs it first
+      if (Platform.isIOS) {
+        for (var i = 0; i < 20 && await messaging.getAPNSToken() == null; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 500));
+        }
+      }
       return await messaging.getToken();
     } catch (_) {
       return null;
