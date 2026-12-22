@@ -155,3 +155,39 @@ extension PercolateServicesApi on PercolateApi {
         data: {'isbn': isbn, 'openlibrary_work': work},
       );
 }
+
+/// Where notifications go, and which kinds are wanted.
+extension PercolatePushApi on PercolateApi {
+  Future<void> registerPush({
+    required String device,
+    required String token,
+    required String platform,
+  }) async {
+    await _upsert('devices?on_conflict=id', {
+      'id': device,
+      'user_id': _me,
+      'name': platform == 'ios' ? 'iPhone' : 'Android phone',
+      'platform': platform,
+      'last_seen_at': DateTime.now().toUtc().toIso8601String(),
+    });
+    await _upsert('push_tokens?on_conflict=device_id', {
+      'device_id': device,
+      'user_id': _me,
+      'token': token,
+    });
+  }
+
+  /// Also removes the device's address.
+  Future<void> removeDevice(String device) =>
+      _write('DELETE', 'devices?id=eq.$device');
+
+  /// The kinds this person chose. None until they choose.
+  Future<Set<String>> notifyChoices() async {
+    final rows = await _rows('preferences?select=notify&user_id=eq.$_me');
+    final chosen = rows.firstOrNull?['notify'] as List?;
+    return {...?chosen?.cast<String>()};
+  }
+
+  Future<void> setNotifyChoices(Set<String> kinds) =>
+      setPreference('notify', kinds.toList()..sort());
+}

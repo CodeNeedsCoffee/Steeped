@@ -48,3 +48,7 @@ app.*.map.json
 android/key.properties
 *.jks
 *.keystore
+
+# Firebase settings for push notifications (builds work without them)
+android/app/google-services.json
+ios/Runner/GoogleService-Info.plist

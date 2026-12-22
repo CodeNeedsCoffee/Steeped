@@ -16,6 +16,12 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Push notifications need the project's Firebase settings, which stay out of
+// the public repository. A build without the file just has no push.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.codeneedscoffee.steeped"
     // permission_handler_android requires compileSdk 37+; Flutter's bundled

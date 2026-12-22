@@ -2407,6 +2407,38 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateLoading => 'Loading';
 
   @override
+  String get percolateAlerts => 'Notifications';
+
+  @override
+  String get percolateAlertFriends => 'Friend requests and replies';
+
+  @override
+  String get percolateAlertJams => 'Invitations to listen together';
+
+  @override
+  String get percolateAlertTandem => 'Invitations to read together';
+
+  @override
+  String get percolateAlertCheckpoints => 'New checkpoints in your circles';
+
+  @override
+  String get percolateAlertReleases => 'Releases you are waiting for';
+
+  @override
+  String get percolateAlertRatings => 'Rating suggestions for your books';
+
+  @override
+  String get percolateAlertServer => 'Your server stops answering';
+
+  @override
+  String get percolateAlertsBlocked =>
+      'Allow notifications for Steeped in your phone\'s settings first.';
+
+  @override
+  String get percolateAlertsUnavailable =>
+      'This copy of Steeped can\'t receive notifications.';
+
+  @override
   String get percolatePrivacy => 'Privacy and data';
 
   @override

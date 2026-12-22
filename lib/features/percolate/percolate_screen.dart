@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../l10n/l10n.dart';
+import 'percolate_alerts.dart';
+import 'percolate_push.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_circles.dart';
@@ -527,6 +529,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     await ref.read(percolateJamProvider).leave();
     await ref.read(percolatePlayerProvider).stop();
     await _downloads.removeAll();
+    await percolateForgetPush(_api, ref.read(percolatePushProvider));
     _api.signOut();
     setState(() {
       _books = const [];
@@ -711,6 +714,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       (l10n.percolateInvites, page(PercolateInvitesScreen(api: _api))),
       (l10n.percolateShelves, page(PercolateShelvesScreen(api: _api))),
       (l10n.percolateEreaders, page(PercolateReadersScreen(api: _api))),
+      (
+        l10n.percolateAlerts,
+        page(
+          PercolateAlertsScreen(api: _api, push: ref.read(percolatePushProvider)),
+        ),
+      ),
       (l10n.percolateDeletedBooks, page(PercolateDeletedScreen(api: _api))),
       if (_hasReports)
         (l10n.percolateReports, page(PercolateReportsScreen(api: _api))),

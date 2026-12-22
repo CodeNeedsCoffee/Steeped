@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -4143,6 +4140,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Loading'**
   String get percolateLoading;
+
+  /// No description provided for @percolateAlerts.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get percolateAlerts;
+
+  /// No description provided for @percolateAlertFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friend requests and replies'**
+  String get percolateAlertFriends;
+
+  /// No description provided for @percolateAlertJams.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations to listen together'**
+  String get percolateAlertJams;
+
+  /// No description provided for @percolateAlertTandem.
+  ///
+  /// In en, this message translates to:
+  /// **'Invitations to read together'**
+  String get percolateAlertTandem;
+
+  /// No description provided for @percolateAlertCheckpoints.
+  ///
+  /// In en, this message translates to:
+  /// **'New checkpoints in your circles'**
+  String get percolateAlertCheckpoints;
+
+  /// No description provided for @percolateAlertReleases.
+  ///
+  /// In en, this message translates to:
+  /// **'Releases you are waiting for'**
+  String get percolateAlertReleases;
+
+  /// No description provided for @percolateAlertRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating suggestions for your books'**
+  String get percolateAlertRatings;
+
+  /// No description provided for @percolateAlertServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server stops answering'**
+  String get percolateAlertServer;
+
+  /// No description provided for @percolateAlertsBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow notifications for Steeped in your phone\'s settings first.'**
+  String get percolateAlertsBlocked;
+
+  /// No description provided for @percolateAlertsUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy of Steeped can\'t receive notifications.'**
+  String get percolateAlertsUnavailable;
 
   /// No description provided for @percolatePrivacy.
   ///

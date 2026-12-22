@@ -1,0 +1,99 @@
+import 'dart:io' show Platform;
+import 'dart:math';
+
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import 'percolate_api.dart';
+
+const percolateDeviceKey = 'percolate_device';
+
+/// The phone's push service. A build without Firebase settings has none, so
+/// every call just says so. Replaced in tests.
+class PercolatePush {
+  Future<bool>? _ready;
+
+  Future<bool> available() => _ready ??= _start();
+
+  Future<bool> _start() async {
+    try {
+      await Firebase.initializeApp();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// This phone's address for notifications, asking permission first. Null
+  /// when there is no push service or the person says no.
+  Future<String?> token() async {
+    if (!await available()) return null;
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final settings = await messaging.requestPermission();
+      if (settings.authorizationStatus == AuthorizationStatus.denied) {
+        return null;
+      }
+      return await messaging.getToken();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Drops the address, so the next person to sign in here gets a new one.
+  Future<void> forget() async {
+    if (!await available()) return;
+    try {
+      await FirebaseMessaging.instance.deleteToken();
+    } catch (_) {
+      // offline: the server drops the address when a send is refused
+    }
+  }
+}
+
+final percolatePushProvider = Provider<PercolatePush>((ref) => PercolatePush());
+
+String _newId() {
+  final random = Random.secure();
+  final bytes = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
+      '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+/// Tells the server where to send this account's notifications. Returns false
+/// when this phone can't have any.
+Future<bool> percolateRegisterPush(PercolateApi api, PercolatePush push) async {
+  final token = await push.token();
+  if (token == null) return false;
+  const storage = FlutterSecureStorage();
+  var device = await storage.read(key: percolateDeviceKey);
+  if (device == null) {
+    device = _newId();
+    await storage.write(key: percolateDeviceKey, value: device);
+  }
+  await api.registerPush(
+    device: device,
+    token: token,
+    platform: Platform.isIOS ? 'ios' : 'android',
+  );
+  return true;
+}
+
+/// Stops notifications to this phone, before signing out.
+Future<void> percolateForgetPush(PercolateApi api, PercolatePush push) async {
+  const storage = FlutterSecureStorage();
+  final device = await storage.read(key: percolateDeviceKey);
+  if (device == null) return;
+  try {
+    await api.removeDevice(device);
+  } on PercolateException {
+    // signing out must still work without a connection
+  }
+  await push.forget();
+  await storage.delete(key: percolateDeviceKey);
+}

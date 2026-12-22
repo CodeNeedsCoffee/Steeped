@@ -25,6 +25,7 @@
 #   ASC_KEY_ID, ASC_ISSUER_ID, ASC_PRIVATE_KEY  App Store Connect API team key.
 #     It also signs the iOS build (cloud-managed certificates), so its role
 #     must be Admin.
+#   GOOGLE_SERVICES_JSON     optional: Firebase settings file, for push on Android
 # Repository variable:
 #   PLAY_RELEASE_STATUS      completed (default) | draft, to hold Android
 #                            releases for a manual rollout
@@ -69,6 +70,15 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+
+      - name: Firebase settings for push notifications
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          # without the secret the app builds, just without push
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > android/app/google-services.json
+          fi
 
       - uses: actions/setup-java@v4
         with:
