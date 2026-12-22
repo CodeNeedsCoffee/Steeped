@@ -277,6 +277,9 @@ class PlayerExtras extends ConsumerWidget {
   }
 }
 
+/// Off where the Audiobookshelf server has no cover for the book playing.
+final readerShowsCoverProvider = Provider<bool>((ref) => true);
+
 /// The player as a fixed column beside the page (landscape and tablets, where
 /// there is room): cover, title, chapter, progress, controls and the extras.
 class ReaderPlayerPanel extends ConsumerWidget {
@@ -322,7 +325,7 @@ class ReaderPlayerPanel extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (serverUrl != null)
+              if (serverUrl != null && ref.watch(readerShowsCoverProvider))
                 Center(
                   child: CoverImage(
                     url: coverImageUrl(
