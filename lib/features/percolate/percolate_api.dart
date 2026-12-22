@@ -315,5 +315,39 @@ class PercolateApi {
         },
       );
 
+  /// The names of the child accounts this person looks after.
+  Future<List<String>> childNames() async {
+    final rest = '${server!.supabaseUrl}/rest/v1';
+    final limits = await _send(
+      'GET',
+      '$rest/account_limits?select=user_id&guardian_id=eq.${session!.userId}',
+    );
+    final ids = [for (final l in limits as List) l['user_id'] as String];
+    if (ids.isEmpty) return const [];
+    final profiles = await _send(
+      'GET',
+      '$rest/profiles?select=display_name&order=display_name'
+          '&id=in.(${ids.join(',')})',
+    );
+    final names = [
+      for (final p in profiles as List) p['display_name'] as String,
+    ];
+    // never ask someone to agree to less than will be removed
+    if (names.length != ids.length) {
+      throw PercolateException("Couldn't read every child account.");
+    }
+    return names;
+  }
+
+  /// Removes this account and the child accounts it looks after, for good.
+  Future<void> deleteAccount() async {
+    await _send(
+      'DELETE',
+      '${server!.url}/api/v1/account',
+      data: {'confirm': 'DELETE'},
+    );
+    signOut();
+  }
+
   void signOut() => _setSession(null);
 }

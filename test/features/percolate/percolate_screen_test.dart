@@ -1,3 +1,7 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,4 +23,93 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('deleting names the child accounts and waits for a yes', (
+    tester,
+  ) async {
+    FlutterSecureStorage.setMockInitialValues({
+      'percolate_server': jsonEncode({
+        'url': 'https://p.test',
+        'name': 'Home',
+        'supabase_url': 'https://s.test',
+        'supabase_anon_key': 'anon',
+      }),
+      'percolate_session': jsonEncode({
+        'user_id': 'u1',
+        'access_token': 'a',
+        'refresh_token': 'r',
+        'expires_at': DateTime.now()
+            .add(const Duration(hours: 1))
+            .toIso8601String(),
+      }),
+    });
+    final fake = _Fake();
+    await tester.pumpWidget(
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: PercolateScreen(dio: Dio()..httpClientAdapter = fake),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    Future<void> ask() async {
+      await tester.tap(find.byType(PopupMenuButton<void>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete account'));
+      await tester.pumpAndSettle();
+    }
+
+    await ask();
+    expect(find.text('Robin'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+    expect(fake.deleted, isFalse);
+
+    await ask();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(fake.deleted, isTrue);
+    expect(find.text('Your account was deleted.'), findsOneWidget);
+    expect(
+      await const FlutterSecureStorage().read(key: 'percolate_session'),
+      isNull,
+    );
+    expect(tester.takeException(), isNull);
+  });
+}
+
+/// A guardian of one child, on a server with no books.
+class _Fake implements HttpClientAdapter {
+  bool deleted = false;
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final path = options.uri.path;
+    if (options.method == 'DELETE') deleted = true;
+    final body = switch (path) {
+      '/rest/v1/account_limits' => [
+        {'user_id': 'c1'},
+      ],
+      '/rest/v1/profiles' => [
+        {'display_name': 'Robin'},
+      ],
+      '/api/v1/account' => {'accounts_deleted': 2},
+      _ => <Object>[],
+    };
+    return ResponseBody.fromString(
+      jsonEncode(body),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
 }

@@ -2034,4 +2034,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateSignOut => 'Sign out';
+
+  @override
+  String get percolateDeleteAccount => 'Delete account';
+
+  @override
+  String get percolateDeleteTitle => 'Delete your account?';
+
+  @override
+  String get percolateDeleteBody =>
+      'Your account, your uploaded books and your listening history are removed for good. This can\'t be undone.';
+
+  @override
+  String get percolateDeleteChildren =>
+      'These child accounts will be deleted too:';
+
+  @override
+  String get percolateDelete => 'Delete';
+
+  @override
+  String get percolateDeleted => 'Your account was deleted.';
 }

@@ -3471,6 +3471,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out'**
   String get percolateSignOut;
+
+  /// No description provided for @percolateDeleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get percolateDeleteAccount;
+
+  /// No description provided for @percolateDeleteTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get percolateDeleteTitle;
+
+  /// No description provided for @percolateDeleteBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account, your uploaded books and your listening history are removed for good. This can\'t be undone.'**
+  String get percolateDeleteBody;
+
+  /// No description provided for @percolateDeleteChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'These child accounts will be deleted too:'**
+  String get percolateDeleteChildren;
+
+  /// No description provided for @percolateDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get percolateDelete;
+
+  /// No description provided for @percolateDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted.'**
+  String get percolateDeleted;
 }
 
 class _AppLocalizationsDelegate

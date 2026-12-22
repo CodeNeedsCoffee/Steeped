@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:just_audio/just_audio.dart';
@@ -12,7 +13,10 @@ import 'percolate_api.dart';
 /// listen. It does not yet share Steeped's library screens, downloads or
 /// lock-screen controls.
 class PercolateScreen extends StatefulWidget {
-  const PercolateScreen({super.key});
+  const PercolateScreen({super.key, this.dio});
+
+  /// Replaced in tests.
+  final Dio? dio;
 
   @override
   State<PercolateScreen> createState() => _PercolateScreenState();
@@ -26,6 +30,7 @@ class _PercolateScreenState extends State<PercolateScreen> {
   static const _sessionKey = 'percolate_session';
 
   late final PercolateApi _api = PercolateApi(
+    dio: widget.dio,
     onSession: (s) => s == null
         ? _storage.delete(key: _sessionKey)
         : _storage.write(key: _sessionKey, value: jsonEncode(s.toJson())),
@@ -40,6 +45,7 @@ class _PercolateScreenState extends State<PercolateScreen> {
 
   _Step _step = _Step.loading;
   String? _error;
+  String? _notice;
   bool _busy = false;
   List<PercolateBook> _books = const [];
 
@@ -97,6 +103,7 @@ class _PercolateScreenState extends State<PercolateScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _notice = null;
     });
     try {
       await action();
@@ -185,6 +192,74 @@ class _PercolateScreenState extends State<PercolateScreen> {
     }
   }
 
+  Future<void> _signOut() async {
+    await _save();
+    await _player?.stop();
+    _api.signOut();
+    setState(() {
+      _playing = null;
+      _step = _Step.email;
+    });
+  }
+
+  Future<void> _deleteAccount() async {
+    var children = const <String>[];
+    var read = false;
+    await _run(() async {
+      children = await _api.childNames();
+      read = true;
+    });
+    if (!read || !mounted) return;
+    final l10n = context.l10n;
+    final agreed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(l10n.percolateDeleteTitle),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l10n.percolateDeleteBody),
+              if (children.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                Text(l10n.percolateDeleteChildren),
+                for (final name in children)
+                  Text(name, style: Theme.of(context).textTheme.titleMedium),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(l10n.percolateDelete),
+          ),
+        ],
+      ),
+    );
+    if (agreed != true || !mounted) return;
+    await _run(() async {
+      await _api.deleteAccount();
+      await _player?.stop();
+      _playing = null;
+      _books = const [];
+      _email.clear();
+      _code.clear();
+      _invite.clear();
+      _username.clear();
+      _step = _Step.email;
+      _notice = l10n.percolateDeleted;
+    });
+  }
+
   Widget _form(
     String title,
     List<Widget> fields,
@@ -193,6 +268,7 @@ class _PercolateScreenState extends State<PercolateScreen> {
   ) => ListView(
     padding: const EdgeInsets.all(24),
     children: [
+      if (_notice != null) ...[Text(_notice!), const SizedBox(height: 16)],
       Text(title, style: Theme.of(context).textTheme.headlineSmall),
       const SizedBox(height: 16),
       ...fields,
@@ -361,20 +437,22 @@ class _PercolateScreenState extends State<PercolateScreen> {
               : context.l10n.percolateTitle,
         ),
         actions: [
-          if (_step == _Step.library)
+          if (_step == _Step.library) ...[
             IconButton(
               tooltip: context.l10n.percolateSignOut,
               icon: const Icon(Icons.logout),
-              onPressed: () async {
-                await _save();
-                await _player?.stop();
-                _api.signOut();
-                setState(() {
-                  _playing = null;
-                  _step = _Step.email;
-                });
-              },
+              onPressed: _signOut,
             ),
+            PopupMenuButton<void>(
+              enabled: !_busy,
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                  onTap: _deleteAccount,
+                  child: Text(context.l10n.percolateDeleteAccount),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
       body: body,

@@ -1236,5 +1236,11 @@
   "percolateForward": "Forward 30 seconds",
   "percolatePlay": "Play",
   "percolatePause": "Pause",
-  "percolateSignOut": "Sign out"
+  "percolateSignOut": "Sign out",
+  "percolateDeleteAccount": "Delete account",
+  "percolateDeleteTitle": "Delete your account?",
+  "percolateDeleteBody": "Your account, your uploaded books and your listening history are removed for good. This can't be undone.",
+  "percolateDeleteChildren": "These child accounts will be deleted too:",
+  "percolateDelete": "Delete",
+  "percolateDeleted": "Your account was deleted."
 }
