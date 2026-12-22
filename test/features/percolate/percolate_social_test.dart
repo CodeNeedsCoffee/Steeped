@@ -37,6 +37,9 @@ class _Empty extends PercolateApi {
   Future<Set<String>> sharingWith() async => const {};
 
   @override
+  Future<List<(String, String, String)>> jamInvites() async => const [];
+
+  @override
   Future<List<PercolateCircle>> circles() async => const [];
 
   @override

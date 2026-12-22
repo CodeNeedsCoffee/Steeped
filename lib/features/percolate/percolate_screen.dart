@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_controls.dart';
 import 'percolate_downloads.dart';
+import 'percolate_jam.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
@@ -292,7 +293,30 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     }
   }
 
+  /// Opens the shared book and keeps step with the others.
+  Future<void> _joinJam(String jam, String bookId) => _run(() async {
+    var book = _books.where((b) => b.id == bookId).firstOrNull;
+    if (book == null) {
+      await _loadBooks();
+      book = _books.where((b) => b.id == bookId).firstOrNull;
+    }
+    if (book == null) {
+      throw PercolateException(_notYours);
+    }
+    await _api.joinJam(jam);
+    final audio = [
+      for (final f in await _api.files(bookId))
+        if (f.kind == 'audio') f,
+    ];
+    await ref.read(percolatePlayerProvider).play(book, audio);
+    await ref.read(percolateJamProvider).follow(jam, hosting: false);
+    _tab = 0;
+  });
+
+  String get _notYours => context.l10n.percolateNotYourBook;
+
   Future<void> _signOut() async {
+    await ref.read(percolateJamProvider).leave();
     await ref.read(percolatePlayerProvider).stop();
     await _downloads.removeAll();
     _api.signOut();
@@ -512,7 +536,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       _Step.library =>
         _tab == 0
             ? _library(ref.read(percolatePlayerProvider))
-            : PercolateTogether(api: _api),
+            : PercolateTogether(api: _api, onJoinJam: _joinJam),
     };
     return Scaffold(
       appBar: AppBar(

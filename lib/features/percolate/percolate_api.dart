@@ -278,6 +278,39 @@ class PercolateWish {
   final String? owner;
 }
 
+/// The shared state of a listen-together session.
+class PercolateJamState {
+  const PercolateJamState({
+    required this.bookId,
+    required this.hosting,
+    required this.everyoneControls,
+    required this.playing,
+    required this.position,
+    required this.rate,
+    required this.anchoredAt,
+    required this.version,
+  });
+  final String bookId;
+  final bool hosting;
+  final bool everyoneControls;
+  final bool playing;
+
+  /// Where the book was at [anchoredAt], by the server's clock.
+  final Duration position;
+  final double rate;
+  final DateTime anchoredAt;
+  final int version;
+
+  bool get canControl => hosting || everyoneControls;
+
+  /// Where listeners should be at [serverNow].
+  Duration positionAt(DateTime serverNow) {
+    final since = serverNow.difference(anchoredAt);
+    if (!playing || since.isNegative) return position;
+    return position + since * rate;
+  }
+}
+
 class PercolateException implements Exception {
   PercolateException(this.message, [this.status]);
   final String message;
@@ -692,6 +725,131 @@ class PercolateApi {
     {'user_id': _me, 'discoverable': on},
     const {'Prefer': 'resolution=merge-duplicates'},
   );
+
+  // -- listen together -------------------------------------------------------
+
+  Future<dynamic> _rpc(String name, [Map<String, Object?> args = const {}]) =>
+      _send('POST', '$_rest/rpc/$name', data: args);
+
+  Future<String> startJam(String bookId, {required bool hostOnly}) async =>
+      await _rpc('start_jam', {
+            'p_book': bookId,
+            'p_control': hostOnly ? 'host' : 'everyone',
+          })
+          as String;
+
+  Future<void> inviteToJam(String jam, String friend) =>
+      _rpc('invite_to_jam', {'p_jam': jam, 'p_friend': friend});
+
+  Future<void> joinJam(String jam) => _rpc('join_jam', {'p_jam': jam});
+
+  /// The host ends it for everyone; anyone else only leaves.
+  Future<void> leaveJam(String jam, {required bool host}) => host
+      ? _rpc('end_jam', {'p_jam': jam})
+      : _write('DELETE', 'jam_participants?jam_id=eq.$jam&user_id=eq.$_me');
+
+  /// Null once the session is gone.
+  Future<PercolateJamState?> jam(String id) async {
+    final rows = await _rows(
+      'jam_sessions?select=host_id,book_id,control,playing,position_ms,rate,'
+      'anchored_at,version,ended_at&id=eq.$id',
+    );
+    if (rows.isEmpty || rows.first['ended_at'] != null) return null;
+    final r = rows.first;
+    return PercolateJamState(
+      bookId: r['book_id'] as String,
+      hosting: r['host_id'] == _me,
+      everyoneControls: r['control'] == 'everyone',
+      playing: r['playing'] as bool,
+      position: Duration(milliseconds: r['position_ms'] as int),
+      rate: (r['rate'] as num).toDouble(),
+      anchoredAt: DateTime.parse(r['anchored_at'] as String),
+      version: r['version'] as int,
+    );
+  }
+
+  /// Sessions I've been asked into and haven't joined: (session, book, host).
+  Future<List<(String, String, String)>> jamInvites() async {
+    final since = DateTime.now().toUtc().subtract(const Duration(hours: 12));
+    final rows = await _rows(
+      'jam_participants?select=jam_id,jam_sessions!inner(host_id,book_id)'
+      '&user_id=eq.$_me&joined_at=is.null&jam_sessions.ended_at=is.null'
+      '&jam_sessions.anchored_at=gt.${since.toIso8601String()}',
+    );
+    final names = await _names(
+      rows.map((r) => (r['jam_sessions'] as Map)['host_id'] as String),
+    );
+    return [
+      for (final r in rows)
+        (
+          r['jam_id'] as String,
+          (r['jam_sessions'] as Map)['book_id'] as String,
+          names[(r['jam_sessions'] as Map)['host_id']] ?? '',
+        ),
+    ];
+  }
+
+  /// Everyone in a session, and whether they have joined yet.
+  Future<List<(String, bool)>> jamPeople(String jam) async {
+    final rows = await _rows(
+      'jam_participants?select=user_id,joined_at&jam_id=eq.$jam',
+    );
+    final names = await _names(rows.map((r) => r['user_id'] as String));
+    return [
+      for (final r in rows)
+        (names[r['user_id']] ?? '', r['joined_at'] != null),
+    ];
+  }
+
+  /// Returns null when someone else changed it first, or I may not.
+  Future<int?> controlJam(
+    String jam,
+    int version, {
+    required bool playing,
+    required Duration position,
+    required double rate,
+  }) async =>
+      await _rpc('control_jam', {
+            'p_jam': jam,
+            'p_version': version,
+            'p_playing': playing,
+            'p_position_ms': position.inMilliseconds,
+            'p_rate': rate,
+          })
+          as int?;
+
+  Future<DateTime> serverTime() async =>
+      DateTime.parse(await _rpc('server_time') as String);
+
+  /// Newest first: (who, words, reaction).
+  Future<List<(String, String?, String?)>> jamMessages(String jam) async {
+    final rows = await _rows(
+      'jam_messages?select=user_id,body,reaction&jam_id=eq.$jam'
+      '&order=created_at.desc&limit=100',
+    );
+    final names = await _names(rows.map((r) => r['user_id'] as String));
+    return [
+      for (final r in rows)
+        (
+          names[r['user_id']] ?? '',
+          r['body'] as String?,
+          r['reaction'] as String?,
+        ),
+    ];
+  }
+
+  Future<void> sendJamMessage(
+    String jam, {
+    String? body,
+    String? reaction,
+    Duration? position,
+  }) => _write('POST', 'jam_messages', {
+    'jam_id': jam,
+    'user_id': _me,
+    'body': ?body,
+    'reaction': ?reaction,
+    'position_ms': ?position?.inMilliseconds,
+  });
 
   // -- circles ---------------------------------------------------------------
 

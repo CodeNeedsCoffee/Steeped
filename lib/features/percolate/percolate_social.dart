@@ -110,11 +110,21 @@ Future<String?> _ask(BuildContext context, String label) async {
   return ok == true && text.trim().isNotEmpty ? text.trim() : null;
 }
 
+typedef _Friends = (
+  List<PercolateFriend>,
+  bool,
+  Set<String>,
+  List<(String, String, String)>,
+);
+
 /// Friends, circles and wish lists.
 class PercolateTogether extends StatelessWidget {
-  const PercolateTogether({required this.api, super.key});
+  const PercolateTogether({required this.api, this.onJoinJam, super.key});
 
   final PercolateApi api;
+
+  /// Joins a listen-together session: (session, book).
+  final Future<void> Function(String, String)? onJoinJam;
 
   @override
   Widget build(BuildContext context) => DefaultTabController(
@@ -135,17 +145,27 @@ class PercolateTogether extends StatelessWidget {
     ),
   );
 
-  Widget _friends() => _Loaded<(List<PercolateFriend>, bool, Set<String>)>(
+  Widget _friends() => _Loaded<_Friends>(
     load: () async => (
       await api.friends(),
       await api.discoverable(),
       await api.sharingWith(),
+      await api.jamInvites(),
     ),
     builder: (context, data, act) {
-      final (friends, discoverable, sharing) = data;
+      final (friends, discoverable, sharing, invites) = data;
       final l10n = context.l10n;
       return ListView(
         children: [
+          for (final (jam, book, host) in invites)
+            ListTile(
+              leading: const Icon(Icons.podcasts),
+              title: Text(l10n.percolateInvitedYou(host)),
+              trailing: TextButton(
+                onPressed: () => onJoinJam?.call(jam, book),
+                child: Text(l10n.percolateJoin),
+              ),
+            ),
           SwitchListTile(
             title: Text(l10n.percolateDiscoverable),
             value: discoverable,

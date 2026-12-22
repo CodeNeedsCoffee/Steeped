@@ -3825,6 +3825,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Bookmark added'**
   String get bookmarkAdded;
+
+  /// No description provided for @percolateListenTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen together'**
+  String get percolateListenTogether;
+
+  /// No description provided for @percolateOnlyIControl.
+  ///
+  /// In en, this message translates to:
+  /// **'Only I can pause and skip'**
+  String get percolateOnlyIControl;
+
+  /// No description provided for @percolateStartTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Start'**
+  String get percolateStartTogether;
+
+  /// No description provided for @percolateTogetherNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Listening together'**
+  String get percolateTogetherNow;
+
+  /// No description provided for @percolateInvited.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} (invited)'**
+  String percolateInvited(String name);
+
+  /// No description provided for @percolateInviteListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite'**
+  String get percolateInviteListen;
+
+  /// No description provided for @percolateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Message'**
+  String get percolateMessage;
+
+  /// No description provided for @percolateEndTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'End for everyone'**
+  String get percolateEndTogether;
+
+  /// No description provided for @percolateInvitedYou.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to listen'**
+  String percolateInvitedYou(String name);
+
+  /// No description provided for @percolateNotYourBook.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t have this book.'**
+  String get percolateNotYourBook;
 }
 
 class _AppLocalizationsDelegate

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/audio/audio_handler_provider.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_jam.dart';
 import 'percolate_player.dart';
 
 /// The bar under the library while a Percolate book is loaded.
@@ -73,6 +74,7 @@ class PercolateControls extends ConsumerWidget {
           return Column(
             mainAxisSize: MainAxisSize.min,
             children: [
+              const PercolateJamBar(),
               bar,
               _SeekBar(player: player),
               _Extras(player: player),
@@ -144,16 +146,16 @@ class _SeekBarState extends ConsumerState<_SeekBar> {
   );
 }
 
-class _Extras extends StatefulWidget {
+class _Extras extends ConsumerStatefulWidget {
   const _Extras({required this.player});
 
   final PercolatePlayer player;
 
   @override
-  State<_Extras> createState() => _ExtrasState();
+  ConsumerState<_Extras> createState() => _ExtrasState();
 }
 
-class _ExtrasState extends State<_Extras> {
+class _ExtrasState extends ConsumerState<_Extras> {
   static const _speeds = [0.8, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
 
   static String _times(double v) =>
@@ -191,6 +193,50 @@ class _ExtrasState extends State<_Extras> {
     } on PercolateException {
       messenger.showSnackBar(SnackBar(content: Text(l10n.failedToAddBookmark)));
     }
+  }
+
+  /// Starts a shared session, or reopens the one running.
+  Future<void> _together() async {
+    final jam = ref.read(percolateJamProvider);
+    if (jam.id.value == null) {
+      final l10n = context.l10n;
+      final messenger = ScaffoldMessenger.of(context);
+      var hostOnly = false;
+      final go = await showDialog<bool>(
+        context: context,
+        builder: (context) => StatefulBuilder(
+          builder: (context, set) => AlertDialog(
+            title: Text(l10n.percolateListenTogether),
+            content: SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.percolateOnlyIControl),
+              value: hostOnly,
+              onChanged: (v) => set(() => hostOnly = v),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: Text(
+                  MaterialLocalizations.of(context).cancelButtonLabel,
+                ),
+              ),
+              TextButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: Text(l10n.percolateStartTogether),
+              ),
+            ],
+          ),
+        ),
+      );
+      if (go != true) return;
+      try {
+        await jam.start(hostOnly: hostOnly);
+      } on PercolateException catch (e) {
+        messenger.showSnackBar(SnackBar(content: Text(e.message)));
+        return;
+      }
+    }
+    if (mounted) await showPercolateJamSheet(context, ref);
   }
 
   @override
@@ -237,6 +283,11 @@ class _ExtrasState extends State<_Extras> {
             icon: const Icon(Icons.list),
             onPressed: _chapters,
           ),
+        IconButton(
+          tooltip: l10n.percolateListenTogether,
+          icon: const Icon(Icons.podcasts),
+          onPressed: _together,
+        ),
         IconButton(
           tooltip: l10n.addBookmarkAtCurrentPosition,
           icon: const Icon(Icons.bookmark_border),

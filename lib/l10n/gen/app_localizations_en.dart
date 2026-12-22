@@ -2216,4 +2216,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get bookmarkAdded => 'Bookmark added';
+
+  @override
+  String get percolateListenTogether => 'Listen together';
+
+  @override
+  String get percolateOnlyIControl => 'Only I can pause and skip';
+
+  @override
+  String get percolateStartTogether => 'Start';
+
+  @override
+  String get percolateTogetherNow => 'Listening together';
+
+  @override
+  String percolateInvited(String name) {
+    return '$name (invited)';
+  }
+
+  @override
+  String get percolateInviteListen => 'Invite';
+
+  @override
+  String get percolateMessage => 'Message';
+
+  @override
+  String get percolateEndTogether => 'End for everyone';
+
+  @override
+  String percolateInvitedYou(String name) {
+    return '$name invited you to listen';
+  }
+
+  @override
+  String get percolateNotYourBook => 'You don\'t have this book.';
 }

@@ -1296,5 +1296,17 @@
   "percolateGot": "Got it",
   "percolateShareBooks": "Share all my books",
   "bookmarkAdded": "Bookmark added",
-  "@percolateRating": {"placeholders": {"stars": {"type": "String"}}}
+  "@percolateRating": {"placeholders": {"stars": {"type": "String"}}},
+  "percolateListenTogether": "Listen together",
+  "percolateOnlyIControl": "Only I can pause and skip",
+  "percolateStartTogether": "Start",
+  "percolateTogetherNow": "Listening together",
+  "percolateInvited": "{name} (invited)",
+  "@percolateInvited": {"placeholders": {"name": {"type": "String"}}},
+  "percolateInviteListen": "Invite",
+  "percolateMessage": "Message",
+  "percolateEndTogether": "End for everyone",
+  "percolateInvitedYou": "{name} invited you to listen",
+  "@percolateInvitedYou": {"placeholders": {"name": {"type": "String"}}},
+  "percolateNotYourBook": "You don't have this book."
 }
