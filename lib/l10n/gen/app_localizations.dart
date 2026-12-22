@@ -5289,6 +5289,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'High contrast'**
   String get highContrast;
+
+  /// No description provided for @percolateRemovePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove post'**
+  String get percolateRemovePost;
+
+  /// No description provided for @percolateRemovePostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted for everyone in the circle.'**
+  String get percolateRemovePostBody;
+
+  /// No description provided for @percolateMakeModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Make moderator'**
+  String get percolateMakeModerator;
+
+  /// No description provided for @percolateMakeMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a member again'**
+  String get percolateMakeMember;
+
+  /// No description provided for @percolateRemoveContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove what was reported'**
+  String get percolateRemoveContent;
+
+  /// No description provided for @percolateRemoveContentBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It is deleted for everyone and the report is closed.'**
+  String get percolateRemoveContentBody;
+
+  /// No description provided for @percolateAuthorsField.
+  ///
+  /// In en, this message translates to:
+  /// **'Authors, one per line'**
+  String get percolateAuthorsField;
+
+  /// No description provided for @percolateNarratorsField.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrators, one per line'**
+  String get percolateNarratorsField;
+
+  /// No description provided for @percolateSeriesField.
+  ///
+  /// In en, this message translates to:
+  /// **'Series name'**
+  String get percolateSeriesField;
+
+  /// No description provided for @percolateSeriesNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Number in the series'**
+  String get percolateSeriesNumber;
 }
 
 class _AppLocalizationsDelegate

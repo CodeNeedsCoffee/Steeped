@@ -34,6 +34,18 @@ extension PercolateCircleApi on PercolateApi {
   Future<void> removeMember(String circle, String person) =>
       _write('DELETE', 'group_members?group_id=eq.$circle&user_id=eq.$person');
 
+  /// The circle's owner makes someone a moderator, or a plain member again.
+  Future<void> setModerator(String circle, String person, bool on) =>
+      _rpc('set_group_role', {
+        'p_group': circle,
+        'p_user': person,
+        'p_role': on ? 'moderator' : 'member',
+      });
+
+  /// Deletes a reported review, post or note and closes its reports.
+  Future<void> removeReported(String report) =>
+      _rpc('remove_reported', {'p_report': report});
+
   /// My own copy of a circle's book, if I have one.
   Future<String?> myCopy(String work) async {
     final rows = await _rows(

@@ -82,6 +82,9 @@ class _Empty extends PercolateApi {
 
 class _Circle extends PercolateApi {
   @override
+  Future<bool> moderates(String circle) async => false;
+
+  @override
   Future<List<PercolatePost>> posts(String circle) async => const [
     PercolatePost(
       id: '1',

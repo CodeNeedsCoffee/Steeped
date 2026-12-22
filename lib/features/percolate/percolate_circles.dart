@@ -4,7 +4,7 @@ import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_widgets.dart';
 
-/// Who is in a circle. Its owner can remove people.
+/// Who is in a circle. Its owner can remove people and choose moderators.
 class PercolateMembersScreen extends StatelessWidget {
   const PercolateMembersScreen({
     required this.api,
@@ -34,18 +34,36 @@ class PercolateMembersScreen extends StatelessWidget {
               },
               trailing: !circle.owned || role == 'owner'
                   ? null
-                  : TextButton(
-                      onPressed: () async {
-                        if (await percolateConfirm(
-                          context,
-                          title: l10n.percolateRemoveMember(name),
-                          body: l10n.percolateRemoveMemberBody,
-                          action: l10n.percolateTakeOut,
-                        )) {
-                          await act(() => api.removeMember(circle.id, id));
-                        }
-                      },
-                      child: Text(l10n.percolateTakeOut),
+                  : PopupMenuButton<void>(
+                      itemBuilder: (_) => [
+                        PopupMenuItem(
+                          onTap: () => act(
+                            () => api.setModerator(
+                              circle.id,
+                              id,
+                              role != 'moderator',
+                            ),
+                          ),
+                          child: Text(
+                            role == 'moderator'
+                                ? l10n.percolateMakeMember
+                                : l10n.percolateMakeModerator,
+                          ),
+                        ),
+                        PopupMenuItem(
+                          onTap: () async {
+                            if (await percolateConfirm(
+                              context,
+                              title: l10n.percolateRemoveMember(name),
+                              body: l10n.percolateRemoveMemberBody,
+                              action: l10n.percolateTakeOut,
+                            )) {
+                              await act(() => api.removeMember(circle.id, id));
+                            }
+                          },
+                          child: Text(l10n.percolateTakeOut),
+                        ),
+                      ],
                     ),
             ),
         ],
@@ -76,9 +94,27 @@ class PercolateReportsScreen extends StatelessWidget {
               subtitle: Text(
                 [?r.author, l10n.percolateReportedBecause(r.reason)].join('\n'),
               ),
-              trailing: TextButton(
-                onPressed: () => act(() => api.resolveReport(r.id)),
-                child: Text(l10n.percolateHandled),
+              trailing: PopupMenuButton<void>(
+                itemBuilder: (_) => [
+                  PopupMenuItem(
+                    onTap: () => act(() => api.resolveReport(r.id)),
+                    child: Text(l10n.percolateHandled),
+                  ),
+                  if (r.content != null)
+                    PopupMenuItem(
+                      onTap: () async {
+                        if (await percolateConfirm(
+                          context,
+                          title: l10n.percolateRemoveContent,
+                          body: l10n.percolateRemoveContentBody,
+                          action: l10n.percolateTakeOut,
+                        )) {
+                          await act(() => api.removeReported(r.id));
+                        }
+                      },
+                      child: Text(l10n.percolateRemoveContent),
+                    ),
+                ],
               ),
             ),
         ],

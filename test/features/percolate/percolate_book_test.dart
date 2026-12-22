@@ -86,4 +86,23 @@ void main() {
       'warning': 'death',
     });
   });
+
+  testWidgets('the owner edits who wrote a book, and only what changed', (
+    tester,
+  ) async {
+    final server = _server('me');
+    await _open(tester, server);
+    await tester.tap(find.text('Edit details'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Authors, one per line'),
+      'Frank Herbert\nMartin Luther King, Jr.',
+    );
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(server.last('POST', '/rest/v1/rpc/set_book_credits').body, {
+      'p_book': 'b',
+      'p_authors': ['Frank Herbert', 'Martin Luther King, Jr.'],
+    });
+  });
 }

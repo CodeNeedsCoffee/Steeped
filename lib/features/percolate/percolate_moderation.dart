@@ -12,6 +12,7 @@ class PercolateModerationMenu extends StatelessWidget {
     required this.authorId,
     required this.author,
     required this.onBlocked,
+    this.onRemove,
     super.key,
   });
 
@@ -23,6 +24,9 @@ class PercolateModerationMenu extends StatelessWidget {
   final String authorId;
   final String author;
   final VoidCallback onBlocked;
+
+  /// Offered to a moderator.
+  final VoidCallback? onRemove;
 
   Future<void> _report(BuildContext context) async {
     final l10n = context.l10n;
@@ -100,6 +104,11 @@ class PercolateModerationMenu extends StatelessWidget {
         onTap: () => _block(context),
         child: Text(context.l10n.percolateBlock(author)),
       ),
+      if (onRemove != null)
+        PopupMenuItem(
+          onTap: onRemove,
+          child: Text(context.l10n.percolateRemovePost),
+        ),
     ],
   );
 }

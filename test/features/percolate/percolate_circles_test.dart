@@ -6,36 +6,51 @@ import 'package:steeped/features/percolate/percolate_circles.dart';
 import 'fake_server.dart';
 
 void main() {
-  testWidgets('a moderator sees the reported post and marks it handled', (
-    tester,
-  ) async {
-    final server = FakeServer({
-      '/rest/v1/reports': [
-        {
-          'id': 'r1',
-          'subject_type': 'post',
-          'subject_id': 'p1',
-          'reason': 'rude',
-          'created_at': '2026-12-01T00:00:00Z',
-        },
-      ],
-      '/rest/v1/group_posts': [
-        {'body': 'you all have bad taste', 'author_id': 'x'},
-      ],
-      '/rest/v1/profiles': [
-        {'id': 'x', 'display_name': 'Xan'},
-      ],
-    });
-    await tester.pumpWidget(app(PercolateReportsScreen(api: fakeApi(server))));
-    await tester.pumpAndSettle();
-    expect(find.text('you all have bad taste'), findsOneWidget);
-    expect(find.textContaining('Reported: rude'), findsOneWidget);
-    await tester.tap(find.text('Mark handled'));
-    await tester.pumpAndSettle();
-    expect(server.last('POST', '/rest/v1/rpc/resolve_report').body, {
-      'p_id': 'r1',
-    });
-  });
+  testWidgets(
+    'a moderator sees the reported post and can handle or remove it',
+    (tester) async {
+      final server = FakeServer({
+        '/rest/v1/reports': [
+          {
+            'id': 'r1',
+            'subject_type': 'post',
+            'subject_id': 'p1',
+            'reason': 'rude',
+            'created_at': '2026-12-01T00:00:00Z',
+          },
+        ],
+        '/rest/v1/group_posts': [
+          {'body': 'you all have bad taste', 'author_id': 'x'},
+        ],
+        '/rest/v1/profiles': [
+          {'id': 'x', 'display_name': 'Xan'},
+        ],
+      });
+      await tester.pumpWidget(
+        app(PercolateReportsScreen(api: fakeApi(server))),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('you all have bad taste'), findsOneWidget);
+      expect(find.textContaining('Reported: rude'), findsOneWidget);
+      Future<void> choose(String entry) async {
+        await tester.tap(find.byType(PopupMenuButton<void>));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(entry));
+        await tester.pumpAndSettle();
+      }
+
+      await choose('Mark handled');
+      expect(server.last('POST', '/rest/v1/rpc/resolve_report').body, {
+        'p_id': 'r1',
+      });
+      await choose('Remove what was reported');
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+      expect(server.last('POST', '/rest/v1/rpc/remove_reported').body, {
+        'p_report': 'r1',
+      });
+    },
+  );
 
   testWidgets('only the owner can remove a member', (tester) async {
     final server = FakeServer({
@@ -68,8 +83,19 @@ void main() {
     }
 
     await open(owned: false);
-    expect(find.text('Remove'), findsNothing);
+    expect(find.byType(PopupMenuButton<void>), findsNothing);
     await open(owned: true);
+    await tester.tap(find.byType(PopupMenuButton<void>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Make moderator'));
+    await tester.pumpAndSettle();
+    expect(server.last('POST', '/rest/v1/rpc/set_group_role').body, {
+      'p_group': 'g',
+      'p_user': 'x',
+      'p_role': 'moderator',
+    });
+    await tester.tap(find.byType(PopupMenuButton<void>));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove').last);

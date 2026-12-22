@@ -1570,5 +1570,15 @@
   "percolateShareProgressCircleBody": "Let this circle's members see how far you are in {title}.",
   "@percolateShareProgressCircleBody": {"placeholders": {"title": {"type": "String"}}},
   "percolateTakeOut": "Remove",
-  "highContrast": "High contrast"
+  "highContrast": "High contrast",
+  "percolateRemovePost": "Remove post",
+  "percolateRemovePostBody": "It is deleted for everyone in the circle.",
+  "percolateMakeModerator": "Make moderator",
+  "percolateMakeMember": "Make a member again",
+  "percolateRemoveContent": "Remove what was reported",
+  "percolateRemoveContentBody": "It is deleted for everyone and the report is closed.",
+  "percolateAuthorsField": "Authors, one per line",
+  "percolateNarratorsField": "Narrators, one per line",
+  "percolateSeriesField": "Series name",
+  "percolateSeriesNumber": "Number in the series"
 }

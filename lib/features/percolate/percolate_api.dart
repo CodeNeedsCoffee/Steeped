@@ -1236,6 +1236,11 @@ class PercolateApi {
 
   Future<void> deleteCircle(String id) => _write('DELETE', 'groups?id=eq.$id');
 
+  /// Whether I may remove other people's posts here.
+  Future<bool> moderates(String circle) async => (await _rows(
+    'group_members?select=role&group_id=eq.$circle&user_id=eq.$_me',
+  )).any((r) => r['role'] == 'moderator' || r['role'] == 'owner');
+
   Future<List<PercolatePost>> posts(String circle) async {
     final rows = await _rows(
       'group_posts?select=id,body,author_id,created_at,spoiler_pct'

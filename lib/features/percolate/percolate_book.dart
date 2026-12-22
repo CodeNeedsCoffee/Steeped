@@ -444,9 +444,80 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
   String? _error;
   bool _busy = false;
 
+  /// Null until loaded; only the owner edits who wrote the book.
+  PercolateCredits? _credits;
+  final _authors = TextEditingController();
+  final _narrators = TextEditingController();
+  final _series = TextEditingController();
+  final _number = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.owner) _loadCredits();
+  }
+
+  Future<void> _loadCredits() async {
+    try {
+      final c = await widget.api.bookCredits(widget.book);
+      if (!mounted) return;
+      _authors.text = c.authors.join('\n');
+      _narrators.text = c.narrators.join('\n');
+      _series.text = c.series;
+      _number.text = _numbered(c.sequence);
+      setState(() => _credits = c);
+    } on PercolateException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    }
+  }
+
+  static String _numbered(num? n) => n == null
+      ? ''
+      : n == n.roundToDouble()
+      ? '${n.round()}'
+      : '$n';
+
+  Future<void> _saveCredits() async {
+    final c = _credits;
+    if (c == null) return;
+    List<String>? changed(TextEditingController field, List<String> was) {
+      final now = [
+        for (final line in field.text.split('\n'))
+          if (line.trim().isNotEmpty) line.trim(),
+      ];
+      return now.join('\n') == was.join('\n') ? null : now;
+    }
+
+    final authors = changed(_authors, c.authors);
+    final narrators = changed(_narrators, c.narrators);
+    final number = num.tryParse(_number.text.trim());
+    final series =
+        _series.text.trim() != c.series ||
+        _number.text.trim() != _numbered(c.sequence);
+    if (authors == null && narrators == null && !series) return;
+    await widget.api.setBookCredits(
+      widget.book,
+      authors: authors,
+      narrators: narrators,
+      series: series ? _series.text.trim() : null,
+      sequence: series ? number : null,
+    );
+  }
+
   @override
   void dispose() {
-    for (final c in [_title, _subtitle, _description, _language, _age, _tags]) {
+    for (final c in [
+      _title,
+      _subtitle,
+      _description,
+      _language,
+      _age,
+      _tags,
+      _authors,
+      _narrators,
+      _series,
+      _number,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -489,6 +560,7 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
         if (tags.length != d.tags.length || !tags.containsAll(d.tags)) {
           await widget.api.setTags(widget.book, tags);
         }
+        await _saveCredits();
       }
       if (mounted) Navigator.pop(context);
     } on PercolateException catch (e) {
@@ -528,6 +600,16 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
           children: [
             _field(_title, l10n.percolateTitleField),
             _field(_subtitle, l10n.percolateSubtitleField),
+            if (_credits != null) ...[
+              _field(_authors, l10n.percolateAuthorsField, lines: 5),
+              _field(_narrators, l10n.percolateNarratorsField, lines: 5),
+              _field(_series, l10n.percolateSeriesField),
+              _field(
+                _number,
+                l10n.percolateSeriesNumber,
+                keyboard: TextInputType.number,
+              ),
+            ],
             _field(_description, l10n.percolateDescriptionField, lines: 6),
             _field(_language, l10n.percolateLanguageField),
             ListTile(

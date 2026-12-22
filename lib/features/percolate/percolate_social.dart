@@ -486,7 +486,10 @@ class _PercolateCircleScreenState extends State<PercolateCircleScreen> {
   /// Whether the next post is hidden until readers get as far as I am.
   bool _spoiler = false;
 
+  bool _moderator = false;
+
   Future<_Circle> _load() async {
+    _moderator = await widget.api.moderates(widget.circle.id);
     final api = widget.api;
     final id = widget.circle.id;
     final book = await api.circleBook(id);
@@ -697,6 +700,20 @@ class _PercolateCircleScreenState extends State<PercolateCircleScreen> {
                                   authorId: p.authorId,
                                   author: p.author,
                                   onBlocked: () => act(() async {}),
+                                  onRemove: !_moderator
+                                      ? null
+                                      : () async {
+                                          if (await percolateConfirm(
+                                            context,
+                                            title: l10n.percolateRemovePost,
+                                            body: l10n.percolateRemovePostBody,
+                                            action: l10n.percolateTakeOut,
+                                          )) {
+                                            await act(
+                                              () => api.deletePost(p.id),
+                                            );
+                                          }
+                                        },
                                 ),
                         ),
                     ],

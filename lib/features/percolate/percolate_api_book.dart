@@ -55,6 +55,13 @@ typedef PercolateShared = ({
   String? group,
 });
 
+typedef PercolateCredits = ({
+  List<String> authors,
+  List<String> narrators,
+  String series,
+  num? sequence,
+});
+
 /// The book page: details, ratings, warnings and what's shared about it.
 extension PercolateBookApi on PercolateApi {
   Future<PercolateBookDetails> bookDetails(String book, String? work) async {
@@ -106,6 +113,46 @@ extension PercolateBookApi on PercolateApi {
     for (final r in await _rows('content_warnings?select=slug,label'))
       r['slug'] as String: r['label'] as String,
   };
+
+  /// Who wrote and reads a book, and its series.
+  Future<PercolateCredits> bookCredits(String book) async {
+    final row = (await _rows(
+      'books?select=book_people(role,position,people(name)),'
+      'book_series(sequence,series(name))&id=eq.$book',
+    )).firstOrNull;
+    final people = [...row?['book_people'] as List? ?? const []]
+      ..sort(
+        (a, b) => ((a as Map)['position'] as int? ?? 0).compareTo(
+          (b as Map)['position'] as int? ?? 0,
+        ),
+      );
+    List<String> named(String role) => [
+      for (final p in people)
+        if ((p as Map)['role'] == role) (p['people'] as Map)['name'] as String,
+    ];
+    final series = (row?['book_series'] as List?)?.firstOrNull as Map?;
+    return (
+      authors: named('author'),
+      narrators: named('narrator'),
+      series: (series?['series'] as Map?)?['name'] as String? ?? '',
+      sequence: series?['sequence'] as num?,
+    );
+  }
+
+  /// A null leaves that part alone; an empty list or series name clears it.
+  Future<void> setBookCredits(
+    String book, {
+    List<String>? authors,
+    List<String>? narrators,
+    String? series,
+    num? sequence,
+  }) => _rpc('set_book_credits', {
+    'p_book': book,
+    'p_authors': ?authors,
+    'p_narrators': ?narrators,
+    'p_series': ?series,
+    'p_sequence': ?sequence,
+  });
 
   /// Only the columns given change.
   Future<void> editBook(String book, Map<String, Object?> columns) =>

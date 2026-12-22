@@ -3038,4 +3038,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get highContrast => 'High contrast';
+
+  @override
+  String get percolateRemovePost => 'Remove post';
+
+  @override
+  String get percolateRemovePostBody =>
+      'It is deleted for everyone in the circle.';
+
+  @override
+  String get percolateMakeModerator => 'Make moderator';
+
+  @override
+  String get percolateMakeMember => 'Make a member again';
+
+  @override
+  String get percolateRemoveContent => 'Remove what was reported';
+
+  @override
+  String get percolateRemoveContentBody =>
+      'It is deleted for everyone and the report is closed.';
+
+  @override
+  String get percolateAuthorsField => 'Authors, one per line';
+
+  @override
+  String get percolateNarratorsField => 'Narrators, one per line';
+
+  @override
+  String get percolateSeriesField => 'Series name';
+
+  @override
+  String get percolateSeriesNumber => 'Number in the series';
 }
