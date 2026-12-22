@@ -216,12 +216,17 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
     ) = startPosition > 0 && _tracks.isNotEmpty
         ? _trackAndOffsetFor(startPosition)
         : (0, Duration.zero);
-    _livePosition.set(startPosition);
-    await _player.setAudioSources(
-      children,
-      initialIndex: initialIndex,
-      initialPosition: initialPosition,
-    );
+    // iOS reports 0 while loading regardless: see [LivePositionTracker].
+    final load = _livePosition.beginLoad(startPosition);
+    try {
+      await _player.setAudioSources(
+        children,
+        initialIndex: initialIndex,
+        initialPosition: initialPosition,
+      );
+    } finally {
+      _livePosition.endLoad(load);
+    }
     await _player.setSpeed(playbackSpeed);
   }
 
@@ -252,11 +257,23 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
   double get globalPositionSeconds =>
       _livePosition.read(_player.processingState, _rawGlobalPositionSeconds);
 
-  double _rawGlobalPositionSeconds() {
-    if (_tracks.isEmpty) return _player.position.inMilliseconds / 1000;
+  double get _currentTrackStart {
+    if (_tracks.isEmpty) return 0;
     final index = _player.currentIndex ?? 0;
-    final track = index < _tracks.length ? _tracks[index] : _tracks.last;
-    return track.startOffset + _player.position.inMilliseconds / 1000;
+    return (index < _tracks.length ? _tracks[index] : _tracks.last).startOffset;
+  }
+
+  /// [globalPositionSeconds] within the current track, for the lock screen,
+  /// so it doesn't show the 0 iOS reports during a load either.
+  Duration get _trackPosition {
+    final seconds = globalPositionSeconds - _currentTrackStart;
+    return seconds <= 0
+        ? Duration.zero
+        : Duration(milliseconds: (seconds * 1000).round());
+  }
+
+  double _rawGlobalPositionSeconds() {
+    return _currentTrackStart + _player.position.inMilliseconds / 1000;
   }
 
   Stream<double> get globalPositionStream =>
@@ -281,7 +298,13 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> seek(Duration position) => _player.seek(position);
+  Future<void> seek(Duration position) {
+    // Track-relative, like the position the lock screen shows.
+    _livePosition.set(
+      _currentTrackStart + position.inMilliseconds / Duration.millisecondsPerSecond,
+    );
+    return _player.seek(position);
+  }
 
   /// Player volume 0..1; used by the sleep timer's fade-out.
   Future<void> setVolume(double volume) => _player.setVolume(volume);
@@ -351,7 +374,7 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
             }[_player.processingState] ??
             AudioProcessingState.idle,
         playing: playing,
-        updatePosition: _player.position,
+        updatePosition: _trackPosition,
         speed: _player.speed,
         queueIndex: event.currentIndex,
       ),

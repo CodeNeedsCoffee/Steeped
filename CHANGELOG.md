@@ -11,6 +11,7 @@ Notable changes to Steeped, newest first. Versions follow `pubspec.yaml` (`MAJOR
   The mini player and Now Playing show that it is reconnecting, you can pause meanwhile, and play retries after it has
   given up.
 - Resuming after a stream error no longer jumps back to where you last pressed play.
+- **iOS:** loading or resuming a book no longer shows the beginning for a moment, in the app or on the lock screen.
 - The End of chapter sleep timer follows the chapter at your playback speed.
 
 ## 1.1.0 - 2026-12-14
