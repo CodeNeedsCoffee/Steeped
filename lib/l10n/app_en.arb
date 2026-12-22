@@ -1607,5 +1607,9 @@
   "percolateConverted": "Ready. Open the book again to read it.",
   "percolateConverting": "Converting the comic. Open the book again in a few minutes.",
   "percolateLookUp": "Look up details",
-  "percolateNothingFound": "Nothing found."
+  "percolateNothingFound": "Nothing found.",
+  "percolateNoticeJobFailed": "A server job failed: {kind}",
+  "@percolateNoticeJobFailed": {"placeholders": {"kind": {"type": "String"}}},
+  "percolateNoticeTest": "Test notice from your server.",
+  "percolateContact": "Contact and complaints"
 }

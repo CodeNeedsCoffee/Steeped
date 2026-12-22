@@ -3149,4 +3149,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateNothingFound => 'Nothing found.';
+
+  @override
+  String percolateNoticeJobFailed(String kind) {
+    return 'A server job failed: $kind';
+  }
+
+  @override
+  String get percolateNoticeTest => 'Test notice from your server.';
+
+  @override
+  String get percolateContact => 'Contact and complaints';
 }

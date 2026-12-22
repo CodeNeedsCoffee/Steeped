@@ -5481,6 +5481,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing found.'**
   String get percolateNothingFound;
+
+  /// No description provided for @percolateNoticeJobFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'A server job failed: {kind}'**
+  String percolateNoticeJobFailed(String kind);
+
+  /// No description provided for @percolateNoticeTest.
+  ///
+  /// In en, this message translates to:
+  /// **'Test notice from your server.'**
+  String get percolateNoticeTest;
+
+  /// No description provided for @percolateContact.
+  ///
+  /// In en, this message translates to:
+  /// **'Contact and complaints'**
+  String get percolateContact;
 }
 
 class _AppLocalizationsDelegate

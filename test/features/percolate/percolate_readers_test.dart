@@ -77,4 +77,20 @@ void main() {
     expect(server.last('POST', '/api/v1/koreader').body, {'name': 'Kobo'});
     expect(find.textContaining('https://p.test/koreader'), findsOneWidget);
   });
+
+  test('the server notice is empty when the server cannot say', () async {
+    final api = fakeApi(
+      FakeServer({
+        '/rest/v1/rpc/server_notice': {
+          'notice': ' Down Sunday ',
+          'contact': '',
+        },
+      }),
+    );
+    expect(await api.serverNotice(), (notice: 'Down Sunday', contact: ''));
+    expect(await fakeApi(FakeServer()).serverNotice(), (
+      notice: '',
+      contact: '',
+    ));
+  });
 }

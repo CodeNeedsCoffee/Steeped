@@ -18,6 +18,8 @@ String? percolateNoticeText(AppLocalizations l10n, PercolateNotice notice) {
     'release.announced' => l10n.percolateNoticeAnnounced(data('title')),
     'release.out' => l10n.percolateNoticeOut(data('title')),
     'server.down' => l10n.percolateNoticeServerDown,
+    'job.failed' => l10n.percolateNoticeJobFailed(data('kind')),
+    'admin.test' => l10n.percolateNoticeTest,
     _ => null,
   };
 }

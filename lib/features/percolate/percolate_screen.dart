@@ -210,8 +210,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     await _countNotices();
   }
 
+  /// The admin's message to members.
+  String _serverNotice = '';
+
   /// The count is a nicety: failing to read it shows nothing.
   Future<void> _countNotices() async {
+    _serverNotice = (await _api.serverNotice()).notice;
     try {
       _hasReports = (await _api.reportsToHandle()).isNotEmpty;
       _unread = await _api.unreadNotices();
@@ -639,6 +643,20 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         if (_error != null)
           Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
         if (_busy) LinearProgressIndicator(value: _downloading),
+        if (home && _serverNotice.isNotEmpty)
+          // a long one scrolls rather than pushing the books off screen
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 140),
+            child: SingleChildScrollView(
+              child: Card(
+                margin: const EdgeInsets.all(12),
+                child: ListTile(
+                  leading: const Icon(Icons.info_outline),
+                  title: Text(_serverNotice),
+                ),
+              ),
+            ),
+          ),
         Expanded(
           child: home
               ? PercolateHome(api: _api, books: _books, onOpen: tap)

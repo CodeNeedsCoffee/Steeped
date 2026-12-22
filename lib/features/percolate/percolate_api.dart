@@ -1088,6 +1088,19 @@ class PercolateApi {
       ),
   ];
 
+  /// The admin's message to members and where complaints go; empty when
+  /// there is none, or the server is too old to say.
+  Future<({String notice, String contact})> serverNotice() async {
+    try {
+      // it only reads, so it may be asked for with GET
+      final j = await _send('GET', '$_rest/rpc/server_notice');
+      String text(String key) => j is Map ? '${j[key] ?? ''}'.trim() : '';
+      return (notice: text('notice'), contact: text('contact'));
+    } on PercolateException {
+      return (notice: '', contact: '');
+    }
+  }
+
   Future<int> unreadNotices() async =>
       (await _rows('notifications?select=id&read_at=is.null&limit=100')).length;
 

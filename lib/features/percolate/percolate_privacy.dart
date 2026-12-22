@@ -29,7 +29,12 @@ Future<bool> _saveWithDialog(String name, String text) async {
   }
 }
 
-typedef _Privacy = (String, ({bool discoverable, bool requests}), (int, int));
+typedef _Privacy = (
+  String,
+  ({bool discoverable, bool requests}),
+  (int, int),
+  String,
+);
 
 /// Who can find me, and what I can take away or erase.
 class PercolatePrivacyScreen extends StatelessWidget {
@@ -51,9 +56,10 @@ class PercolatePrivacyScreen extends StatelessWidget {
         await api.displayName(),
         await api.privacy(),
         await api.offeredBooks(),
+        (await api.serverNotice()).contact,
       ),
       builder: (context, data, act) {
-        final (name, privacy, (books, offered)) = data;
+        final (name, privacy, (books, offered), contact) = data;
         void say(String text) {
           if (context.mounted) {
             ScaffoldMessenger.of(
@@ -130,6 +136,12 @@ class PercolatePrivacyScreen extends StatelessWidget {
                 onChanged: (v) => act(() => api.offerBooks(v)),
               ),
             ],
+            if (contact.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(l10n.percolateContact),
+                subtitle: SelectableText(contact),
+              ),
           ],
         );
       },
