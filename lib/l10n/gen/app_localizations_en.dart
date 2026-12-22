@@ -2375,4 +2375,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateReadElsewhere => 'I\'ve read some on paper';
+
+  @override
+  String get percolateReport => 'Report';
+
+  @override
+  String get percolateReportWhy => 'What\'s wrong with it?';
+
+  @override
+  String get percolateReported => 'Reported. Thank you.';
+
+  @override
+  String percolateBlock(String name) {
+    return 'Block $name';
+  }
+
+  @override
+  String get percolateBlockBody =>
+      'You won\'t see each other\'s posts or anything shared, and your friendship ends.';
+
+  @override
+  String get percolateBlocked => 'Blocked';
+
+  @override
+  String get percolateBlockedPerson => 'Someone';
+
+  @override
+  String get percolateUnblock => 'Unblock';
 }

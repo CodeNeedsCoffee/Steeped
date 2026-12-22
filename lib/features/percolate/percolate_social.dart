@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_moderation.dart';
 
 /// Loads something from the server, shows problems, and reloads after a change.
 class _Loaded<T> extends StatefulWidget {
@@ -116,6 +117,7 @@ typedef _Friends = (
   Set<String>,
   List<(String, String, String)>,
   List<PercolateTandem>,
+  List<(String, String)>,
 );
 
 /// Friends, circles and wish lists.
@@ -153,9 +155,10 @@ class PercolateTogether extends StatelessWidget {
       await api.sharingWith(),
       await api.jamInvites(),
       await api.tandems(),
+      await api.blocked(),
     ),
     builder: (context, data, act) {
-      final (friends, discoverable, sharing, invites, tandems) = data;
+      final (friends, discoverable, sharing, invites, tandems, blocked) = data;
       final l10n = context.l10n;
       return ListView(
         children: [
@@ -266,6 +269,17 @@ class PercolateTogether extends StatelessWidget {
                 onChanged: (v) => act(() => api.setSharing(f.id, on: v)),
               ),
           ],
+          for (final (id, name) in blocked)
+            ListTile(
+              title: Text(
+                name.isEmpty ? l10n.percolateBlockedPerson : name,
+              ),
+              subtitle: Text(l10n.percolateBlocked),
+              trailing: TextButton(
+                onPressed: () => act(() => api.unblock(id)),
+                child: Text(l10n.percolateUnblock),
+              ),
+            ),
         ],
       );
     },
@@ -747,7 +761,14 @@ class _PercolateCircleScreenState extends State<PercolateCircleScreen> {
                                   onPressed: () =>
                                       act(() => api.deletePost(p.id)),
                                 )
-                              : null,
+                              : PercolateModerationMenu(
+                                  api: api,
+                                  kind: 'post',
+                                  subject: p.id,
+                                  authorId: p.authorId,
+                                  author: p.author,
+                                  onBlocked: () => act(() async {}),
+                                ),
                         ),
                     ],
                   ),
@@ -841,7 +862,20 @@ class PercolateReviewsScreen extends StatelessWidget {
               ),
               if (reviews.isEmpty)
                 ListTile(title: Text(l10n.percolateNoReviews)),
-              for (final r in reviews) _ReviewTile(r),
+              for (final r in reviews)
+                _ReviewTile(
+                  r,
+                  menu: r.mine
+                      ? null
+                      : PercolateModerationMenu(
+                          api: api,
+                          kind: 'review',
+                          subject: r.id,
+                          authorId: r.authorId,
+                          author: r.author,
+                          onBlocked: () => act(() async {}),
+                        ),
+                ),
             ],
           );
         },
@@ -851,8 +885,9 @@ class PercolateReviewsScreen extends StatelessWidget {
 }
 
 class _ReviewTile extends StatefulWidget {
-  const _ReviewTile(this.review);
+  const _ReviewTile(this.review, {this.menu});
   final PercolateReview review;
+  final Widget? menu;
 
   @override
   State<_ReviewTile> createState() => _ReviewTileState();
@@ -873,6 +908,7 @@ class _ReviewTileState extends State<_ReviewTile> {
           ? null
           : Text(hidden ? context.l10n.percolateShowSpoiler : r.body),
       onTap: hidden ? () => setState(() => _shown = true) : null,
+      trailing: widget.menu,
     );
   }
 }

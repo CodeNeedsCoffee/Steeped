@@ -1353,5 +1353,14 @@
   "@percolateGoal": {"placeholders": {"done": {"type": "int"}, "goal": {"type": "int"}}},
   "percolateSetGoal": "Set a goal for this year",
   "percolateGoalQuestion": "Books to finish this year",
-  "percolateReadElsewhere": "I've read some on paper"
+  "percolateReadElsewhere": "I've read some on paper",
+  "percolateReport": "Report",
+  "percolateReportWhy": "What's wrong with it?",
+  "percolateReported": "Reported. Thank you.",
+  "percolateBlock": "Block {name}",
+  "@percolateBlock": {"placeholders": {"name": {"type": "String"}}},
+  "percolateBlockBody": "You won't see each other's posts or anything shared, and your friendship ends.",
+  "percolateBlocked": "Blocked",
+  "percolateBlockedPerson": "Someone",
+  "percolateUnblock": "Unblock"
 }

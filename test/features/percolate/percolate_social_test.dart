@@ -71,6 +71,9 @@ class _Empty extends PercolateApi {
   Future<List<PercolateTandem>> tandems() async => const [];
 
   @override
+  Future<List<(String, String)>> blocked() async => const [];
+
+  @override
   Future<List<PercolateCircle>> circles() async => const [];
 
   @override

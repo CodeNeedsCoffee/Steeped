@@ -4089,6 +4089,54 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'I\'ve read some on paper'**
   String get percolateReadElsewhere;
+
+  /// No description provided for @percolateReport.
+  ///
+  /// In en, this message translates to:
+  /// **'Report'**
+  String get percolateReport;
+
+  /// No description provided for @percolateReportWhy.
+  ///
+  /// In en, this message translates to:
+  /// **'What\'s wrong with it?'**
+  String get percolateReportWhy;
+
+  /// No description provided for @percolateReported.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported. Thank you.'**
+  String get percolateReported;
+
+  /// No description provided for @percolateBlock.
+  ///
+  /// In en, this message translates to:
+  /// **'Block {name}'**
+  String percolateBlock(String name);
+
+  /// No description provided for @percolateBlockBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You won\'t see each other\'s posts or anything shared, and your friendship ends.'**
+  String get percolateBlockBody;
+
+  /// No description provided for @percolateBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'Blocked'**
+  String get percolateBlocked;
+
+  /// No description provided for @percolateBlockedPerson.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone'**
+  String get percolateBlockedPerson;
+
+  /// No description provided for @percolateUnblock.
+  ///
+  /// In en, this message translates to:
+  /// **'Unblock'**
+  String get percolateUnblock;
 }
 
 class _AppLocalizationsDelegate

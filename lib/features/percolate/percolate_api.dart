@@ -234,7 +234,9 @@ class PercolatePost {
     required this.body,
     required this.mine,
     this.spoilerAt,
+    this.authorId = '',
   });
+  final String authorId;
   final String id;
   final String author;
   final String body;
@@ -246,6 +248,8 @@ class PercolatePost {
 
 class PercolateReview {
   const PercolateReview({
+    this.id = '',
+    this.authorId = '',
     required this.author,
     required this.rating,
     required this.body,
@@ -253,6 +257,8 @@ class PercolateReview {
     required this.mine,
     required this.scope,
   });
+  final String id;
+  final String authorId;
   final String author;
   final double rating;
   final String body;
@@ -1107,6 +1113,36 @@ class PercolateApi {
     const {'Prefer': 'resolution=merge-duplicates'},
   );
 
+  // -- report and block ------------------------------------------------------
+
+  Future<void> report(String kind, String subject, String reason) => _write(
+    'POST',
+    'reports',
+    {
+      'reporter_id': _me,
+      'subject_type': kind,
+      'subject_id': subject,
+      'reason': reason,
+    },
+  );
+
+  /// Also ends the friendship and anything shared with them.
+  Future<void> block(String person) =>
+      _write('POST', 'blocks', {'blocker': _me, 'blocked': person});
+
+  /// The people I've blocked, with a name where the rules still show one.
+  Future<List<(String, String)>> blocked() async {
+    final ids = [
+      for (final r in await _rows('blocks?select=blocked&blocker=eq.$_me'))
+        r['blocked'] as String,
+    ];
+    final names = await _names(ids);
+    return [for (final id in ids) (id, names[id] ?? '')];
+  }
+
+  Future<void> unblock(String person) =>
+      _write('DELETE', 'blocks?blocker=eq.$_me&blocked=eq.$person');
+
   // -- circles ---------------------------------------------------------------
 
   Future<List<PercolateCircle>> circles() async {
@@ -1173,6 +1209,7 @@ class PercolateApi {
           body: r['body'] as String,
           mine: r['author_id'] == _me,
           spoilerAt: (r['spoiler_pct'] as num?)?.toDouble(),
+          authorId: r['author_id'] as String,
         ),
     ];
   }
@@ -1195,13 +1232,15 @@ class PercolateApi {
 
   Future<List<PercolateReview>> reviews(String work) async {
     final rows = await _rows(
-      'reviews?select=user_id,rating,body,spoiler,scope'
+      'reviews?select=id,user_id,rating,body,spoiler,scope'
       '&work_id=eq.$work&order=updated_at.desc',
     );
     final names = await _names(rows.map((r) => r['user_id'] as String));
     return [
       for (final r in rows)
         PercolateReview(
+          id: r['id'] as String,
+          authorId: r['user_id'] as String,
           author: names[r['user_id']] ?? '',
           rating: (r['rating'] as num).toDouble(),
           body: (r['body'] as String?) ?? '',
