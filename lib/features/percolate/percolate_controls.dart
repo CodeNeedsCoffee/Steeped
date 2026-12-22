@@ -30,6 +30,19 @@ class PercolateControls extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
+            subtitle: player.chapters.isEmpty
+                ? null
+                : StreamBuilder(
+                    stream: handler.globalPositionStream,
+                    builder: (context, _) {
+                      final i = player.chapter;
+                      return Text(
+                        i < 0 ? '' : player.chapters[i].$1,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      );
+                    },
+                  ),
             trailing: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
@@ -146,6 +159,29 @@ class _ExtrasState extends State<_Extras> {
   static String _times(double v) =>
       '${v == v.roundToDouble() ? v.round() : v}×';
 
+  Future<void> _chapters() async {
+    final player = widget.player;
+    final now = player.chapter;
+    final at = await showModalBottomSheet<Duration>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (final (i, c) in player.chapters.indexed)
+            ListTile(
+              selected: i == now,
+              title: Text(c.$1),
+              trailing: Text(percolateClock(c.$2)),
+              onTap: () => Navigator.pop(context, c.$2),
+            ),
+        ],
+      ),
+    );
+    if (at != null) await player.seek(at);
+  }
+
   Future<void> _bookmark() async {
     final messenger = ScaffoldMessenger.of(context);
     final l10n = context.l10n;
@@ -195,6 +231,12 @@ class _ExtrasState extends State<_Extras> {
             ],
           ),
         ),
+        if (player.chapters.isNotEmpty)
+          IconButton(
+            tooltip: l10n.chapters,
+            icon: const Icon(Icons.list),
+            onPressed: _chapters,
+          ),
         IconButton(
           tooltip: l10n.addBookmarkAtCurrentPosition,
           icon: const Icon(Icons.bookmark_border),

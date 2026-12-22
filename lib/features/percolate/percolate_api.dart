@@ -539,6 +539,14 @@ class PercolateApi {
     Map<String, String> headers = const {},
   ]) => _send(method, '$_rest/$query', data: data, headers: headers);
 
+  /// Chapter titles and where each starts, in order. Empty when unknown.
+  Future<List<(String, Duration)>> chapters(String bookId) async => [
+    for (final r in await _rows(
+      'chapters?select=title,start_ms&book_id=eq.$bookId&order=ordinal',
+    ))
+      (r['title'] as String, Duration(milliseconds: r['start_ms'] as int)),
+  ];
+
   // -- highlights and bookmarks ----------------------------------------------
 
   Future<List<Map<String, dynamic>>> notes(

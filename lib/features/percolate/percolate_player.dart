@@ -28,6 +28,15 @@ class PercolatePlayer {
   /// Kept while the app runs, so the next book plays at the same speed.
   double speed = 1;
 
+  /// The loaded book's chapters. Empty offline or when the server has none.
+  List<(String, Duration)> chapters = const [];
+
+  /// The chapter playing now, or -1.
+  int get chapter {
+    final at = position;
+    return chapters.lastIndexWhere((c) => c.$2 <= at);
+  }
+
   Timer? _sleeper;
   List<Duration> _lengths = const [];
   Timer? _saver;
@@ -125,6 +134,11 @@ class PercolatePlayer {
     );
     await _handler.player.seek(at.offset, index: at.index);
     await _handler.setSpeed(speed);
+    try {
+      chapters = await _api.chapters(next.id);
+    } on PercolateException {
+      chapters = const [];
+    }
     book.value = next;
 
     _playing ??= _handler.playbackState.map((s) => s.playing).distinct().listen(
