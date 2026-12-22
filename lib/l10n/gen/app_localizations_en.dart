@@ -2892,4 +2892,100 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateNothingShared => 'Nothing shared with you yet.';
+
+  @override
+  String get percolateUpload => 'Upload';
+
+  @override
+  String get percolateWrongType =>
+      'Choose an M4B, M4A, MP3, FLAC, EPUB, PDF, CBZ or CBR file.';
+
+  @override
+  String get percolateUploadStopped =>
+      'What was sent is kept. Try again to carry on.';
+
+  @override
+  String get percolateNoUpload =>
+      'Your admin hasn\'t turned on uploading for you.';
+
+  @override
+  String percolateStorageUsed(String used) {
+    return '$used used';
+  }
+
+  @override
+  String percolateStorageOf(String used, String limit) {
+    return '$used of $limit used';
+  }
+
+  @override
+  String get percolateChooseFile => 'Choose a file';
+
+  @override
+  String get percolateTitleOptional => 'Title (from the file name if empty)';
+
+  @override
+  String get percolateUploading => 'Uploading';
+
+  @override
+  String get percolateCarryOnUpload => 'Carry on uploading';
+
+  @override
+  String get percolateUploadPrivate =>
+      'A new book is visible only to you until you share it.';
+
+  @override
+  String get percolateGuardian => 'Children';
+
+  @override
+  String get percolateNoChildren =>
+      'You don\'t look after any child accounts. Your admin creates them.';
+
+  @override
+  String get percolateGuardianNeedsFactor =>
+      'Turn on two-step sign-in and sign in with it to change limits.';
+
+  @override
+  String get percolateOldestAge => 'Books up to age';
+
+  @override
+  String get percolateNoAgeLimit => 'No age limit';
+
+  @override
+  String get percolateMostSpice => 'Most spice allowed';
+
+  @override
+  String get percolateHideUnrated => 'Hide books with no rating';
+
+  @override
+  String get percolateBlockedContent => 'Never show books with';
+
+  @override
+  String get percolateSocialOpen => 'Social features fully on';
+
+  @override
+  String get percolateSocialOpenBody =>
+      'When off, they only see the friends and circles you tick.';
+
+  @override
+  String get percolateApprovedBooks => 'Books you\'ve approved anyway';
+
+  @override
+  String get percolateApproveBook => 'Approve a book';
+
+  @override
+  String get percolateDevice => 'Their device';
+
+  @override
+  String get percolatePairCode => 'Make a sign-in code';
+
+  @override
+  String get percolatePairCodeBody =>
+      'Type it on their device within 10 minutes.';
+
+  @override
+  String get percolateGuardianCode => 'Code from your guardian';
+
+  @override
+  String get percolateUseGuardianCode => 'Use a code from your guardian';
 }

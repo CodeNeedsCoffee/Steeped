@@ -5037,6 +5037,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nothing shared with you yet.'**
   String get percolateNothingShared;
+
+  /// No description provided for @percolateUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload'**
+  String get percolateUpload;
+
+  /// No description provided for @percolateWrongType.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an M4B, M4A, MP3, FLAC, EPUB, PDF, CBZ or CBR file.'**
+  String get percolateWrongType;
+
+  /// No description provided for @percolateUploadStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'What was sent is kept. Try again to carry on.'**
+  String get percolateUploadStopped;
+
+  /// No description provided for @percolateNoUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Your admin hasn\'t turned on uploading for you.'**
+  String get percolateNoUpload;
+
+  /// No description provided for @percolateStorageUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} used'**
+  String percolateStorageUsed(String used);
+
+  /// No description provided for @percolateStorageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'{used} of {limit} used'**
+  String percolateStorageOf(String used, String limit);
+
+  /// No description provided for @percolateChooseFile.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a file'**
+  String get percolateChooseFile;
+
+  /// No description provided for @percolateTitleOptional.
+  ///
+  /// In en, this message translates to:
+  /// **'Title (from the file name if empty)'**
+  String get percolateTitleOptional;
+
+  /// No description provided for @percolateUploading.
+  ///
+  /// In en, this message translates to:
+  /// **'Uploading'**
+  String get percolateUploading;
+
+  /// No description provided for @percolateCarryOnUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on uploading'**
+  String get percolateCarryOnUpload;
+
+  /// No description provided for @percolateUploadPrivate.
+  ///
+  /// In en, this message translates to:
+  /// **'A new book is visible only to you until you share it.'**
+  String get percolateUploadPrivate;
+
+  /// No description provided for @percolateGuardian.
+  ///
+  /// In en, this message translates to:
+  /// **'Children'**
+  String get percolateGuardian;
+
+  /// No description provided for @percolateNoChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'You don\'t look after any child accounts. Your admin creates them.'**
+  String get percolateNoChildren;
+
+  /// No description provided for @percolateGuardianNeedsFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on two-step sign-in and sign in with it to change limits.'**
+  String get percolateGuardianNeedsFactor;
+
+  /// No description provided for @percolateOldestAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Books up to age'**
+  String get percolateOldestAge;
+
+  /// No description provided for @percolateNoAgeLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'No age limit'**
+  String get percolateNoAgeLimit;
+
+  /// No description provided for @percolateMostSpice.
+  ///
+  /// In en, this message translates to:
+  /// **'Most spice allowed'**
+  String get percolateMostSpice;
+
+  /// No description provided for @percolateHideUnrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide books with no rating'**
+  String get percolateHideUnrated;
+
+  /// No description provided for @percolateBlockedContent.
+  ///
+  /// In en, this message translates to:
+  /// **'Never show books with'**
+  String get percolateBlockedContent;
+
+  /// No description provided for @percolateSocialOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Social features fully on'**
+  String get percolateSocialOpen;
+
+  /// No description provided for @percolateSocialOpenBody.
+  ///
+  /// In en, this message translates to:
+  /// **'When off, they only see the friends and circles you tick.'**
+  String get percolateSocialOpenBody;
+
+  /// No description provided for @percolateApprovedBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Books you\'ve approved anyway'**
+  String get percolateApprovedBooks;
+
+  /// No description provided for @percolateApproveBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Approve a book'**
+  String get percolateApproveBook;
+
+  /// No description provided for @percolateDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'Their device'**
+  String get percolateDevice;
+
+  /// No description provided for @percolatePairCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Make a sign-in code'**
+  String get percolatePairCode;
+
+  /// No description provided for @percolatePairCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it on their device within 10 minutes.'**
+  String get percolatePairCodeBody;
+
+  /// No description provided for @percolateGuardianCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code from your guardian'**
+  String get percolateGuardianCode;
+
+  /// No description provided for @percolateUseGuardianCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a code from your guardian'**
+  String get percolateUseGuardianCode;
 }
 
 class _AppLocalizationsDelegate

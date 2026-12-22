@@ -74,10 +74,7 @@ extension PercolateBookApi on PercolateApi {
         ))
           r['warning'] as String,
       },
-      warningNames: {
-        for (final r in await _rows('content_warnings?select=slug,label'))
-          r['slug'] as String: r['label'] as String,
-      },
+      warningNames: await warningNames(),
       tags: {
         for (final r in await _rows('book_tags?select=tag&book_id=eq.$book'))
           r['tag'] as String,
@@ -103,6 +100,12 @@ extension PercolateBookApi on PercolateApi {
       ],
     );
   }
+
+  /// Every content warning there is: slug to label.
+  Future<Map<String, String>> warningNames() async => {
+    for (final r in await _rows('content_warnings?select=slug,label'))
+      r['slug'] as String: r['label'] as String,
+  };
 
   /// Only the columns given change.
   Future<void> editBook(String book, Map<String, Object?> columns) =>

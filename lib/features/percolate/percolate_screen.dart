@@ -10,6 +10,8 @@ import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_controls.dart';
 import 'percolate_downloads.dart';
+import 'percolate_guardian.dart';
+import 'percolate_upload.dart';
 import 'percolate_home.dart';
 import 'percolate_library.dart';
 import 'percolate_shelves.dart';
@@ -615,12 +617,30 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     );
   }
 
+  Future<void> _upload() async {
+    await percolateOpen(context, PercolateUploadScreen(api: _api));
+    if (mounted) await _run(_loadBooks);
+  }
+
+  Future<void> _pair() async {
+    final code = await percolateAsk(
+      context,
+      context.l10n.percolateGuardianCode,
+    );
+    if (code == null || !mounted) return;
+    await _run(() async {
+      await _api.pair(code);
+      await _enter();
+    });
+  }
+
   /// The entries of the overflow menu.
   List<(String, VoidCallback)> _menu() {
     final l10n = context.l10n;
     VoidCallback page(Widget screen) =>
         () => percolateOpen(context, screen);
     return [
+      (l10n.percolateUpload, _upload),
       (l10n.percolateStats, page(PercolateStatsScreen(api: _api))),
       (l10n.percolateNotices, _showNotices),
       (l10n.percolateReleases, page(PercolateReleasesScreen(api: _api))),
@@ -628,6 +648,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       (l10n.percolateInvites, page(PercolateInvitesScreen(api: _api))),
       (l10n.percolateShelves, page(PercolateShelvesScreen(api: _api))),
       (l10n.percolateDeletedBooks, page(PercolateDeletedScreen(api: _api))),
+      (l10n.percolateGuardian, page(PercolateGuardianScreen(api: _api))),
       (l10n.percolatePrivacy, page(PercolatePrivacyScreen(api: _api))),
       (l10n.percolateSecurity, page(PercolateSecurityScreen(api: _api))),
       (l10n.percolateDeleteAccount, _deleteAccount),
@@ -657,6 +678,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         ],
         context.l10n.percolateEmailCode,
         _sendCode,
+        other: TextButton(
+          onPressed: _busy ? null : _pair,
+          child: Text(context.l10n.percolateUseGuardianCode),
+        ),
       ),
       _Step.code => _form(
         context.l10n.percolateCheckEmail,
