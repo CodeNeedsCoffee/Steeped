@@ -2210,4 +2210,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateGot => 'Got it';
+
+  @override
+  String get bookmarkAdded => 'Bookmark added';
 }

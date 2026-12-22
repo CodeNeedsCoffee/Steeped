@@ -194,6 +194,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         .firstOrNull;
     final choice = await showModalBottomSheet<String>(
       context: context,
+      // tall enough for every choice on a small phone
+      isScrollControlled: true,
       builder: (context) => SafeArea(
         child: ListView(
           shrinkWrap: true,
@@ -207,6 +209,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 leading: const Icon(Icons.play_arrow),
                 title: Text(context.l10n.percolateListen),
                 onTap: () => Navigator.pop(context, 'listen'),
+              ),
+            if (audio.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.collections_bookmark_outlined),
+                title: Text(context.l10n.bookmarks),
+                onTap: () => Navigator.pop(context, 'bookmarks'),
               ),
             if (audio.isNotEmpty && kept == null)
               ListTile(
@@ -240,6 +248,17 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     );
     if (!mounted) return;
     switch (choice) {
+      case 'bookmarks':
+        final at = await Navigator.of(context).push(
+          MaterialPageRoute<Duration>(
+            builder: (_) => PercolateBookmarksScreen(api: _api, book: book),
+          ),
+        );
+        if (at != null && mounted) {
+          await _run(
+            () => ref.read(percolatePlayerProvider).play(book, audio, from: at),
+          );
+        }
       case 'listen':
         await _run(() => ref.read(percolatePlayerProvider).play(book, audio));
       case 'download':

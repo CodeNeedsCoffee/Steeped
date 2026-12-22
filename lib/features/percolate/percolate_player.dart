@@ -22,6 +22,13 @@ class PercolatePlayer {
   /// The book loaded now, for the screen to watch.
   final book = ValueNotifier<PercolateBook?>(null);
 
+  /// Minutes the sleep timer was set for, or null when it is off.
+  final sleepMinutes = ValueNotifier<int?>(null);
+
+  /// Kept while the app runs, so the next book plays at the same speed.
+  double speed = 1;
+
+  Timer? _sleeper;
   List<Duration> _lengths = const [];
   Timer? _saver;
   StreamSubscription<bool>? _playing;
@@ -37,7 +44,51 @@ class PercolatePlayer {
       _ref.read(currentPlaybackItemProvider) == null &&
       _handler.mediaItem.value?.id == book.value!.id;
 
-  Future<void> play(PercolateBook next, List<PercolateFile> files) async {
+  /// The whole book's length, or null while any file's length is unknown.
+  Duration? get total => _lengths.isEmpty || _lengths.contains(Duration.zero)
+      ? null
+      : _lengths.fold<Duration>(Duration.zero, (a, b) => a + b);
+
+  /// Where playback is in the whole book.
+  Duration get position => bookPosition(
+    _lengths,
+    _handler.player.currentIndex ?? 0,
+    _handler.player.position,
+  );
+
+  Future<void> seek(Duration to) async {
+    final at = trackAt(_lengths, to);
+    await _handler.player.seek(at.offset, index: at.index);
+    await save();
+  }
+
+  Future<void> setSpeed(double value) async {
+    speed = value;
+    await _handler.setSpeed(value);
+  }
+
+  /// Pauses after [minutes]; null turns the timer off.
+  void sleep(int? minutes) {
+    _sleeper?.cancel();
+    sleepMinutes.value = minutes;
+    if (minutes == null) return;
+    _sleeper = Timer(Duration(minutes: minutes), () {
+      sleepMinutes.value = null;
+      if (isLoaded) unawaited(_handler.pause());
+    });
+  }
+
+  /// Marks the place playing now.
+  Future<void> addBookmark() => _api.addNote('bookmarks', book.value!.id, {
+    'position_ms': position.inMilliseconds,
+  });
+
+  /// [from] starts there instead of where listening stopped.
+  Future<void> play(
+    PercolateBook next,
+    List<PercolateFile> files, {
+    Duration? from,
+  }) async {
     await save();
     // Ends any Audiobookshelf playback first, so nothing of ours is ever
     // reported to that server.
@@ -50,7 +101,7 @@ class PercolatePlayer {
         ? [for (final p in local.paths) Uri.file(p)]
         : [for (final f in files) Uri.parse(await _api.streamUrl(f.id))];
     _lengths = [for (final f in files) f.duration];
-    final at = trackAt(_lengths, await _place(next.id, local));
+    final at = trackAt(_lengths, from ?? await _place(next.id, local));
 
     var start = 0.0;
     final tracks = <AudioTrack>[];
@@ -73,6 +124,7 @@ class PercolatePlayer {
       artHeaders: _api.authHeaders,
     );
     await _handler.player.seek(at.offset, index: at.index);
+    await _handler.setSpeed(speed);
     book.value = next;
 
     _playing ??= _handler.playbackState.map((s) => s.playing).distinct().listen(
@@ -122,6 +174,7 @@ class PercolatePlayer {
   }
 
   Future<void> stop() async {
+    sleep(null);
     await save();
     if (isLoaded) await _handler.stop();
     book.value = null;
@@ -129,6 +182,8 @@ class PercolatePlayer {
 
   void dispose() {
     _saver?.cancel();
+    _sleeper?.cancel();
+    sleepMinutes.dispose();
     _playing?.cancel();
     book.dispose();
   }
