@@ -335,6 +335,19 @@ class PercolateTandem {
   final List<(String, double, bool)> readers;
 }
 
+class PercolateNotice {
+  const PercolateNotice({
+    required this.event,
+    required this.data,
+    required this.at,
+    required this.read,
+  });
+  final String event;
+  final Map<String, dynamic> data;
+  final DateTime at;
+  final bool read;
+}
+
 class PercolateException implements Exception {
   PercolateException(this.message, [this.status]);
   final String message;
@@ -989,6 +1002,30 @@ class PercolateApi {
     ))
       (r['percent'] as num).toDouble(),
   ].fold<double>(0, (a, b) => a > b ? a : b);
+
+  // -- notices ---------------------------------------------------------------
+
+  Future<List<PercolateNotice>> notices() async => [
+    for (final r in await _rows(
+      'notifications?select=event,data,created_at,read_at'
+      '&order=created_at.desc&limit=100',
+    ))
+      PercolateNotice(
+        event: r['event'] as String,
+        data: r['data'] as Map<String, dynamic>,
+        at: DateTime.parse(r['created_at'] as String).toLocal(),
+        read: r['read_at'] != null,
+      ),
+  ];
+
+  Future<int> unreadNotices() async =>
+      (await _rows('notifications?select=id&read_at=is.null&limit=100')).length;
+
+  Future<void> markNoticesRead() => _write(
+    'PATCH',
+    'notifications?read_at=is.null',
+    {'read_at': DateTime.now().toUtc().toIso8601String()},
+  );
 
   // -- circles ---------------------------------------------------------------
 

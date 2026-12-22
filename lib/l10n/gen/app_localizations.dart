@@ -3945,6 +3945,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hidden until you reach {percent}%. Tap to show.'**
   String percolateHiddenPost(int percent);
+
+  /// No description provided for @percolateNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications'**
+  String get percolateNotices;
+
+  /// No description provided for @percolateNoNotices.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing new.'**
+  String get percolateNoNotices;
+
+  /// No description provided for @percolateNoticeFriendRequest.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} wants to be friends'**
+  String percolateNoticeFriendRequest(String name);
+
+  /// No description provided for @percolateNoticeFriendAccepted.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} accepted your friend request'**
+  String percolateNoticeFriendAccepted(String name);
+
+  /// No description provided for @percolateNoticeTandem.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to read {title} together'**
+  String percolateNoticeTandem(String name, String title);
+
+  /// No description provided for @percolateNoticeCheckpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'New checkpoint in {circle}: {label}'**
+  String percolateNoticeCheckpoint(String circle, String label);
+
+  /// No description provided for @percolateNoticeAnnounced.
+  ///
+  /// In en, this message translates to:
+  /// **'Announced: {title}'**
+  String percolateNoticeAnnounced(String title);
+
+  /// No description provided for @percolateNoticeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Out now: {title}'**
+  String percolateNoticeOut(String title);
+
+  /// No description provided for @percolateNoticeServerDown.
+  ///
+  /// In en, this message translates to:
+  /// **'The server has stopped answering'**
+  String get percolateNoticeServerDown;
 }
 
 class _AppLocalizationsDelegate

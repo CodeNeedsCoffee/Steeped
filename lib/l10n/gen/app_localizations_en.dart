@@ -2284,4 +2284,43 @@ class AppLocalizationsEn extends AppLocalizations {
   String percolateHiddenPost(int percent) {
     return 'Hidden until you reach $percent%. Tap to show.';
   }
+
+  @override
+  String get percolateNotices => 'Notifications';
+
+  @override
+  String get percolateNoNotices => 'Nothing new.';
+
+  @override
+  String percolateNoticeFriendRequest(String name) {
+    return '$name wants to be friends';
+  }
+
+  @override
+  String percolateNoticeFriendAccepted(String name) {
+    return '$name accepted your friend request';
+  }
+
+  @override
+  String percolateNoticeTandem(String name, String title) {
+    return '$name invited you to read $title together';
+  }
+
+  @override
+  String percolateNoticeCheckpoint(String circle, String label) {
+    return 'New checkpoint in $circle: $label';
+  }
+
+  @override
+  String percolateNoticeAnnounced(String title) {
+    return 'Announced: $title';
+  }
+
+  @override
+  String percolateNoticeOut(String title) {
+    return 'Out now: $title';
+  }
+
+  @override
+  String get percolateNoticeServerDown => 'The server has stopped answering';
 }

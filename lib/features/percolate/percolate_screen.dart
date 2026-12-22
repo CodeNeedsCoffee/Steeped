@@ -10,6 +10,7 @@ import 'percolate_api.dart';
 import 'percolate_controls.dart';
 import 'percolate_downloads.dart';
 import 'percolate_jam.dart';
+import 'percolate_notices.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
@@ -46,6 +47,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   List<PercolateBook> _books = const [];
   String? _factor;
   int _tab = 0;
+  int _unread = 0;
   Set<String> _downloaded = const {};
   double? _downloading;
 
@@ -175,6 +177,25 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   Future<void> _loadBooks() async {
     _books = await _api.books();
     _downloaded = {for (final d in await _downloads.all()) d.book.id};
+    await _countNotices();
+  }
+
+  /// The count is a nicety: failing to read it shows nothing.
+  Future<void> _countNotices() async {
+    try {
+      _unread = await _api.unreadNotices();
+    } on PercolateException {
+      _unread = 0;
+    }
+  }
+
+  Future<void> _showNotices() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => PercolateNoticesScreen(api: _api),
+      ),
+    );
+    if (mounted) setState(() => _unread = 0);
   }
 
   Future<void> _open(PercolateBook book) async {
@@ -596,7 +617,16 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
             ),
             PopupMenuButton<void>(
               enabled: !_busy,
+              icon: Badge(
+                isLabelVisible: _unread > 0,
+                label: Text('$_unread'),
+                child: const Icon(Icons.more_vert),
+              ),
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  onTap: _showNotices,
+                  child: Text(context.l10n.percolateNotices),
+                ),
                 PopupMenuItem(
                   onTap: _deleteAccount,
                   child: Text(context.l10n.percolateDeleteAccount),

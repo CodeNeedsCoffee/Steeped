@@ -1320,5 +1320,20 @@
   "percolateCheckpointAt": "How far in, from 0 to 100",
   "percolateHideUntil": "Hide until readers reach my place",
   "percolateHiddenPost": "Hidden until you reach {percent}%. Tap to show.",
-  "@percolateHiddenPost": {"placeholders": {"percent": {"type": "int"}}}
+  "@percolateHiddenPost": {"placeholders": {"percent": {"type": "int"}}},
+  "percolateNotices": "Notifications",
+  "percolateNoNotices": "Nothing new.",
+  "percolateNoticeFriendRequest": "{name} wants to be friends",
+  "@percolateNoticeFriendRequest": {"placeholders": {"name": {"type": "String"}}},
+  "percolateNoticeFriendAccepted": "{name} accepted your friend request",
+  "@percolateNoticeFriendAccepted": {"placeholders": {"name": {"type": "String"}}},
+  "percolateNoticeTandem": "{name} invited you to read {title} together",
+  "@percolateNoticeTandem": {"placeholders": {"name": {"type": "String"}, "title": {"type": "String"}}},
+  "percolateNoticeCheckpoint": "New checkpoint in {circle}: {label}",
+  "@percolateNoticeCheckpoint": {"placeholders": {"circle": {"type": "String"}, "label": {"type": "String"}}},
+  "percolateNoticeAnnounced": "Announced: {title}",
+  "@percolateNoticeAnnounced": {"placeholders": {"title": {"type": "String"}}},
+  "percolateNoticeOut": "Out now: {title}",
+  "@percolateNoticeOut": {"placeholders": {"title": {"type": "String"}}},
+  "percolateNoticeServerDown": "The server has stopped answering"
 }
