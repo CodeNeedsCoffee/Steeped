@@ -21,10 +21,13 @@ class PlaybackLoadingBadge extends StatelessWidget {
       alignment: Alignment.center,
       children: [
         Opacity(opacity: 0.3, child: child),
-        const SizedBox(
-          width: 20,
-          height: 20,
-          child: CircularProgressIndicator(strokeWidth: 2),
+        // The spinner would otherwise swallow taps meant for the button.
+        const IgnorePointer(
+          child: SizedBox(
+            width: 20,
+            height: 20,
+            child: CircularProgressIndicator(strokeWidth: 2),
+          ),
         ),
       ],
     );

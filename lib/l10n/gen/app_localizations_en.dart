@@ -1974,4 +1974,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String readingPercent(int percent) {
     return 'Continue reading ($percent%)';
   }
+
+  @override
+  String get reconnectWaiting =>
+      'Your server is slow to respond. Still trying…';
+
+  @override
+  String get reconnectFailed =>
+      'Couldn\'t reach your server. Press play to try again.';
 }

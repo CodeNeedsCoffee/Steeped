@@ -5,6 +5,14 @@ Notable changes to Steeped, newest first. Versions follow `pubspec.yaml` (`MAJOR
 
 ## Unreleased
 
+### Fixed
+- **Slow or unreachable server:** when a stream drops, Steeped waits until the server answers promptly again (up to 30
+  minutes) and resumes where it stopped, instead of using up its retries. This also covers a book that fails to start.
+  The mini player and Now Playing show that it is reconnecting, you can pause meanwhile, and play retries after it has
+  given up.
+- Resuming after a stream error no longer jumps back to where you last pressed play.
+- The End of chapter sleep timer follows the chapter at your playback speed.
+
 ## 1.1.0 - 2026-12-14
 
 ### Added

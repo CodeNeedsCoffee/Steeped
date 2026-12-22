@@ -4,7 +4,8 @@ import 'package:audio_service/audio_service.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:just_audio/just_audio.dart' show AudioPlayer, PlayerException;
+import 'package:just_audio/just_audio.dart'
+    show AudioPlayer, PlayerException, PlayerInterruptedException;
 
 import '../../../core/audio/audio_handler_provider.dart';
 import '../../../core/audio/steeped_audio_handler.dart';
@@ -14,6 +15,7 @@ import '../../../core/network/connectivity_service.dart';
 import '../../../core/network/cellular_gate.dart';
 import '../../../core/network/cover_image_url.dart';
 import '../../../core/network/dio_client.dart';
+import '../../../core/network/stream_readiness.dart';
 import '../../../models/audio_track.dart';
 import '../../../models/bookmark.dart';
 import '../../../models/library_browse.dart';
@@ -75,6 +77,21 @@ final playbackLoadingIdProvider = StateProvider<String?>((ref) => null);
 /// uses, so an automatic reconnect shows visible feedback instead of
 /// silently retrying with the button just sitting there.
 final isReconnectingProvider = StateProvider<bool>((ref) => false);
+
+/// What Now Playing should say about a stream that isn't coming back quickly.
+enum ReconnectNotice {
+  none,
+
+  /// Waiting on the server for more than a few seconds, still trying.
+  waiting,
+
+  /// Automatic recovery gave up; only pressing play will try again.
+  failed,
+}
+
+final reconnectNoticeProvider = StateProvider<ReconnectNotice>(
+  (ref) => ReconnectNotice.none,
+);
 
 final playbackPositionProvider = StreamProvider<double>((ref) {
   return ref.watch(audioHandlerProvider).globalPositionStream;
@@ -164,13 +181,28 @@ class PlaybackController extends Notifier<void> {
 
   /// Set when a pause is observed (from any source — lockscreen,
   /// notification, headset, in-app) while [_recoveryInFlight] is true.
-  /// Consulted by [_attemptRecovery] right before it would resume playback,
+  /// Consulted by [_runRecovery] right before it would resume playback,
   /// so a user pause issued mid-recovery sticks instead of being silently
   /// overridden once the reconnect finishes. Deliberately does not stop the
   /// recovery itself from running to completion — the reload/fresh-token/
   /// seek work still happens, so a later explicit resume doesn't have to
   /// repeat it.
   bool _recoveryPauseRequested = false;
+
+  /// The loaded stream has failed and must be reloaded before it can play.
+  /// The platform player ignores a plain play() in that state, so a play from
+  /// anywhere (in-app, lock screen, headset) starts a recovery while this is
+  /// set. See [_onPlaybackStateChanged].
+  bool _streamBroken = false;
+
+  /// Identifies the current recovery. Starting an item bumps it, so a
+  /// recovery still waiting on the previous one stops instead of loading over
+  /// the new playback.
+  int _recoveryRun = 0;
+
+  /// Whether the current item has loaded at least once. One that never has
+  /// gets fewer reloads: see [_maxOpeningRetries].
+  bool _hasLoaded = false;
 
   /// Guards against overlapping progress syncs. The 15s [Timer.periodic]
   /// fires regardless of whether the previous tick's request finished, so a
@@ -475,6 +507,13 @@ class PlaybackController extends Notifier<void> {
     final item = ref.read(currentPlaybackItemProvider);
     if (item == null) return;
     if (state.playing) {
+      if (_recoveryInFlight) {
+        _recoveryPauseRequested = false;
+        ref.read(isReconnectingProvider.notifier).state = true;
+      } else if (_streamBroken) {
+        _playerErrorRetryCount = 0;
+        unawaited(_recoverFromPlayerError(item));
+      }
       _startSyncTimer(item);
       unawaited(_applyAutoRewind());
       _maybeAutoStartSleepTimer();
@@ -484,7 +523,12 @@ class PlaybackController extends Notifier<void> {
         _rewindPausedAt = _pausedAt;
         _rewindItemId = item.downloadId;
       }
-      if (_recoveryInFlight) _recoveryPauseRequested = true;
+      if (_recoveryInFlight) {
+        _recoveryPauseRequested = true;
+        // Not trying any more, so stop saying so and offer play again.
+        ref.read(isReconnectingProvider.notifier).state = false;
+        ref.read(reconnectNoticeProvider.notifier).state = ReconnectNotice.none;
+      }
       _syncTimer?.cancel();
       _syncTimer = null;
       _sync(item);
@@ -499,6 +543,7 @@ class PlaybackController extends Notifier<void> {
   /// rebuilds the whole playable item from local rows, no network call.
   Future<void> playItem(String itemId, {double? startAt}) async {
     ref.read(playbackLoadingIdProvider.notifier).state = itemId;
+    _abandonRecovery();
     _resetPlaybackHealth();
     try {
       final downloadRepo = ref.read(downloadRepositoryProvider);
@@ -530,15 +575,14 @@ class PlaybackController extends Notifier<void> {
       }
 
       ref.read(currentPlaybackItemProvider.notifier).state = item;
-      await _handler.loadItem(
+      await _loadOrRecover(
         item: item,
         sourceUris: sourceUris,
         // A switch from the linked ebook picks the spot; otherwise resume.
         startPosition: startAt ?? await _resolveStartPosition(item),
         artUri: _artUriFor(item, session),
+        streamed: session != null,
       );
-      _handler.onItemFinished = () => _onFinished(item);
-      _handler.onPlayerError = (e) => _onPlayerError(item, e);
       // Not awaited: `AudioPlayer.play()`'s Future only completes once
       // playback pauses/stops/completes (see just_audio's doc comment) — the
       // `player.playing` flag it sets flips synchronously, well before that,
@@ -578,6 +622,7 @@ class PlaybackController extends Notifier<void> {
   ) async {
     final downloadId = '${podcast.id}::${episode.id}';
     ref.read(playbackLoadingIdProvider.notifier).state = downloadId;
+    _abandonRecovery();
     _resetPlaybackHealth();
     try {
       final downloadRepo = ref.read(downloadRepositoryProvider);
@@ -614,14 +659,13 @@ class PlaybackController extends Notifier<void> {
       );
 
       ref.read(currentPlaybackItemProvider.notifier).state = item;
-      await _handler.loadItem(
+      await _loadOrRecover(
         item: item,
         sourceUris: _streamSourceUris([track], session),
         startPosition: await _resolveStartPosition(item),
         artUri: _artUriFor(item, session),
+        streamed: true,
       );
-      _handler.onItemFinished = () => _onFinished(item);
-      _handler.onPlayerError = (e) => _onPlayerError(item, e);
       // Not awaited: `AudioPlayer.play()`'s Future only completes once
       // playback pauses/stops/completes (see just_audio's doc comment) — the
       // `player.playing` flag it sets flips synchronously, well before that,
@@ -654,6 +698,7 @@ class PlaybackController extends Notifier<void> {
   /// there's nothing to fetch.
   Future<void> playLocalMedia(String id) async {
     ref.read(playbackLoadingIdProvider.notifier).state = id;
+    _abandonRecovery();
     _resetPlaybackHealth();
     try {
       final item = await ref
@@ -691,6 +736,52 @@ class PlaybackController extends Notifier<void> {
         ref.read(playbackLoadingIdProvider.notifier).state = null;
       }
     }
+  }
+
+  /// Loads [item]. If a stream fails to open, hands over to the same recovery
+  /// a stream that breaks mid-book gets, rather than failing the tap: starting
+  /// a large m4b takes several requests, any of which a slow server can miss.
+  Future<void> _loadOrRecover({
+    required LibraryItemDetail item,
+    required List<Uri> sourceUris,
+    required double startPosition,
+    required Uri? artUri,
+    required bool streamed,
+  }) async {
+    // Before the load, so an error during it belongs to this item.
+    _handler.onItemFinished = () => _onFinished(item);
+    _handler.onPlayerError = (e) => _onPlayerError(item, e);
+    _hasLoaded = false;
+    try {
+      final load = _handler.loadItem(
+        item: item,
+        sourceUris: sourceUris,
+        startPosition: startPosition,
+        artUri: artUri,
+      );
+      await (streamed ? load.timeout(_reloadTimeout) : load);
+      _hasLoaded = true;
+    } on PlayerInterruptedException {
+      rethrow; // Something else was started; not a failure.
+    } catch (e) {
+      if (!streamed) rethrow;
+      _log('warning', 'Could not open ${item.id}, will keep trying: $e');
+      unawaited(_recoverFromPlayerError(item));
+    }
+  }
+
+  void _log(String level, String message) => unawaited(
+    ref.read(logRepositoryProvider).log(level, 'playback', message),
+  );
+
+  /// Stops any recovery that belongs to what was playing before.
+  void _abandonRecovery() {
+    _recoveryRun++;
+    _recoveryInFlight = false;
+    _recoveryPauseRequested = false;
+    _streamBroken = false;
+    ref.read(isReconnectingProvider.notifier).state = false;
+    ref.read(reconnectNoticeProvider.notifier).state = ReconnectNotice.none;
   }
 
   /// PLAN.md Phase 9.3 (Data/cellular controls). Only gates *streaming* —
@@ -796,6 +887,12 @@ class PlaybackController extends Notifier<void> {
   Future<void> _periodicSync(LibraryItemDetail item) async {
     final position = _handler.globalPositionSeconds;
     unawaited(_sessions.tick(position));
+    if (_recoveryInFlight) {
+      // Nothing is playing, so there is no progress to send, and the server
+      // is most likely the thing that is struggling.
+      await _updateLocalProgressCache(item.downloadId, position, false);
+      return;
+    }
     if (_lastSyncedPosition != null &&
         (position - _lastSyncedPosition!).abs() < 0.5) {
       _staleSyncTicks++;
@@ -883,226 +980,222 @@ class PlaybackController extends Notifier<void> {
     unawaited(_recoverFromPlayerError(item));
   }
 
-  /// Bug fix 2026-09-22 (evan: streamed playback stops for good every time
-  /// the phone is locked — reproduces on both Android and iOS). Locking the
-  /// screen routinely causes a brief-but-real network interruption (Doze's
-  /// standby windows on Android, a similar radio/Wi-Fi power-save dip on
-  /// iOS) — confirmed by the Logs screen showing several minutes of
-  /// continuous "Socket disconnected" / "Failed host lookup" entries
-  /// starting right after lock. The old budget here (3 attempts, 2s+6s+14s
-  /// = 22s total) was sized for "a restarting server or a wifi/cellular
-  /// handoff", not a multi-minute lock-driven outage, so it reliably
-  /// exhausted itself while the phone was still locked and hit the give-up
-  /// branch below, which calls `_handler.pause()` — and with
-  /// `androidStopForegroundOnPause: true` (main.dart) that tears down the
-  /// foreground service too, so playback didn't just pause, it stopped for
-  /// good until the app was reopened. Raised to 10 attempts with backoff
-  /// capped at 30s (2, 6, 14, 30×7 ≈ 4.5 minutes total) so a lock-driven
-  /// outage has room to clear on its own before this gives up.
+  /// How many reloads one failure may take before giving up. Only a reload
+  /// the player actually attempted counts; time spent waiting for the server
+  /// is bounded separately, by [waitForStream]'s limit.
   static const _maxPlayerErrorRetries = 10;
 
-  /// Cap on the exponential backoff between retries — see
-  /// [_maxPlayerErrorRetries]'s doc comment. Uncapped, attempt 10 alone
-  /// would be `(1 << 10) * 2 - 2` ≈ 34 minutes.
+  /// Lower for an item that never started: if the server is answering and the
+  /// player still can't open the file, trying ten times won't help.
+  static const _maxOpeningRetries = 3;
+
+  /// Longest pause between two reloads.
   static const _maxRetryBackoff = Duration(seconds: 30);
 
-  /// Bug fix 2026-08-04 (evan: streamed playback froze *again* after another
-  /// idle period — the 2026-08-03 fix only added logging/pause, so the user
-  /// still had to notice and manually restart it, and since progress hadn't
-  /// actually advanced past the freeze point, reopening the app looked like
-  /// it had "reverted"). The 2026-08-03 SessionController.updateTokens fix
-  /// closes the *original* trigger (a stale in-memory token surviving a
-  /// reactive refresh), but a source error can still happen for other
-  /// transient reasons — a brief network blip, a server restart — so this
-  /// adds a bounded automatic retry that rebuilds the stream URL(s) with
-  /// whatever token is current *right now* and resumes from the last known
-  /// position, instead of just giving up on the first failure.
+  /// Bounds one reload. Generous because opening a large m4b takes three
+  /// requests in a row (start of file, index at the end, resume position).
+  static const _reloadTimeout = Duration(seconds: 45);
+
+  /// Gets a failed stream playing again from where it stopped.
   ///
-  /// Only applies to a genuine live stream: retrying a downloaded file or a
-  /// local-media import that failed to decode wouldn't fix anything (that's
-  /// not a token/network problem), so those still just pause immediately,
-  /// same as before this fix.
+  /// Two parts: wait until the server answers promptly ([waitForStream]), then
+  /// reload the player. Waiting separately is what survives a long
+  /// interruption. The player drops any request after 8 seconds, so reloading
+  /// blindly against a slow server fails every time and spends the retries
+  /// (evan, 2026-12-21: stuck for minutes while the server's disk was busy);
+  /// likewise a locked phone can lose the network for minutes (2026-09-22).
   ///
-  /// Follow-up 2026-08-05 (evan: playback staggering): the retry budget here
-  /// is now genuinely bounded — see [_playerErrorRetryCount] — and concurrent
-  /// recoveries are collapsed, because `just_audio` emits a burst of errors
-  /// for one dropped connection and each used to start its own reload against
-  /// the same player. Backoff is also exponential rather than linear: the
-  /// underlying condition is usually a server that needs more than four
-  /// seconds to come back, and re-preparing the playlist too eagerly is the
-  /// thing the listener actually hears.
+  /// Kept from earlier fixes:
+  ///  - Retries are bounded, and only sustained playback restores them (see
+  ///    [_playerErrorRetryCount]); concurrent errors share one recovery.
+  ///  - The resume position comes from `globalPositionSeconds`, which holds
+  ///    the last real one while the player itself reports a stale value. It is
+  ///    read right before each reload, so a skip made meanwhile counts.
+  ///  - Every step has a timeout, because `setAudioSources` can hang forever.
+  ///
+  /// The token is refreshed only when the server refuses the current one.
+  /// Refreshing on every try added writes to a struggling server, and a
+  /// refresh whose reply is lost can end the login.
   Future<void> _recoverFromPlayerError(LibraryItemDetail item) async {
     if (_recoveryInFlight) return;
+    final run = ++_recoveryRun;
     _recoveryInFlight = true;
     _recoveryPauseRequested = false;
+    _streamBroken = true;
+    ref.read(isReconnectingProvider.notifier).state = true;
+    ref.read(reconnectNoticeProvider.notifier).state = ReconnectNotice.none;
+    // Most reconnects take a moment and need no explanation.
+    final notice = Timer(const Duration(seconds: 5), () {
+      if (run == _recoveryRun && ref.read(isReconnectingProvider)) {
+        ref.read(reconnectNoticeProvider.notifier).state =
+            ReconnectNotice.waiting;
+      }
+    });
     try {
-      // Bug fix 2026-09-22 (evan: "resumed playing but started all the way
-      // back at the beginning" after a lock-driven stall). Captured once,
-      // right here, rather than inside [_attemptRecovery] itself — a player
-      // that has already thrown a source error (or a `just_audio` instance
-      // left mid-`prepare()` by [_recoverFromPlayerError]'s own earlier,
-      // now-timed-out attempt) reliably reports position 0 once queried
-      // again, not wherever it actually stalled. Re-reading
-      // `_handler.globalPositionSeconds` fresh on every retry/recursion (the
-      // old behavior) meant every attempt after the first one used that
-      // already-zeroed value. Threading one snapshot through the whole
-      // episode instead means a later attempt that finally succeeds still
-      // resumes from where playback actually froze.
-      await _attemptRecovery(item, _handler.globalPositionSeconds);
+      final recovered = await _runRecovery(item, run);
+      if (run == _recoveryRun) {
+        ref.read(reconnectNoticeProvider.notifier).state = recovered == false
+            ? ReconnectNotice.failed
+            : ReconnectNotice.none;
+      }
     } finally {
-      _recoveryInFlight = false;
+      notice.cancel();
+      if (run == _recoveryRun) {
+        _recoveryInFlight = false;
+        ref.read(isReconnectingProvider.notifier).state = false;
+      }
     }
   }
 
-  Future<void> _attemptRecovery(
-    LibraryItemDetail item,
-    double resumePosition,
-  ) async {
-    final current = ref.read(currentPlaybackItemProvider);
-    final isStillCurrent =
-        current != null && current.downloadId == item.downloadId;
-    final session = ref.read(sessionControllerProvider);
+  /// True when the stream is back, false after giving up, null when the
+  /// recovery was no longer wanted.
+  Future<bool?> _runRecovery(LibraryItemDetail item, int run) async {
+    bool superseded() =>
+        run != _recoveryRun ||
+        ref.read(currentPlaybackItemProvider)?.downloadId != item.downloadId;
+    // A pause ends the wait but leaves the stream marked broken, so the next
+    // play picks the recovery up again.
+    bool cancelled() => superseded() || _recoveryPauseRequested;
+    // A stall, unlike an error, can end by itself: the player keeps asking in
+    // the background. Reloading then would interrupt audio that is playing.
+    final stalledAt = _handler.globalPositionSeconds;
+    bool playingAgain() {
+      final state = _handler.playbackState.value;
+      return state.playing &&
+          state.processingState == AudioProcessingState.ready &&
+          (_handler.globalPositionSeconds - stalledAt).abs() > 0.5;
+    }
+
+    if (superseded()) return null;
     final isDownloaded = await ref
         .read(downloadRepositoryProvider)
         .isDownloaded(item.downloadId);
-    final canRetry =
-        isStillCurrent &&
-        !item.isLocalOnly &&
-        !isDownloaded &&
-        session is SessionAuthenticated &&
-        _playerErrorRetryCount < _maxPlayerErrorRetries;
-
-    if (!canRetry) {
-      ref.read(isReconnectingProvider.notifier).state = false;
+    if (superseded()) return null;
+    if (item.isLocalOnly || isDownloaded) {
+      // A file on this device that won't play isn't a network problem.
+      _streamBroken = false;
       unawaited(_handler.pause());
-      // Deliberately NOT resetting [_playerErrorRetryCount] here. Giving up
-      // is the end of this run; the budget comes back on an explicit user
-      // [resume], a new item, or a sustained stretch of healthy playback —
-      // never automatically, which is what let the old version loop.
-      if (isStillCurrent && _playerErrorRetryCount >= _maxPlayerErrorRetries) {
-        unawaited(
-          ref
-              .read(logRepositoryProvider)
-              .log(
-                'error',
-                'playback',
-                'Giving up on ${item.id} after $_maxPlayerErrorRetries failed '
-                    'reconnect attempts — paused. Press play to retry.',
-              ),
+      return null;
+    }
+
+    final maxRetries = _hasLoaded ? _maxPlayerErrorRetries : _maxOpeningRetries;
+    var refreshes = 0;
+    while (true) {
+      final session = ref.read(sessionControllerProvider);
+      if (session is! SessionAuthenticated) {
+        return _giveUp(item, 'signed out');
+      }
+      if (_playerErrorRetryCount >= maxRetries) {
+        return _giveUp(item, '$maxRetries reloads failed');
+      }
+
+      final waited = Stopwatch()..start();
+      final outcome = await waitForStream(
+        uri: _streamUriAt(item, _handler.globalPositionSeconds, session),
+        probe: ref.read(streamProbeProvider),
+        isCancelled: () => cancelled() || playingAgain(),
+        networkChanges: ref.read(connectivityProvider).onConnectivityChanged,
+      );
+      switch (outcome) {
+        case StreamWaitOutcome.cancelled:
+          if (cancelled()) return null;
+          _streamBroken = false;
+          _log('info', 'Playback of ${item.id} resumed by itself');
+          return true;
+        case StreamWaitOutcome.timedOut:
+          return _giveUp(item, 'the server did not answer in time');
+        case StreamWaitOutcome.unavailable:
+          return _giveUp(item, 'the server no longer has this file');
+        case StreamWaitOutcome.unauthorized:
+          if (++refreshes > 3) return _giveUp(item, 'the login was refused');
+          // Not cut short: abandoning a refresh loses the new token.
+          await _refreshSessionToken(session);
+          if (cancelled()) return null;
+          if (refreshes > 1) await Future<void>.delayed(_backoff(refreshes));
+          continue;
+        case StreamWaitOutcome.ready:
+          break;
+      }
+      if (waited.elapsed > const Duration(seconds: 5)) {
+        _log(
+          'info',
+          'Server answering again after ${waited.elapsed.inSeconds}s',
         );
       }
-      return;
-    }
 
-    ref.read(isReconnectingProvider.notifier).state = true;
-    _playerErrorRetryCount++;
-    _healthyTicksSinceError = 0;
-    final attempt = _playerErrorRetryCount;
-    unawaited(
-      ref
-          .read(logRepositoryProvider)
-          .log(
-            'warning',
-            'playback',
-            'Retrying playback for ${item.id} after player error '
-                '(attempt $attempt/$_maxPlayerErrorRetries)',
-          ),
-    );
-    // 2s, 6s, 14s, then capped at 30s — see [_maxPlayerErrorRetries] for why
-    // this needs to stay patient well past a typical server restart or
-    // wifi/cellular handoff.
-    final backoff = Duration(seconds: (1 << attempt) * 2 - 2);
-    await Future.delayed(
-      backoff > _maxRetryBackoff ? _maxRetryBackoff : backoff,
-    );
+      final position = _handler.globalPositionSeconds;
+      final attempt = ++_playerErrorRetryCount;
+      _healthyTicksSinceError = 0;
+      _log(
+        'warning',
+        'Reloading ${item.id} at ${position.toStringAsFixed(1)}s '
+            '(attempt $attempt/$maxRetries)',
+      );
+      try {
+        final current = ref.read(sessionControllerProvider);
+        final fresh = current is SessionAuthenticated ? current : session;
+        await _handler
+            .loadItem(
+              item: item,
+              sourceUris: _streamSourceUris(item.tracks, fresh),
+              startPosition: position,
+              artUri: _artUriFor(item, fresh),
+            )
+            .timeout(_reloadTimeout);
+      } catch (e) {
+        if (superseded()) return null;
+        _log('error', 'Reload failed for ${item.id}: $e');
+        await Future<void>.delayed(_backoff(attempt));
+        continue;
+      }
+      if (superseded()) return null;
 
-    // The user may have moved on (or stopped playback outright) during that
-    // delay — re-check rather than yanking a now-unrelated item back in.
-    final stillCurrent = ref.read(currentPlaybackItemProvider);
-    if (stillCurrent == null || stillCurrent.downloadId != item.downloadId) {
-      ref.read(isReconnectingProvider.notifier).state = false;
-      return;
-    }
-
-    try {
-      // Bug fix 2026-09-22 (evan: streamed playback froze at track
-      // boundaries on long books, visible as a `-1013` /
-      // NSURLErrorUserAuthenticationRequired player error alongside
-      // `Socket auth failed` log entries around the same time). Each
-      // track's stream URL has the access token baked in at [loadItem]
-      // time (see [_streamSourceUris]) — on a multi-hour book that
-      // short-lived JWT can expire before playback ever reaches a later
-      // track. This retry used to just re-read whatever token happened to
-      // already be in memory, which only helped if some *unrelated* event
-      // (a REST 401, a socket reconnect) had refreshed it in the meantime;
-      // otherwise every one of the bounded retry attempts reused the same
-      // expired token and failed identically. Forcing a refresh here closes
-      // that gap. Goes through [TokenRefreshCoordinator] (shared with
-      // AuthInterceptor/SocketService) so this never races them for the
-      // same soon-to-be-stale refresh token.
-      // Bug fix 2026-09-22 (evan: "eventually stops" for good, with no
-      // further log activity at all — not even the unrelated socket
-      // reconnect logging). Neither call below is bounded on its own: Dio's
-      // configured timeouts don't always fire when packets are silently
-      // dropped rather than actively refused (exactly what a lock-driven
-      // network blip looks like), and `just_audio`'s `setAudioSource`/
-      // `prepare()` has no built-in timeout at all. Without this, a single
-      // hung attempt parks this `await` forever, so the loop never reaches
-      // attempt 4 (or the give-up branch) — it just silently wedges,
-      // indistinguishable from the app itself having frozen. A timeout here
-      // turns that hang into an ordinary failure the existing `catch`
-      // below already knows how to retry.
-      final refreshedSession =
-          await _refreshSessionToken(
-            session,
-          ).timeout(const Duration(seconds: 20), onTimeout: () => null) ??
-          session;
-      await _handler
-          .loadItem(
-            item: item,
-            sourceUris: _streamSourceUris(item.tracks, refreshedSession),
-            startPosition: resumePosition,
-            artUri: _artUriFor(item, refreshedSession),
-          )
-          .timeout(const Duration(seconds: 20));
+      _streamBroken = false;
+      _hasLoaded = true;
+      _staleSyncTicks = 0;
+      _lastSyncedPosition = null;
       _handler.onItemFinished = () => _onFinished(item);
       _handler.onPlayerError = (e) => _onPlayerError(item, e);
       if (_recoveryPauseRequested) {
-        ref.read(isReconnectingProvider.notifier).state = false;
-        unawaited(
-          ref
-              .read(logRepositoryProvider)
-              .log(
-                'info',
-                'playback',
-                'Reconnected ${item.id} but leaving it paused — user paused '
-                    'during recovery.',
-              ),
-        );
-        return;
+        _log('info', 'Reconnected ${item.id}, left paused as asked');
+        return null;
       }
+      _log('info', 'Reconnected ${item.id}');
       unawaited(_handler.play());
       _startSyncTimer(item);
-      ref.read(isReconnectingProvider.notifier).state = false;
-    } catch (e) {
-      unawaited(
-        ref
-            .read(logRepositoryProvider)
-            .log('error', 'playback', 'Retry failed for ${item.id}: $e'),
-      );
-      // Recurses through the *inner* method on purpose: the re-entrancy guard
-      // in [_recoverFromPlayerError] is still held by this call, and going
-      // through it again would silently drop this retry instead of taking the
-      // next attempt (or the give-up branch above). Passes the same
-      // [resumePosition] snapshot along rather than re-reading the player —
-      // see [_recoverFromPlayerError]'s doc comment for why.
-      await _attemptRecovery(item, resumePosition);
+      return true;
     }
+  }
+
+  static Duration _backoff(int attempt) {
+    final d = Duration(seconds: (1 << attempt) * 2 - 2);
+    return d > _maxRetryBackoff ? _maxRetryBackoff : d;
+  }
+
+  /// Leaves the stream marked broken so pressing play starts over. The retry
+  /// count stays spent until then (see [_playerErrorRetryCount]).
+  bool _giveUp(LibraryItemDetail item, String reason) {
+    unawaited(_handler.pause());
+    _log('error', 'Giving up on ${item.id}: $reason. Press play to retry.');
+    return false;
+  }
+
+  /// The file [position] falls in, which is the one the player needs next.
+  Uri _streamUriAt(
+    LibraryItemDetail item,
+    double position,
+    SessionAuthenticated session,
+  ) {
+    final uris = _streamSourceUris(item.tracks, session);
+    final i = item.tracks.indexWhere(
+      (t) => position >= t.startOffset && position < t.endOffset,
+    );
+    return uris[i < 0 ? 0 : i];
   }
 
   /// Forces a token refresh before a stream retry, rather than trusting
   /// whatever's already in [SessionController]'s in-memory state — see the
-  /// 2026-09-22 note in [_attemptRecovery] for why. Returns null (falling
+  /// 2026-09-22 note in [_runRecovery] for why. Returns null (falling
   /// back to the caller's existing session) on failure: a revoked refresh
   /// token, no connectivity, or a legacy pre-2.26.0 server with no refresh
   /// endpoint at all are all cases where retrying with the existing token
@@ -1402,10 +1495,10 @@ class PlaybackController extends Notifier<void> {
   /// Bug fix 2026-09-22 (evan: resuming after a long pause sometimes took a
   /// visible failed-attempt-and-retry cycle before audio actually came
   /// back). A paused player's loaded tracks still carry whatever token was
-  /// baked into their URLs at the last [loadItem]/[_attemptRecovery] call —
+  /// baked into their URLs at the last [loadItem]/[_runRecovery] call —
   /// if the pause outlasted that token's TTL, the first buffer refill after
   /// `play()` used to 401 and only recover once [_onPlayerError] /
-  /// [_attemptRecovery] forced a refresh on retry. Past [_tokenStaleAfterPause]
+  /// [_runRecovery] forced a refresh on retry. Past [_tokenStaleAfterPause]
   /// this refreshes and reloads proactively instead, so that guaranteed-to-fail
   /// first attempt never happens. Skipped for a short pause (the overwhelming
   /// common case) to avoid an unnecessary reload/re-buffer on every ordinary
@@ -1414,17 +1507,29 @@ class PlaybackController extends Notifier<void> {
   Future<void> resume() async {
     _resetPlaybackHealth();
     final pausedAt = _pausedAt;
-    if (pausedAt != null &&
+    // A broken stream is reloaded by the recovery that play() sets off.
+    if (!_streamBroken &&
+        pausedAt != null &&
         DateTime.now().difference(pausedAt) >= _tokenStaleAfterPause) {
       // Bug fix 2026-09-24: this reload involves a real network round-trip
       // (token refresh + re-preparing the stream) with nothing previously
       // signaling that to the user — surfacing the same reconnect spinner
-      // [_attemptRecovery] already uses (see now_playing_screen.dart's
+      // [_runRecovery] already uses (see now_playing_screen.dart's
       // `isConnecting`) rather than leaving the play/pause button showing
       // nothing while it works.
       ref.read(isReconnectingProvider.notifier).state = true;
-      await _reloadCurrentStreamWithFreshToken();
-      ref.read(isReconnectingProvider.notifier).state = false;
+      final run = _recoveryRun;
+      try {
+        await _reloadCurrentStreamWithFreshToken().timeout(_reloadTimeout);
+      } on PlayerInterruptedException {
+        return; // Something else was started meanwhile.
+      } catch (e) {
+        if (run != _recoveryRun) return; // Closed, or another item started.
+        _streamBroken = true;
+        _log('warning', 'Reload on resume failed, will keep trying: $e');
+      } finally {
+        ref.read(isReconnectingProvider.notifier).state = false;
+      }
     }
     await _handler.play();
   }
@@ -1565,6 +1670,7 @@ class PlaybackController extends Notifier<void> {
 
   Future<void> closePlayer() async {
     final item = ref.read(currentPlaybackItemProvider);
+    _abandonRecovery();
     _syncTimer?.cancel();
     _syncTimer = null;
     if (item != null) await _sync(item);

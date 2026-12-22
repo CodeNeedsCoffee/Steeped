@@ -1216,5 +1216,7 @@
         "type": "int"
       }
     }
-  }
+  },
+  "reconnectWaiting": "Your server is slow to respond. Still trying…",
+  "reconnectFailed": "Couldn't reach your server. Press play to try again."
 }

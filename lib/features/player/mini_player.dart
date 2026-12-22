@@ -66,6 +66,7 @@ class MiniPlayer extends ConsumerWidget {
     // gets the identical spinner treatment instead of looking unresponsive
     // during the fetch-then-buffer gap.
     final isLoading = ref.watch(playbackLoadingIdProvider) == item.downloadId;
+    final isConnecting = isLoading || ref.watch(isReconnectingProvider);
     final controller = ref.read(playbackControllerProvider.notifier);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
@@ -135,12 +136,12 @@ class MiniPlayer extends ConsumerWidget {
               onPressed: controller.jumpBackward,
             ),
             PlaybackLoadingBadge(
-              isLoading: isLoading,
+              isLoading: isConnecting,
               child: IconButton(
                 tooltip: isPlaying ? context.l10n.pause : context.l10n.play,
                 icon: Icon(isPlaying ? Icons.pause : Icons.play_arrow),
                 iconSize: 36,
-                onPressed: isLoading
+                onPressed: isLoading || (isConnecting && !isPlaying)
                     ? null
                     : () => isPlaying ? controller.pause() : controller.resume(),
               ),

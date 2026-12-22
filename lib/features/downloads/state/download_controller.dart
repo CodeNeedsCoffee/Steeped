@@ -129,7 +129,7 @@ class DownloadController extends Notifier<void> {
   /// tracks). Each track/cover [DownloadTask.url] has the access token baked
   /// in at enqueue time (see [DownloadRepository._enqueue]) — the same
   /// short-lived JWT whose mid-book expiry [PlaybackController
-  /// ._attemptRecovery] already guards against for live streaming. A large
+  /// ._runRecovery] already guards against for live streaming. A large
   /// download queued over a slow connection can easily outlive that token,
   /// and unlike a stream, `background_downloader`'s own built-in retry (see
   /// its `retries` task option, unused here) just resubmits the identical,

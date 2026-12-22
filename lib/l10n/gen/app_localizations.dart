@@ -3348,6 +3348,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue reading ({percent}%)'**
   String readingPercent(int percent);
+
+  /// No description provided for @reconnectWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server is slow to respond. Still trying…'**
+  String get reconnectWaiting;
+
+  /// No description provided for @reconnectFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach your server. Press play to try again.'**
+  String get reconnectFailed;
 }
 
 class _AppLocalizationsDelegate

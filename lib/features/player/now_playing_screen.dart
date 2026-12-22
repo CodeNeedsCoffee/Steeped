@@ -85,9 +85,8 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
     // retry (see PlaybackController._recoverFromPlayerError) — so a stream
     // drop/reconnect is visibly different from "just playing" instead of
     // the button silently sitting on whatever icon it last had.
-    final isConnecting =
-        ref.watch(playbackLoadingIdProvider) == item.downloadId ||
-        ref.watch(isReconnectingProvider);
+    final isLoading = ref.watch(playbackLoadingIdProvider) == item.downloadId;
+    final isConnecting = isLoading || ref.watch(isReconnectingProvider);
     final sleepRemaining = ref.watch(sleepTimerRemainingProvider);
     final queue = ref.watch(playQueueProvider);
     final controller = ref.read(playbackControllerProvider.notifier);
@@ -275,6 +274,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           ],
           if (ref.watch(readAlongOpenProvider)) ReadAlongWindow(audio: item),
           const _SleepTimerChip(),
+          const _ReconnectMessage(),
           const SizedBox(height: 20),
           Builder(
             builder: (context) {
@@ -351,7 +351,9 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
                         ? Icons.pause_circle_filled
                         : Icons.play_circle_filled,
                   ),
-                  onPressed: isConnecting
+                  // Pausing stays possible during a reconnect, which can take
+                  // as long as the server needs.
+                  onPressed: isLoading || (isConnecting && !isPlaying)
                       ? null
                       : () {
                           if (settings.hapticFeedbackEnabled) {
@@ -1324,6 +1326,33 @@ class _SleepTimerChip extends ConsumerWidget {
               onPressed: controller.cancelSleepTimer,
             ),
         ],
+      ),
+    );
+  }
+}
+
+/// Says why nothing is playing when a stream stays away for more than a few
+/// seconds.
+class _ReconnectMessage extends ConsumerWidget {
+  const _ReconnectMessage();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final text = switch (ref.watch(reconnectNoticeProvider)) {
+      ReconnectNotice.none => null,
+      ReconnectNotice.waiting => context.l10n.reconnectWaiting,
+      ReconnectNotice.failed => context.l10n.reconnectFailed,
+    };
+    if (text == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Semantics(
+        liveRegion: true,
+        child: Text(
+          text,
+          textAlign: TextAlign.center,
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
       ),
     );
   }
