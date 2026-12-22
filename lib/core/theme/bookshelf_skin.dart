@@ -1,12 +1,13 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
 
 import 'app_skin_style.dart';
 import 'app_theme.dart';
+import 'bookcase.dart';
 import 'skin.dart';
 
-/// PLAN.md Phase 2.3: warm wood/paper tones, skeuomorphic shelf styling —
-/// no frosted surfaces (opaque wood-toned cards instead), sharper/smaller
-/// radii than glass-modern to read as "carved" rather than "app-like".
+/// A bookcase: walnut planks, books on shelves, brass and leather, in a
+/// serif. No frosted surfaces and small radii, so it reads as carved.
 class BookshelfSkin extends Skin {
   const BookshelfSkin();
 
@@ -15,32 +16,71 @@ class BookshelfSkin extends Skin {
 
   @override
   ThemeData buildTheme([ThemeVariant variant = ThemeVariant.dark]) {
-    const seedColor = Color(0xFFB07D4F); // warm wood brown
-    final isLight = variant == ThemeVariant.light;
-    final isBlack = variant == ThemeVariant.black;
+    // a bookcase is walnut by day and deeper by night, so ink on it is
+    // always cream
+    final wall = switch (variant) {
+      ThemeVariant.light => Bookcase.wallLight,
+      ThemeVariant.black => Bookcase.wallBlack,
+      _ => Bookcase.wallDark,
+    };
     final colorScheme =
         ColorScheme.fromSeed(
-          seedColor: seedColor,
-          brightness: isLight ? Brightness.light : Brightness.dark,
+          seedColor: Bookcase.brassDark,
+          brightness: Brightness.dark,
         ).copyWith(
-          surface: switch (variant) {
-            ThemeVariant.light => const Color(0xFFF6EEDF), // paper
-            ThemeVariant.black => const Color(0xFF0B0805),
-            _ => const Color(0xFF241A12),
-          },
-          surfaceContainerHighest: switch (variant) {
-            ThemeVariant.light => const Color(0xFFE8D9BE),
-            ThemeVariant.black => const Color(0xFF241A12),
-            _ => const Color(0xFF3A2A1B),
-          },
+          primary: Bookcase.brassLight,
+          onPrimary: Bookcase.onBrass,
+          surface: wall,
+          onSurface: Bookcase.onWall,
+          onSurfaceVariant: Bookcase.onWallSecondary,
+          surfaceContainerHighest: Color.alphaBlend(
+            Colors.black.withValues(alpha: 0.28),
+            wall,
+          ),
+          secondaryContainer: Bookcase.brassDark,
+          onSecondaryContainer: Bookcase.onBrass,
         );
-    final cardColor = colorScheme.surfaceContainerHighest;
+    const board = Color(0xFF2A170B);
+    final brassButton = ButtonStyle(
+      backgroundBuilder: (context, states, child) => DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: states.contains(WidgetState.disabled)
+              ? null
+              : Bookcase.brass,
+        ),
+        child: child,
+      ),
+      foregroundColor: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? Bookcase.onWallSecondary
+            : Bookcase.onBrass,
+      ),
+      shape: WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      ),
+    );
 
     return ThemeData(
       useMaterial3: true,
-      brightness: colorScheme.brightness,
+      brightness: Brightness.dark,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: colorScheme.surface,
+      // the device's own serif; a licensed one can replace it later
+      fontFamily: 'Georgia',
+      fontFamilyFallback: const ['serif'],
+      // see-through, so the planks painted behind each page show
+      scaffoldBackgroundColor: Colors.transparent,
+      canvasColor: wall,
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values)
+            platform: BookcaseTransitions(
+              wall,
+              platform == TargetPlatform.iOS || platform == TargetPlatform.macOS
+                  ? const CupertinoPageTransitionsBuilder()
+                  : const ZoomPageTransitionsBuilder(),
+            ),
+        },
+      ),
       extensions: const [
         AppSpacing(),
         AppRadii(sm: 4, md: 6, lg: 10),
@@ -50,24 +90,44 @@ class BookshelfSkin extends Skin {
           coverStyle: CoverStyle.bookSpine,
         ),
       ],
-      appBarTheme: AppBarTheme(
-        backgroundColor: switch (variant) {
-          ThemeVariant.light => const Color(0xFFDCC7A0),
-          ThemeVariant.black => const Color(0xFF000000),
-          _ => const Color(0xFF1B130D),
-        },
-        foregroundColor: isLight ? const Color(0xFF2A1F14) : null,
-        elevation: 2,
+      // a thick wooden board with a brass rail
+      appBarTheme: const AppBarTheme(
+        backgroundColor: board,
+        foregroundColor: Bookcase.onWall,
+        elevation: 4,
+        shape: Border(bottom: BorderSide(color: Bookcase.brassDark, width: 5)),
+      ),
+      // stitched leather
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: Bookcase.leather,
+        indicatorColor: Bookcase.brassLight,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            color: states.contains(WidgetState.selected)
+                ? Bookcase.onBrass
+                : Bookcase.onLeather,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12,
+            color: states.contains(WidgetState.selected)
+                ? const Color(0xFFFFD58A)
+                : Bookcase.onLeather,
+          ),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(style: brassButton),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: Bookcase.brassLight,
       ),
       cardTheme: CardThemeData(
-        color: cardColor,
-        elevation: isBlack ? 0 : 3,
+        color: colorScheme.surfaceContainerHighest,
+        elevation: variant == ThemeVariant.black ? 0 : 3,
         shadowColor: Colors.black.withValues(alpha: 0.5),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
       ),
-      dividerTheme: DividerThemeData(
-        color: isLight ? const Color(0xFFCDB894) : const Color(0xFF4A3624),
-      ),
+      dividerTheme: const DividerThemeData(color: Color(0xFF8A6437)),
     );
   }
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:steeped/core/theme/bookcase.dart';
+import 'package:steeped/core/theme/high_contrast.dart';
 import 'package:steeped/core/theme/skin.dart';
 import 'package:steeped/core/theme/skin_registry.dart';
 
@@ -19,9 +21,12 @@ void main() {
         final s = theme.colorScheme;
 
         test('has the expected brightness', () {
+          // the bookcase is walnut even by day, with cream text
           expect(
             s.brightness,
-            v == ThemeVariant.light ? Brightness.light : Brightness.dark,
+            v == ThemeVariant.light && skin.id != SkinId.bookshelf
+                ? Brightness.light
+                : Brightness.dark,
           );
         });
 
@@ -82,5 +87,25 @@ void main() {
     expect(ThemeVariant.system.resolve(Brightness.light), ThemeVariant.light);
     expect(ThemeVariant.system.resolve(Brightness.dark), ThemeVariant.dark);
     expect(ThemeVariant.black.resolve(Brightness.light), ThemeVariant.black);
+  });
+
+  test('paper pages keep their ink readable', () {
+    final paper = BookcasePaper.ink(ThemeData()).colorScheme;
+    expect(ratio(paper.onSurface, paper.surface), greaterThanOrEqualTo(4.5));
+    expect(
+      ratio(paper.onSurfaceVariant, paper.surface),
+      greaterThanOrEqualTo(4.5),
+    );
+    expect(ratio(paper.primary, paper.surface), greaterThanOrEqualTo(4.5));
+  });
+
+  test('high contrast is stronger in every skin', () {
+    for (final skin in availableSkins) {
+      for (final v in variants) {
+        final s = highContrast(skin.buildTheme(v)).colorScheme;
+        expect(ratio(s.onSurface, s.surface), greaterThanOrEqualTo(15));
+        expect(ratio(s.primary, s.surface), greaterThanOrEqualTo(7));
+      }
+    }
   });
 }

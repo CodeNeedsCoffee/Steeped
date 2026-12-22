@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/app_skin_style.dart';
+import '../../core/theme/bookcase.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 
@@ -110,10 +112,24 @@ class PercolatePage<T> extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(title)),
     body: SafeArea(
-      child: PercolateLoaded<T>(load: load, builder: builder),
+      child: percolateOnPaper(
+        context,
+        PercolateLoaded<T>(load: load, builder: builder),
+      ),
     ),
   );
 }
+
+/// Whether books stand on shelves here (the Bookshelf theme, unless high
+/// contrast has flattened it).
+bool percolateBookcase(BuildContext context) =>
+    Theme.of(context).extension<AppSkinStyle>()?.coverStyle ==
+        CoverStyle.bookSpine &&
+    Theme.of(context).scaffoldBackgroundColor == Colors.transparent;
+
+/// In the Bookshelf theme, lists and text sit on a paper page.
+Widget percolateOnPaper(BuildContext context, Widget child) =>
+    percolateBookcase(context) ? BookcasePaper(child: child) : child;
 
 /// A heading that screen readers can jump between.
 class PercolateHeading extends StatelessWidget {
@@ -122,13 +138,37 @@ class PercolateHeading extends StatelessWidget {
   final String text;
 
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-    child: Semantics(
-      header: true,
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-    ),
-  );
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.titleMedium;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+      child: Semantics(
+        header: true,
+        // a brass nameplate in the bookcase
+        child: !percolateBookcase(context)
+            ? Text(text, style: style)
+            : Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: Bookcase.brass,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 4,
+                    ),
+                    child: Text(
+                      text,
+                      style: style?.copyWith(color: Bookcase.onBrass),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
 }
 
 Future<void> percolateOpen(BuildContext context, Widget page) =>

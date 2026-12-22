@@ -1569,5 +1569,6 @@
   "percolateShareProgressCircle": "Share your progress?",
   "percolateShareProgressCircleBody": "Let this circle's members see how far you are in {title}.",
   "@percolateShareProgressCircleBody": {"placeholders": {"title": {"type": "String"}}},
-  "percolateTakeOut": "Remove"
+  "percolateTakeOut": "Remove",
+  "highContrast": "High contrast"
 }

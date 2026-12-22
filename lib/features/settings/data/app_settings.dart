@@ -33,6 +33,7 @@ class AppSettings {
     this.hapticFeedbackEnabled = true,
     this.keepScreenAwake = false,
     this.lockPortrait = false,
+    this.highContrast = false,
     this.sleepTimerDefaultMinutes = 30,
     this.rememberLibrarySection = true,
     this.collapseSeries = false,
@@ -102,6 +103,7 @@ class AppSettings {
       hapticFeedbackEnabled: json['hapticFeedbackEnabled'] as bool? ?? true,
       keepScreenAwake: json['keepScreenAwake'] as bool? ?? false,
       lockPortrait: json['lockPortrait'] as bool? ?? false,
+      highContrast: json['highContrast'] as bool? ?? false,
       sleepTimerDefaultMinutes: json['sleepTimerDefaultMinutes'] as int? ?? 30,
       rememberLibrarySection: json['rememberLibrarySection'] as bool? ?? true,
       collapseSeries: json['collapseSeries'] as bool? ?? false,
@@ -197,6 +199,9 @@ class AppSettings {
 
   /// User Interface: locks the whole app to portrait orientation.
   final bool lockPortrait;
+
+  /// Stronger text and outlines, whatever the skin.
+  final bool highContrast;
 
   /// Sleep Timer: default duration offered when starting a timer.
   final int sleepTimerDefaultMinutes;
@@ -304,6 +309,7 @@ class AppSettings {
     'hapticFeedbackEnabled': hapticFeedbackEnabled,
     'keepScreenAwake': keepScreenAwake,
     'lockPortrait': lockPortrait,
+    'highContrast': highContrast,
     'sleepTimerDefaultMinutes': sleepTimerDefaultMinutes,
     'rememberLibrarySection': rememberLibrarySection,
     'collapseSeries': collapseSeries,
@@ -353,6 +359,7 @@ class AppSettings {
     bool? hapticFeedbackEnabled,
     bool? keepScreenAwake,
     bool? lockPortrait,
+    bool? highContrast,
     int? sleepTimerDefaultMinutes,
     bool? rememberLibrarySection,
     bool? collapseSeries,
@@ -407,6 +414,7 @@ class AppSettings {
           hapticFeedbackEnabled ?? this.hapticFeedbackEnabled,
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       lockPortrait: lockPortrait ?? this.lockPortrait,
+      highContrast: highContrast ?? this.highContrast,
       sleepTimerDefaultMinutes:
           sleepTimerDefaultMinutes ?? this.sleepTimerDefaultMinutes,
       rememberLibrarySection:

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
+import 'core/theme/high_contrast.dart';
 import 'core/theme/skin.dart';
 import 'core/theme/skin_registry.dart';
 import 'features/settings/data/app_settings.dart';
@@ -30,17 +31,24 @@ class SteepedApp extends ConsumerWidget {
     // QOL_PLAN F1: with "Follow system", `theme`/`darkTheme` + `themeMode`
     // let the OS flip light and dark without a rebuild of the settings.
     final variant = ThemeVariant.parse(settings.themeVariant);
+    final light = skin.buildTheme(
+      variant == ThemeVariant.system || variant == ThemeVariant.light
+          ? ThemeVariant.light
+          : variant,
+    );
+    final dark = skin.buildTheme(
+      variant == ThemeVariant.black ? ThemeVariant.black : ThemeVariant.dark,
+    );
+    // phones don't all tell apps their contrast setting, so there's our own
+    ThemeData contrast(ThemeData theme) =>
+        settings.highContrast ? highContrast(theme) : theme;
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appName,
       debugShowCheckedModeBanner: false,
-      theme: skin.buildTheme(
-        variant == ThemeVariant.system || variant == ThemeVariant.light
-            ? ThemeVariant.light
-            : variant,
-      ),
-      darkTheme: skin.buildTheme(
-        variant == ThemeVariant.black ? ThemeVariant.black : ThemeVariant.dark,
-      ),
+      theme: contrast(light),
+      darkTheme: contrast(dark),
+      highContrastTheme: highContrast(light),
+      highContrastDarkTheme: highContrast(dark),
       themeMode: switch (variant) {
         ThemeVariant.system => ThemeMode.system,
         ThemeVariant.light => ThemeMode.light,

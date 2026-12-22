@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/theme/bookcase.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_widgets.dart';
 
 /// A book's cover, or a book shape when it has none.
 class PercolateCover extends StatelessWidget {
@@ -19,6 +21,92 @@ class PercolateCover extends StatelessWidget {
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: const Center(child: Icon(Icons.menu_book)),
     ),
+  );
+}
+
+/// A cover dressed as a bound book standing on a shelf board.
+class PercolateBound extends StatelessWidget {
+  const PercolateBound({
+    required this.child,
+    this.drop = 0,
+    this.ribbon = false,
+    super.key,
+  });
+
+  final Widget child;
+
+  /// How much shorter than the tallest.
+  final double drop;
+
+  /// A red ribbon marks the book in hand.
+  final bool ribbon;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Expanded(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(8, drop, 8, 0),
+          child: ClipRRect(
+            borderRadius: const BorderRadius.horizontal(
+              left: Radius.circular(2),
+              right: Radius.circular(5),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                child,
+                // lit spine, then the cream edge of the pages
+                const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      stops: [0, 0.05, 0.12],
+                      colors: [
+                        Color(0x66FFFFFF),
+                        Color(0x55000000),
+                        Color(0x00000000),
+                      ],
+                    ),
+                  ),
+                ),
+                const Align(
+                  alignment: Alignment.centerRight,
+                  child: ColoredBox(
+                    color: Bookcase.paper,
+                    child: SizedBox(width: 3, height: double.infinity),
+                  ),
+                ),
+                for (final at in const [-0.86, 0.86])
+                  Align(
+                    alignment: Alignment(0, at),
+                    child: const ColoredBox(
+                      color: Bookcase.brassDark,
+                      child: SizedBox(height: 2, width: double.infinity),
+                    ),
+                  ),
+                if (ribbon)
+                  const Align(
+                    alignment: Alignment(0.6, -1),
+                    child: ColoredBox(
+                      color: Bookcase.ribbon,
+                      child: SizedBox(width: 8, height: 36),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const DecoratedBox(
+        decoration: BoxDecoration(
+          color: Color(0xFF6B4423),
+          border: Border(top: BorderSide(color: Color(0xFF9A6A3A), width: 2)),
+          boxShadow: [BoxShadow(color: Color(0x80000000), blurRadius: 6)],
+        ),
+        child: SizedBox(height: 8),
+      ),
+    ],
   );
 }
 
@@ -142,6 +230,20 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
     onTap: () => widget.onOpen(b),
   );
 
+  /// A cover in the grid; in the bookcase it's a bound book on a shelf.
+  Widget _book(PercolateBook b) {
+    final cover = PercolateCover(api: widget.api, book: b);
+    if (!percolateBookcase(context)) {
+      return ClipRRect(borderRadius: BorderRadius.circular(12), child: cover);
+    }
+    return PercolateBound(
+      // heights vary a little, the same way every time
+      drop: (b.id.hashCode % 4) * 3.0,
+      ribbon: b.id == widget.playing,
+      child: cover,
+    );
+  }
+
   Widget _grid(List<PercolateBook> books) => LayoutBuilder(
     builder: (context, box) {
       // fewer, larger covers when the text is large
@@ -151,7 +253,8 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
         padding: const EdgeInsets.all(16),
         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
           crossAxisCount: across,
-          crossAxisSpacing: 16,
+          // shelf boards run into each other
+          crossAxisSpacing: percolateBookcase(context) ? 0 : 16,
           mainAxisSpacing: 16,
           childAspectRatio: large ? 0.55 : 0.66,
         ),
@@ -168,12 +271,7 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: PercolateCover(api: widget.api, book: b),
-                    ),
-                  ),
+                  Expanded(child: _book(b)),
                   Text(b.title, maxLines: 2, overflow: TextOverflow.ellipsis),
                 ],
               ),

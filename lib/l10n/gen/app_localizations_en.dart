@@ -3035,4 +3035,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateTakeOut => 'Remove';
+
+  @override
+  String get highContrast => 'High contrast';
 }

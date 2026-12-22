@@ -46,6 +46,13 @@ class AppearanceScreen extends ConsumerWidget {
             onSelectionChanged: (s) =>
                 controller.save(settings.copyWith(themeVariant: s.first.name)),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.highContrast),
+            value: settings.highContrast,
+            onChanged: (v) =>
+                controller.save(settings.copyWith(highContrast: v)),
+          ),
           const SizedBox(height: 20),
           Text(context.l10n.skin, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
