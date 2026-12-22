@@ -137,7 +137,7 @@ class PercolatePlayer {
     try {
       chapters = await _api.chapters(next.id);
     } on PercolateException {
-      chapters = const [];
+      chapters = local?.chapters ?? const [];
     }
     book.value = next;
 

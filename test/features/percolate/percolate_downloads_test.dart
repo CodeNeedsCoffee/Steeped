@@ -37,6 +37,12 @@ void main() {
         anonKey: 'anon',
         authUrl: 'https://s.test/auth/v1',
       );
+    api.session = PercolateSession(
+      userId: 'u1',
+      accessToken: 'a',
+      refreshToken: 'r',
+      expiresAt: DateTime.now().add(const Duration(hours: 1)),
+    );
     downloads = PercolateDownloads(api, root: () async => root);
   });
 
@@ -49,6 +55,7 @@ void main() {
 
     var kept = (await downloads.all()).single;
     expect(kept.book.title, 'Dune');
+    expect(kept.chapters, [('One', Duration.zero)]);
     expect(File(kept.paths.first).readAsStringSync(), 'abc');
     expect(kept.positionAt, isNull);
 
@@ -100,6 +107,15 @@ class _Files implements HttpClientAdapter {
       );
     }
     final id = parts.last;
+    if (id == 'chapters') {
+      return ResponseBody.fromString(
+        '[{"title":"One","start_ms":0}]',
+        200,
+        headers: {
+          Headers.contentTypeHeader: [Headers.jsonContentType],
+        },
+      );
+    }
     if (id == failOn) return ResponseBody.fromString('', 500);
     fetched.add(id);
     return ResponseBody.fromString(

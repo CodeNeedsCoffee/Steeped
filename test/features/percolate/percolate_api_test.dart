@@ -116,4 +116,30 @@ void main() {
       );
     });
   });
+
+  test('a series stays together and in order', () {
+    PercolateBook book(String title, [String? series, num? n]) =>
+        PercolateBook.fromJson({
+          'id': title,
+          'title': title,
+          'book_series': [
+            if (series != null)
+              {
+                'sequence': n,
+                'series': {'name': series},
+              },
+          ],
+        });
+    final books = [
+      book('Zed'),
+      book('Second', 'Saga', 2),
+      book('Apple'),
+      book('First', 'Saga', 1),
+    ]..sort(PercolateBook.inOrder);
+    expect(
+      [for (final b in books) b.title],
+      ['Apple', 'First', 'Second', 'Zed'],
+    );
+    expect(books[1].seriesLabel, 'Saga #1');
+  });
 }

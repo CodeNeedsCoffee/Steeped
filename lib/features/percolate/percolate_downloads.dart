@@ -13,6 +13,7 @@ class PercolateDownload {
     required this.paths,
     this.position = Duration.zero,
     this.positionAt,
+    this.chapters = const [],
   });
 
   final PercolateBook book;
@@ -20,6 +21,7 @@ class PercolateDownload {
   final List<String> paths;
   final Duration position;
   final DateTime? positionAt;
+  final List<(String, Duration)> chapters;
 }
 
 /// Audiobooks saved for listening without a connection: one folder per book,
@@ -58,13 +60,20 @@ class PercolateDownloads {
       );
       await File('$path.part').rename(path);
     }
-    await _write(folder, book, files, Duration.zero, null);
+    var chapters = const <(String, Duration)>[];
+    try {
+      chapters = await _api.chapters(book.id);
+    } catch (_) {
+      // the audio is what matters; chapters are asked for again when online
+    }
+    await _write(folder, book, files, chapters, Duration.zero, null);
   }
 
   Future<void> _write(
     Directory folder,
     PercolateBook book,
     List<PercolateFile> files,
+    List<(String, Duration)> chapters,
     Duration position,
     DateTime? at,
   ) async {
@@ -75,6 +84,11 @@ class PercolateDownloads {
         'title': book.title,
         'authors': book.authors,
         'work_id': book.workId,
+        'series': book.series,
+        'sequence': book.sequence,
+        'chapters': [
+          for (final c in chapters) [c.$1, c.$2.inMilliseconds],
+        ],
         'files': [
           for (final f in files)
             {
@@ -118,7 +132,13 @@ class PercolateDownloads {
           title: j['title'] as String,
           authors: j['authors'] as String,
           workId: j['work_id'] as String?,
+          series: j['series'] as String?,
+          sequence: j['sequence'] as num?,
         ),
+        chapters: [
+          for (final c in j['chapters'] as List? ?? const [])
+            ((c as List)[0] as String, Duration(milliseconds: c[1] as int)),
+        ],
         files: files,
         paths: paths,
         position: Duration(milliseconds: j['position_ms'] as int),
@@ -148,6 +168,7 @@ class PercolateDownloads {
       await _folder(bookId),
       d.book,
       d.files,
+      d.chapters,
       position,
       DateTime.now(),
     );

@@ -80,17 +80,42 @@ class PercolateBook {
     required this.title,
     required this.authors,
     this.workId,
+    this.series,
+    this.sequence,
   });
 
   final String id;
   final String title;
   final String authors;
 
+  /// The series it belongs to and its place in it, if any.
+  final String? series;
+  final num? sequence;
+
   /// What reviews and circles refer to: the story, whichever copy is read.
   final String? workId;
 
+  /// Such as "Saga #2", or null outside a series.
+  String? get seriesLabel {
+    final name = series, n = sequence;
+    if (name == null) return null;
+    if (n == null) return name;
+    return '$name #${n == n.roundToDouble() ? n.round() : n}';
+  }
+
+  /// Keeps a series together and in order among the other titles.
+  static int inOrder(PercolateBook a, PercolateBook b) {
+    var c = (a.series ?? a.title).toLowerCase().compareTo(
+      (b.series ?? b.title).toLowerCase(),
+    );
+    if (c == 0) c = (a.sequence ?? 0).compareTo(b.sequence ?? 0);
+    return c != 0 ? c : a.title.compareTo(b.title);
+  }
+
   factory PercolateBook.fromJson(Map<String, dynamic> j) => PercolateBook(
     id: j['id'] as String,
+    series: _series(j)?['series']?['name'] as String?,
+    sequence: _series(j)?['sequence'] as num?,
     title: j['title'] as String,
     workId: j['work_id'] as String?,
     authors: [
@@ -98,6 +123,9 @@ class PercolateBook {
         if (p['role'] == 'author') (p['people'] as Map)['name'] as String,
     ].join(', '),
   );
+
+  static Map<dynamic, dynamic>? _series(Map<String, dynamic> j) =>
+      (j['book_series'] as List?)?.firstOrNull as Map?;
 }
 
 class PercolateFile {
@@ -372,13 +400,14 @@ class PercolateApi {
     final body = await _send(
       'GET',
       '${server!.supabaseUrl}/rest/v1/books'
-          '?select=id,work_id,title,duration_ms,book_people(role,people(name))'
+          '?select=id,work_id,title,duration_ms,book_people(role,people(name)),'
+          'book_series(sequence,series(name))'
           '&deleted_at=is.null&order=title',
     );
     return [
       for (final b in body as List)
         PercolateBook.fromJson(b as Map<String, dynamic>),
-    ];
+    ]..sort(PercolateBook.inOrder);
   }
 
   Future<List<PercolateFile>> files(String bookId) async {

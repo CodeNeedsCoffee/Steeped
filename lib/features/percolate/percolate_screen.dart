@@ -402,7 +402,11 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   Widget _library(PercolatePlayer player) {
     final q = _search.text.toLowerCase();
     final shown = _books
-        .where((b) => '${b.title} ${b.authors}'.toLowerCase().contains(q))
+        .where(
+          (b) => '${b.title} ${b.authors} ${b.series ?? ''}'
+              .toLowerCase()
+              .contains(q),
+        )
         .toList();
     return Column(
       children: [
@@ -445,7 +449,14 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                       ),
                     ),
                     title: Text(b.title),
-                    subtitle: b.authors.isEmpty ? null : Text(b.authors),
+                    subtitle: b.authors.isEmpty && b.series == null
+                        ? null
+                        : Text(
+                            [
+                              if (b.authors.isNotEmpty) b.authors,
+                              ?b.seriesLabel,
+                            ].join(' · '),
+                          ),
                     trailing: _downloaded.contains(b.id)
                         ? const Icon(Icons.download_done)
                         : null,
