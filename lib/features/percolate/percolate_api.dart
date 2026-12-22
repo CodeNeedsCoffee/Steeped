@@ -1027,6 +1027,10 @@ class PercolateApi {
     {'read_at': DateTime.now().toUtc().toIso8601String()},
   );
 
+  /// Checks the book may go to a Kindle, and records that it did.
+  Future<void> sendToKindle(String fileId) =>
+      _rpc('send_to_kindle', {'p_file': fileId});
+
   // -- circles ---------------------------------------------------------------
 
   Future<List<PercolateCircle>> circles() async {

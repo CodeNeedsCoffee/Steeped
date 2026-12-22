@@ -1335,5 +1335,13 @@
   "@percolateNoticeAnnounced": {"placeholders": {"title": {"type": "String"}}},
   "percolateNoticeOut": "Out now: {title}",
   "@percolateNoticeOut": {"placeholders": {"title": {"type": "String"}}},
-  "percolateNoticeServerDown": "The server has stopped answering"
+  "percolateNoticeServerDown": "The server has stopped answering",
+  "percolateStayHere": "Stay where I was",
+  "percolateJumpThere": "Jump there",
+  "percolateContinueFromReading": "You've read to {percent}% since you last listened. Start listening from there?",
+  "@percolateContinueFromReading": {"placeholders": {"percent": {"type": "int"}}},
+  "percolateContinueFromListening": "You've listened to {percent}% since you last read. Start reading from there?",
+  "@percolateContinueFromListening": {"placeholders": {"percent": {"type": "int"}}},
+  "percolateKindle": "Save a copy for Kindle",
+  "percolateKindleSaved": "Saved. Open it with the Kindle app, or upload it at amazon.com/sendtokindle."
 }

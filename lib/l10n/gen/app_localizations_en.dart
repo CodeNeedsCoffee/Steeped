@@ -2323,4 +2323,27 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateNoticeServerDown => 'The server has stopped answering';
+
+  @override
+  String get percolateStayHere => 'Stay where I was';
+
+  @override
+  String get percolateJumpThere => 'Jump there';
+
+  @override
+  String percolateContinueFromReading(int percent) {
+    return 'You\'ve read to $percent% since you last listened. Start listening from there?';
+  }
+
+  @override
+  String percolateContinueFromListening(int percent) {
+    return 'You\'ve listened to $percent% since you last read. Start reading from there?';
+  }
+
+  @override
+  String get percolateKindle => 'Save a copy for Kindle';
+
+  @override
+  String get percolateKindleSaved =>
+      'Saved. Open it with the Kindle app, or upload it at amazon.com/sendtokindle.';
 }

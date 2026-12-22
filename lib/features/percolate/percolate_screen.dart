@@ -15,6 +15,7 @@ import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
 import 'percolate_social.dart';
+import 'percolate_switch.dart';
 
 /// A first, self-contained way to use a Percolate server: sign in, browse and
 /// listen. It does not yet share Steeped's library screens, downloads or
@@ -256,6 +257,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 title: Text(context.l10n.percolateRead),
                 onTap: () => Navigator.pop(context, 'read'),
               ),
+            if (ebook != null && ebook.ebookFormat != 'cbz')
+              ListTile(
+                leading: const Icon(Icons.upload_outlined),
+                title: Text(context.l10n.percolateKindle),
+                onTap: () => Navigator.pop(context, 'kindle'),
+              ),
             if (book.workId != null)
               ListTile(
                 leading: const Icon(Icons.person_outline),
@@ -288,7 +295,19 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
           );
         }
       case 'listen':
-        await _run(() => ref.read(percolatePlayerProvider).play(book, audio));
+        final from = ebook == null
+            ? null
+            : await offerListenFrom(context, ref, book, audio, ebook);
+        await _run(
+          () => ref
+              .read(percolatePlayerProvider)
+              .play(book, audio, from: from),
+        );
+      case 'kindle':
+        final saved = context.l10n.percolateKindleSaved;
+        await _run(() async {
+          if (await saveForKindle(ref, book, ebook!)) _notice = saved;
+        });
       case 'download':
         await _run(() async {
           try {
@@ -310,7 +329,9 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
           _downloaded = {..._downloaded}..remove(book.id);
         });
       case 'read':
-        await openPercolateReader(context, ref, book, ebook!);
+        await offerReadFrom(context, ref, book, audio, ebook!);
+        if (!mounted) return;
+        await openPercolateReader(context, ref, book, ebook);
       case 'tandem':
         await _readTogether(book);
       case 'reviews':

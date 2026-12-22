@@ -3999,6 +3999,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The server has stopped answering'**
   String get percolateNoticeServerDown;
+
+  /// No description provided for @percolateStayHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay where I was'**
+  String get percolateStayHere;
+
+  /// No description provided for @percolateJumpThere.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump there'**
+  String get percolateJumpThere;
+
+  /// No description provided for @percolateContinueFromReading.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve read to {percent}% since you last listened. Start listening from there?'**
+  String percolateContinueFromReading(int percent);
+
+  /// No description provided for @percolateContinueFromListening.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve listened to {percent}% since you last read. Start reading from there?'**
+  String percolateContinueFromListening(int percent);
+
+  /// No description provided for @percolateKindle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy for Kindle'**
+  String get percolateKindle;
+
+  /// No description provided for @percolateKindleSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. Open it with the Kindle app, or upload it at amazon.com/sendtokindle.'**
+  String get percolateKindleSaved;
 }
 
 class _AppLocalizationsDelegate

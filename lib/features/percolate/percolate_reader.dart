@@ -36,7 +36,37 @@ Future<void> openPercolateReader(
   final api = ref.read(percolateApiProvider);
   final db = ref.read(appDatabaseProvider);
   final format = file.ebookFormat!;
-  final item = LibraryItemDetail(
+  final item = percolateEbookItem(book, file);
+  return Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      builder: (_) => ProviderScope(
+        overrides: [
+          itemDetailProvider.overrideWith((ref, id) async => item),
+          ebookRepositoryProvider.overrideWithValue(
+            PercolateEbookRepository(api, db),
+          ),
+          progressRepositoryProvider.overrideWithValue(
+            PercolateProgressRepository(api),
+          ),
+          // its own key, so the Audiobookshelf retry queue never sees these
+          pendingEbookProgressStoreProvider.overrideWithValue(
+            PendingEbookProgressStore(db, profileId: 'percolate'),
+          ),
+        ],
+        child: switch (format) {
+          'epub' => EpubReaderScreen(itemId: book.id),
+          'pdf' => PdfReaderScreen(itemId: book.id),
+          _ => ComicReaderScreen(itemId: book.id),
+        },
+      ),
+    ),
+  );
+}
+
+/// A Percolate ebook as Steeped's readers and caches describe one.
+LibraryItemDetail percolateEbookItem(PercolateBook book, PercolateFile file) {
+  final format = file.ebookFormat!;
+  return LibraryItemDetail(
     id: book.id,
     mediaType: 'book',
     coverPath: null,
@@ -61,30 +91,6 @@ Future<void> openPercolateReader(
       filename: '${file.id}.$format',
       format: format,
       size: file.size,
-    ),
-  );
-  return Navigator.of(context).push(
-    MaterialPageRoute<void>(
-      builder: (_) => ProviderScope(
-        overrides: [
-          itemDetailProvider.overrideWith((ref, id) async => item),
-          ebookRepositoryProvider.overrideWithValue(
-            PercolateEbookRepository(api, db),
-          ),
-          progressRepositoryProvider.overrideWithValue(
-            PercolateProgressRepository(api),
-          ),
-          // its own key, so the Audiobookshelf retry queue never sees these
-          pendingEbookProgressStoreProvider.overrideWithValue(
-            PendingEbookProgressStore(db, profileId: 'percolate'),
-          ),
-        ],
-        child: switch (format) {
-          'epub' => EpubReaderScreen(itemId: book.id),
-          'pdf' => PdfReaderScreen(itemId: book.id),
-          _ => ComicReaderScreen(itemId: book.id),
-        },
-      ),
     ),
   );
 }
