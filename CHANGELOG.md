@@ -13,6 +13,7 @@ Notable changes to Steeped, newest first. Versions follow `pubspec.yaml` (`MAJOR
 - Resuming after a stream error no longer jumps back to where you last pressed play.
 - **iOS:** loading or resuming a book no longer shows the beginning for a moment, in the app or on the lock screen.
 - The End of chapter sleep timer follows the chapter at your playback speed.
+- **History** no longer breaks when a listening session ends after you have opened it.
 
 ## 1.1.0 - 2026-12-14
 

@@ -20,7 +20,12 @@ final finishedItemsCountProvider = FutureProvider.autoDispose<int>((ref) {
 });
 
 class HistoryController extends Notifier<HistoryState> {
-  late final StatsRepository _repository;
+  // Not `late final`: build() runs again on this same object every time a
+  // listening session ends.
+  late StatsRepository _repository;
+
+  /// Counts first-page loads, so an answer to an older one is dropped.
+  int _load = 0;
 
   @override
   HistoryState build() {
@@ -30,9 +35,11 @@ class HistoryController extends Notifier<HistoryState> {
   }
 
   Future<void> loadFirstPage() async {
+    final load = ++_load;
     state = state.copyWith(isLoading: true, error: null);
     try {
       final page = await _repository.fetchListeningSessions(page: 0);
+      if (load != _load) return;
       state = HistoryState(
         sessions: page.sessions,
         page: 0,
@@ -42,16 +49,19 @@ class HistoryController extends Notifier<HistoryState> {
         error: null,
       );
     } catch (e) {
+      if (load != _load) return;
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
   Future<void> loadMore() async {
     if (state.isLoading || !state.hasMore) return;
+    final load = _load;
     state = state.copyWith(isLoading: true, error: null);
     try {
       final nextPage = state.page + 1;
       final page = await _repository.fetchListeningSessions(page: nextPage);
+      if (load != _load) return;
       state = state.copyWith(
         sessions: [...state.sessions, ...page.sessions],
         page: nextPage,
@@ -59,6 +69,7 @@ class HistoryController extends Notifier<HistoryState> {
         isLoading: false,
       );
     } catch (e) {
+      if (load != _load) return;
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
