@@ -32,6 +32,8 @@ class PercolateTogether extends StatelessWidget {
     child: Column(
       children: [
         TabBar(
+          // Large text scrolls instead of being cut off.
+          isScrollable: MediaQuery.textScalerOf(context).scale(14) > 18,
           tabs: [
             Tab(text: context.l10n.percolateFriends),
             Tab(text: context.l10n.percolateCircles),
