@@ -1,3 +1,4 @@
+import '../../features/percolate/percolate_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -43,6 +44,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final session = ref.read(sessionControllerProvider);
       final location = state.matchedLocation;
+      // Percolate has its own sign-in, separate from Audiobookshelf's.
+      if (location == '/percolate') return null;
 
       switch (session) {
         case SessionBootstrapping():
@@ -67,6 +70,10 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/connect-server',
         builder: (context, state) => const ConnectServerScreen(),
+      ),
+      GoRoute(
+        path: '/percolate',
+        builder: (context, state) => const PercolateScreen(),
       ),
       GoRoute(
         path: '/login',

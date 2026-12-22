@@ -1216,5 +1216,25 @@
         "type": "int"
       }
     }
-  }
+  },
+  "percolateUse": "Use a Percolate server",
+  "percolateTitle": "Percolate",
+  "percolateWhere": "Where is your library?",
+  "percolateAddress": "Server address",
+  "percolateSignIn": "Sign in",
+  "percolateEmail": "Email",
+  "percolateInvite": "Invite code (only if you are new)",
+  "percolateUsername": "Username (only if you are new)",
+  "percolateEmailCode": "Email me a code",
+  "percolateCheckEmail": "Check your email",
+  "percolateCode": "Code",
+  "percolateSearch": "Search",
+  "percolateNoBooks": "No books to show yet.",
+  "percolateNoAudio": "This book has no audio yet.",
+  "percolateWentWrong": "Something went wrong. Try again.",
+  "percolateBack": "Back 30 seconds",
+  "percolateForward": "Forward 30 seconds",
+  "percolatePlay": "Play",
+  "percolatePause": "Pause",
+  "percolateSignOut": "Sign out"
 }

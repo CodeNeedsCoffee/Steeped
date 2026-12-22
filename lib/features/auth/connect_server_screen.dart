@@ -54,15 +54,11 @@ class _ConnectServerScreenState extends ConsumerState<ConnectServerScreen> {
           .checkServer(rawUrl);
 
       if (!status.looksLikeAudiobookshelf) {
-        setState(
-          () => _errorMessage = context.l10n.notAudiobookshelf,
-        );
+        setState(() => _errorMessage = context.l10n.notAudiobookshelf);
         return;
       }
       if (!status.isInit) {
-        setState(
-          () => _errorMessage = context.l10n.serverNotInitialized,
-        );
+        setState(() => _errorMessage = context.l10n.serverNotInitialized);
         return;
       }
 
@@ -149,6 +145,10 @@ class _ConnectServerScreenState extends ConsumerState<ConnectServerScreen> {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : Text(context.l10n.continueLabel),
+            ),
+            TextButton(
+              onPressed: () => context.push('/percolate'),
+              child: Text(context.l10n.percolateUse),
             ),
             if (!widget.addMode) const _SavedAccounts(),
           ],

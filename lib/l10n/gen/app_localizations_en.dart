@@ -1974,4 +1974,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String readingPercent(int percent) {
     return 'Continue reading ($percent%)';
   }
+
+  @override
+  String get percolateUse => 'Use a Percolate server';
+
+  @override
+  String get percolateTitle => 'Percolate';
+
+  @override
+  String get percolateWhere => 'Where is your library?';
+
+  @override
+  String get percolateAddress => 'Server address';
+
+  @override
+  String get percolateSignIn => 'Sign in';
+
+  @override
+  String get percolateEmail => 'Email';
+
+  @override
+  String get percolateInvite => 'Invite code (only if you are new)';
+
+  @override
+  String get percolateUsername => 'Username (only if you are new)';
+
+  @override
+  String get percolateEmailCode => 'Email me a code';
+
+  @override
+  String get percolateCheckEmail => 'Check your email';
+
+  @override
+  String get percolateCode => 'Code';
+
+  @override
+  String get percolateSearch => 'Search';
+
+  @override
+  String get percolateNoBooks => 'No books to show yet.';
+
+  @override
+  String get percolateNoAudio => 'This book has no audio yet.';
+
+  @override
+  String get percolateWentWrong => 'Something went wrong. Try again.';
+
+  @override
+  String get percolateBack => 'Back 30 seconds';
+
+  @override
+  String get percolateForward => 'Forward 30 seconds';
+
+  @override
+  String get percolatePlay => 'Play';
+
+  @override
+  String get percolatePause => 'Pause';
+
+  @override
+  String get percolateSignOut => 'Sign out';
 }

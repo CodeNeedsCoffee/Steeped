@@ -77,7 +77,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -85,7 +86,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -3348,6 +3351,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue reading ({percent}%)'**
   String readingPercent(int percent);
+
+  /// No description provided for @percolateUse.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a Percolate server'**
+  String get percolateUse;
+
+  /// No description provided for @percolateTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Percolate'**
+  String get percolateTitle;
+
+  /// No description provided for @percolateWhere.
+  ///
+  /// In en, this message translates to:
+  /// **'Where is your library?'**
+  String get percolateWhere;
+
+  /// No description provided for @percolateAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get percolateAddress;
+
+  /// No description provided for @percolateSignIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in'**
+  String get percolateSignIn;
+
+  /// No description provided for @percolateEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Email'**
+  String get percolateEmail;
+
+  /// No description provided for @percolateInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code (only if you are new)'**
+  String get percolateInvite;
+
+  /// No description provided for @percolateUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username (only if you are new)'**
+  String get percolateUsername;
+
+  /// No description provided for @percolateEmailCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Email me a code'**
+  String get percolateEmailCode;
+
+  /// No description provided for @percolateCheckEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Check your email'**
+  String get percolateCheckEmail;
+
+  /// No description provided for @percolateCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Code'**
+  String get percolateCode;
+
+  /// No description provided for @percolateSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get percolateSearch;
+
+  /// No description provided for @percolateNoBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'No books to show yet.'**
+  String get percolateNoBooks;
+
+  /// No description provided for @percolateNoAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'This book has no audio yet.'**
+  String get percolateNoAudio;
+
+  /// No description provided for @percolateWentWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Something went wrong. Try again.'**
+  String get percolateWentWrong;
+
+  /// No description provided for @percolateBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 30 seconds'**
+  String get percolateBack;
+
+  /// No description provided for @percolateForward.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 30 seconds'**
+  String get percolateForward;
+
+  /// No description provided for @percolatePlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get percolatePlay;
+
+  /// No description provided for @percolatePause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get percolatePause;
+
+  /// No description provided for @percolateSignOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out'**
+  String get percolateSignOut;
 }
 
 class _AppLocalizationsDelegate
