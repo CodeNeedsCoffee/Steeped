@@ -473,9 +473,15 @@ class _EpubReaderScreenState extends ConsumerState<EpubReaderScreen> {
   }
 
   @override
+  void deactivate() {
+    // The last save happens here: `ref` is unusable once dispose starts.
+    _sync();
+    super.deactivate();
+  }
+
+  @override
   void dispose() {
     _syncTimer?.cancel();
-    _sync();
     _reading.close();
     _controller?.currentValueListenable.removeListener(_onMoved);
     _controller?.dispose();

@@ -88,22 +88,18 @@ Future<void> saveReadingPosition(
   bool? isFinished,
 }) async {
   final f = fraction.clamp(0.0, 1.0);
-  await ref
-      .read(ebookRepositoryProvider)
-      .savePosition(
-        itemId,
-        ReadingPosition(
-          location: location,
-          fraction: f,
-          updatedAt: DateTime.now(),
-        ),
-      );
+  // Read everything before the first await: a reader that is closing gets no
+  // second chance to use `ref`.
+  final repository = ref.read(ebookRepositoryProvider);
   final queue = ref.read(pendingEbookProgressStoreProvider);
+  final progress = ref.read(progressRepositoryProvider);
+  await repository.savePosition(
+    itemId,
+    ReadingPosition(location: location, fraction: f, updatedAt: DateTime.now()),
+  );
   final at = DateTime.now();
   try {
-    await ref
-        .read(progressRepositoryProvider)
-        .updateEbookProgress(
+    await progress.updateEbookProgress(
           libraryItemId: itemId,
           ebookLocation: location,
           ebookProgress: f,
