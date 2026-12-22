@@ -2407,7 +2407,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateLoading => 'Loading';
 
   @override
-  String get percolateAlerts => 'Notifications';
+  String get percolateAlerts => 'Notification settings';
 
   @override
   String get percolateAlertFriends => 'Friend requests and replies';

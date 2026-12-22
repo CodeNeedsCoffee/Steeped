@@ -4144,7 +4144,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateAlerts.
   ///
   /// In en, this message translates to:
-  /// **'Notifications'**
+  /// **'Notification settings'**
   String get percolateAlerts;
 
   /// No description provided for @percolateAlertFriends.

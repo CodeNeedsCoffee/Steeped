@@ -1364,7 +1364,7 @@
   "percolateBlockedPerson": "Someone",
   "percolateUnblock": "Unblock",
   "percolateLoading": "Loading",
-  "percolateAlerts": "Notifications",
+  "percolateAlerts": "Notification settings",
   "percolateAlertFriends": "Friend requests and replies",
   "percolateAlertJams": "Invitations to listen together",
   "percolateAlertTandem": "Invitations to read together",
