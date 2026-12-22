@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:steeped/core/audio/audio_handler_provider.dart';
 import 'package:steeped/core/audio/steeped_audio_handler.dart';
+import 'package:steeped/features/percolate/percolate_downloads.dart';
 import 'package:steeped/features/percolate/percolate_providers.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -57,6 +58,8 @@ void main() {
             Dio()..httpClientAdapter = fake,
           ),
           audioHandlerProvider.overrideWithValue(_NoAudio()),
+          // real file access never finishes inside a widget test
+          percolateDownloadsProvider.overrideWithValue(_NoDownloads()),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -130,3 +133,11 @@ class _Fake implements HttpClientAdapter {
 
 /// The player is never touched in this test beyond being stopped.
 class _NoAudio extends Fake implements SteepedAudioHandler {}
+
+class _NoDownloads extends Fake implements PercolateDownloads {
+  @override
+  Future<List<PercolateDownload>> all() async => const [];
+
+  @override
+  Future<void> removeAll() async {}
+}

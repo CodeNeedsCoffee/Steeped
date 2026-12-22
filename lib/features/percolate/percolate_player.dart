@@ -9,6 +9,7 @@ import '../../models/audio_track.dart';
 import '../../models/library_item_detail.dart';
 import '../player/state/playback_controller.dart';
 import 'percolate_api.dart';
+import 'percolate_downloads.dart';
 import 'percolate_providers.dart';
 
 /// Plays a Percolate book through the app's background player, so it has the
@@ -27,6 +28,7 @@ class PercolatePlayer {
 
   SteepedAudioHandler get _handler => _ref.read(audioHandlerProvider);
   PercolateApi get _api => _ref.read(percolateApiProvider);
+  PercolateDownloads get _downloads => _ref.read(percolateDownloadsProvider);
 
   /// Whether the background player still holds our book: something else may
   /// have been played since.
@@ -43,12 +45,12 @@ class PercolatePlayer {
     _handler.onItemFinished = save;
     _handler.onPlayerError = (_) {};
 
-    final sources = [
-      for (final f in files) Uri.parse(await _api.streamUrl(f.id)),
-    ];
+    final local = await _downloads.find(next.id);
+    final sources = local != null
+        ? [for (final p in local.paths) Uri.file(p)]
+        : [for (final f in files) Uri.parse(await _api.streamUrl(f.id))];
     _lengths = [for (final f in files) f.duration];
-    final saved = await _api.savedPosition(next.id);
-    final at = trackAt(_lengths, saved);
+    final at = trackAt(_lengths, await _place(next.id, local));
 
     var start = 0.0;
     final tracks = <AudioTrack>[];
@@ -67,7 +69,7 @@ class PercolatePlayer {
     await _handler.loadItem(
       item: _item(next, tracks, start),
       sourceUris: sources,
-      artUri: Uri.parse(_api.coverUrl(next.id)),
+      artUri: local != null ? null : Uri.parse(_api.coverUrl(next.id)),
       artHeaders: _api.authHeaders,
     );
     await _handler.player.seek(at.offset, index: at.index);
@@ -84,16 +86,34 @@ class PercolatePlayer {
     unawaited(_handler.play());
   }
 
+  /// Where to resume: whichever of the server and this device was later.
+  /// Offline, the device's own note is used.
+  Future<Duration> _place(String bookId, PercolateDownload? local) async {
+    try {
+      final server = await _api.savedPlace(bookId);
+      final here = local?.positionAt;
+      if (server != null && (here == null || server.$2.isAfter(here))) {
+        return server.$1;
+      }
+    } catch (_) {
+      if (local == null) rethrow;
+    }
+    return local?.position ?? Duration.zero;
+  }
+
   /// Saves the place in the whole book; skipped while lengths are unknown.
   Future<void> save() async {
     if (!isLoaded || _api.session == null) return;
     final player = _handler.player;
     final index = player.currentIndex ?? 0;
     if (_lengths.take(index).any((d) => d == Duration.zero)) return;
+    final id = book.value!.id;
+    final position = bookPosition(_lengths, index, player.position);
     try {
+      await _downloads.savePosition(id, position);
       await _api.saveProgress(
-        book.value!.id,
-        bookPosition(_lengths, index, player.position),
+        id,
+        position,
         _lengths.fold(Duration.zero, (a, b) => a + b),
       );
     } catch (_) {

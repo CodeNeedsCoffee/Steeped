@@ -1243,6 +1243,8 @@
   "percolateDelete": "Delete",
   "percolateDeleted": "Your account was deleted.",
   "percolateListen": "Listen",
+  "percolateDownload": "Download",
+  "percolateRemoveDownload": "Remove download",
   "percolateRead": "Read",
   "percolateReviews": "Reviews",
   "percolateNothingToOpen": "Nothing here can be opened in the app yet.",

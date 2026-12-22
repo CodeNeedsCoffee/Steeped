@@ -407,15 +407,16 @@ class PercolateApi {
     return '${server!.url}${(body as Map)['url']}';
   }
 
-  Future<Duration> savedPosition(String bookId) async {
-    final body = await _send(
-      'GET',
-      '${server!.supabaseUrl}/rest/v1/progress?select=position_ms'
-          '&medium=eq.audio&book_id=eq.$bookId&user_id=eq.${session!.userId}',
+  /// The saved listening place and when it was reached, or null.
+  Future<(Duration, DateTime)?> savedPlace(String bookId) async {
+    final rows = await _rows(
+      'progress?select=position_ms,recorded_at'
+      '&medium=eq.audio&book_id=eq.$bookId&user_id=eq.$_me',
     );
-    final rows = body as List;
-    return Duration(
-      milliseconds: rows.isEmpty ? 0 : (rows.first['position_ms'] as int?) ?? 0,
+    if (rows.isEmpty) return null;
+    return (
+      Duration(milliseconds: (rows.first['position_ms'] as int?) ?? 0),
+      DateTime.parse(rows.first['recorded_at'] as String),
     );
   }
 

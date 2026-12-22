@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_controls.dart';
+import 'percolate_downloads.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
@@ -44,6 +45,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   List<PercolateBook> _books = const [];
   String? _factor;
   int _tab = 0;
+  Set<String> _downloaded = const {};
+  double? _downloading;
+
+  PercolateDownloads get _downloads => ref.read(percolateDownloadsProvider);
 
   @override
   void initState() {
@@ -86,7 +91,22 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   }
 
   /// Asks for the second factor when one is due, otherwise opens the library.
+  /// Without a connection, the downloaded books are shown instead.
   Future<void> _enter() async {
+    try {
+      await _enterOnline();
+    } on PercolateException catch (e) {
+      if (e.status != null) rethrow;
+      final kept = await _downloads.all();
+      if (kept.isEmpty) rethrow;
+      _books = [for (final d in kept) d.book];
+      _downloaded = {for (final d in kept) d.book.id};
+      _step = _Step.library;
+      _error = e.message;
+    }
+  }
+
+  Future<void> _enterOnline() async {
     _factor = await _api.pendingFactor();
     if (_factor != null) {
       _code.clear();
@@ -151,11 +171,22 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     await _enter();
   });
 
-  Future<void> _loadBooks() async => _books = await _api.books();
+  Future<void> _loadBooks() async {
+    _books = await _api.books();
+    _downloaded = {for (final d in await _downloads.all()) d.book.id};
+  }
 
   Future<void> _open(PercolateBook book) async {
     var files = const <PercolateFile>[];
-    await _run(() async => files = await _api.files(book.id));
+    final kept = await _downloads.find(book.id);
+    await _run(() async {
+      try {
+        files = await _api.files(book.id);
+      } on PercolateException catch (e) {
+        if (kept == null || e.status != null) rethrow;
+        files = kept.files;
+      }
+    });
     if (!mounted || _error != null) return;
     final audio = files.where((f) => f.kind == 'audio').toList();
     final ebook = files
@@ -176,6 +207,18 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 leading: const Icon(Icons.play_arrow),
                 title: Text(context.l10n.percolateListen),
                 onTap: () => Navigator.pop(context, 'listen'),
+              ),
+            if (audio.isNotEmpty && kept == null)
+              ListTile(
+                leading: const Icon(Icons.download_outlined),
+                title: Text(context.l10n.percolateDownload),
+                onTap: () => Navigator.pop(context, 'download'),
+              ),
+            if (kept != null)
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text(context.l10n.percolateRemoveDownload),
+                onTap: () => Navigator.pop(context, 'remove'),
               ),
             if (ebook != null)
               ListTile(
@@ -199,6 +242,26 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     switch (choice) {
       case 'listen':
         await _run(() => ref.read(percolatePlayerProvider).play(book, audio));
+      case 'download':
+        await _run(() async {
+          try {
+            await _downloads.download(
+              book,
+              audio,
+              onProgress: (p) {
+                if (mounted) setState(() => _downloading = p);
+              },
+            );
+            _downloaded = {..._downloaded, book.id};
+          } finally {
+            _downloading = null;
+          }
+        });
+      case 'remove':
+        await _run(() async {
+          await _downloads.remove(book.id);
+          _downloaded = {..._downloaded}..remove(book.id);
+        });
       case 'read':
         await openPercolateReader(context, ref, book, ebook!);
       case 'reviews':
@@ -212,6 +275,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
 
   Future<void> _signOut() async {
     await ref.read(percolatePlayerProvider).stop();
+    await _downloads.removeAll();
     _api.signOut();
     setState(() {
       _books = const [];
@@ -266,6 +330,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     await _run(() async {
       await _api.deleteAccount();
       await ref.read(percolatePlayerProvider).stop();
+      await _downloads.removeAll();
       _books = const [];
       _email.clear();
       _code.clear();
@@ -335,7 +400,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         ),
         if (_error != null)
           Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
-        if (_busy) const LinearProgressIndicator(),
+        if (_busy) LinearProgressIndicator(value: _downloading),
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => _run(_loadBooks),
@@ -362,6 +427,9 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                     ),
                     title: Text(b.title),
                     subtitle: b.authors.isEmpty ? null : Text(b.authors),
+                    trailing: _downloaded.contains(b.id)
+                        ? const Icon(Icons.download_done)
+                        : null,
                     selected: b.id == playing?.id,
                     onTap: _busy ? null : () => _open(b),
                   );

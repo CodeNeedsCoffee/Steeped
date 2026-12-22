@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'percolate_api.dart';
+import 'percolate_downloads.dart';
 
 const percolateServerKey = 'percolate_server';
 const percolateSessionKey = 'percolate_session';
@@ -29,3 +30,7 @@ final percolateApiProvider = Provider<PercolateApi>((ref) {
     ),
   );
 });
+
+final percolateDownloadsProvider = Provider<PercolateDownloads>(
+  (ref) => PercolateDownloads(ref.watch(percolateApiProvider)),
+);

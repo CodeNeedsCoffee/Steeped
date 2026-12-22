@@ -2056,6 +2056,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateListen => 'Listen';
 
   @override
+  String get percolateDownload => 'Download';
+
+  @override
+  String get percolateRemoveDownload => 'Remove download';
+
+  @override
   String get percolateRead => 'Read';
 
   @override

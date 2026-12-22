@@ -3508,6 +3508,18 @@ abstract class AppLocalizations {
   /// **'Listen'**
   String get percolateListen;
 
+  /// No description provided for @percolateDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get percolateDownload;
+
+  /// No description provided for @percolateRemoveDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove download'**
+  String get percolateRemoveDownload;
+
   /// No description provided for @percolateRead.
   ///
   /// In en, this message translates to:
