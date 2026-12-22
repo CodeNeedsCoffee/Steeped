@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
@@ -105,6 +107,13 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
   List<AudioTrack> _tracks = const [];
   final _livePosition = LivePositionTracker();
 
+  /// Counts [loadItem] and [stop] calls, so a load can tell it was replaced.
+  int _loadGeneration = 0;
+
+  /// Set while [loadItem] resets a player that was set to play. Reported as
+  /// still playing, because a pause means the listener paused.
+  bool _playAfterReset = false;
+
   /// Fired when the loaded item finishes playing entirely — used by
   /// [PlaybackController] to mark-finished / do a final progress sync.
   void Function()? onItemFinished;
@@ -179,7 +188,7 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
     Uri? artUri,
   }) async {
     _tracks = [...item.tracks]..sort((a, b) => a.index.compareTo(b.index));
-    final children = sourceUris.map(AudioSource.uri).toList();
+    final generation = ++_loadGeneration;
 
     mediaItem.add(
       MediaItem(
@@ -218,14 +227,31 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
         : (0, Duration.zero);
     // iOS reports 0 while loading regardless: see [LivePositionTracker].
     final load = _livePosition.beginLoad(startPosition);
+    Future<void> setSources() => _player.setAudioSources(
+      sourceUris.map(AudioSource.uri).toList(),
+      initialIndex: initialIndex,
+      initialPosition: initialPosition,
+    );
     try {
-      await _player.setAudioSources(
-        children,
-        initialIndex: initialIndex,
-        initialPosition: initialPosition,
-      );
+      try {
+        await setSources();
+      } on PlayerInterruptedException {
+        // A newer load or a stop interrupted this one, as it should.
+        if (generation != _loadGeneration) rethrow;
+        // Otherwise it met a play() still creating the native player.
+        // just_audio 0.10.6 then holds on to that failed player and refuses
+        // every later load the same way; only stopping it clears that.
+        _playAfterReset = _player.playing;
+        await _player.stop();
+        if (generation != _loadGeneration) rethrow;
+        await setSources();
+      }
     } finally {
       _livePosition.endLoad(load);
+      if (generation == _loadGeneration && _playAfterReset) {
+        unawaited(_player.play());
+        _playAfterReset = false;
+      }
     }
     await _player.setSpeed(playbackSpeed);
   }
@@ -286,13 +312,25 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
   }
 
   @override
-  Future<void> play() => _player.play();
+  Future<void> play() async {
+    // [loadItem] is about to do it, and doing it now would break its load.
+    if (_playAfterReset) return;
+    await _player.play();
+  }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    if (_playAfterReset) {
+      _playAfterReset = false;
+      _broadcastState(_player.playbackEvent);
+    }
+    await _player.pause();
+  }
 
   @override
   Future<void> stop() async {
+    _loadGeneration++;
+    _playAfterReset = false;
     await _player.stop();
     await super.stop();
   }
@@ -339,7 +377,7 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
   );
 
   void _broadcastState(PlaybackEvent event) {
-    final playing = _player.playing;
+    final playing = _player.playing || _playAfterReset;
     // Keeps the lock-screen/notification duration matched to whichever
     // track is currently playing (see the note in loadItem) -- tracks
     // don't map 1:1 onto `BookChapter`s necessarily, but they're the same
