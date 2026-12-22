@@ -7,9 +7,17 @@ import 'percolate_api.dart';
 
 /// Loads something from the server, shows problems, and reloads after a change.
 class PercolateLoaded<T> extends StatefulWidget {
-  const PercolateLoaded({required this.load, required this.builder, super.key});
+  const PercolateLoaded({
+    required this.load,
+    required this.builder,
+    this.onPull,
+    super.key,
+  });
 
   final Future<T> Function() load;
+
+  /// Also run when the page is pulled down, before loading again.
+  final Future<void> Function()? onPull;
 
   /// [act] runs a change and then loads again.
   final Widget Function(
@@ -81,7 +89,7 @@ class _PercolateLoadedState<T> extends State<PercolateLoaded<T>> {
                         ),
                 )
               : RefreshIndicator(
-                  onRefresh: () => _run(null),
+                  onRefresh: () => _run(widget.onPull),
                   child: widget.builder(context, data, _run),
                 ),
         ),

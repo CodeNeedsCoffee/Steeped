@@ -89,6 +89,33 @@ void main() {
     expect(opened?.id, 'a');
   });
 
+  testWidgets('pulling Home down reads the books and the sections again', (
+    tester,
+  ) async {
+    final server = FakeServer();
+    var refreshed = 0;
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: PercolateHome(
+            api: fakeApi(server),
+            books: const [],
+            onOpen: (_) {},
+            onRefresh: () async => refreshed++,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    int reads() =>
+        server.sent.where((s) => s.path == '/rest/v1/preferences').length;
+    final before = reads();
+    await tester.fling(find.byType(ListView), const Offset(0, 400), 1000);
+    await tester.pumpAndSettle();
+    expect(refreshed, 1);
+    expect(reads(), before + 1);
+  });
+
   testWidgets('the library shows covers, and series on asking', (tester) async {
     await tester.pumpWidget(
       app(

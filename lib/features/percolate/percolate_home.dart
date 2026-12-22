@@ -36,6 +36,7 @@ class PercolateHome extends StatelessWidget {
     required this.api,
     required this.books,
     required this.onOpen,
+    this.onRefresh,
     super.key,
   });
 
@@ -43,10 +44,14 @@ class PercolateHome extends StatelessWidget {
   final List<PercolateBook> books;
   final void Function(PercolateBook) onOpen;
 
+  /// Reads the books again when Home is pulled down.
+  final Future<void> Function()? onRefresh;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return PercolateLoaded<_Home>(
+      onPull: onRefresh,
       load: () async => (
         await api.homeChoices(),
         await api.myReading(),

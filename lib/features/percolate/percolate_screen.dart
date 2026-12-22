@@ -662,7 +662,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
           ),
         Expanded(
           child: home
-              ? PercolateHome(api: _api, books: _books, onOpen: tap)
+              ? PercolateHome(
+                  api: _api,
+                  books: _books,
+                  onOpen: tap,
+                  onRefresh: () => _run(_loadBooks),
+                )
               : RefreshIndicator(
                   onRefresh: () => _run(_loadBooks),
                   notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
@@ -717,7 +722,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       (
         l10n.percolateAlerts,
         page(
-          PercolateAlertsScreen(api: _api, push: ref.read(percolatePushProvider)),
+          PercolateAlertsScreen(
+            api: _api,
+            push: ref.read(percolatePushProvider),
+          ),
         ),
       ),
       (l10n.percolateDeletedBooks, page(PercolateDeletedScreen(api: _api))),
