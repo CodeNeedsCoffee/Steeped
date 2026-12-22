@@ -5,6 +5,7 @@ import 'package:dio/dio.dart';
 part 'percolate_api_account.dart';
 part 'percolate_api_book.dart';
 part 'percolate_api_follow.dart';
+part 'percolate_api_home.dart';
 part 'percolate_api_sharing.dart';
 
 /// What a Percolate server says about itself before anyone signs in.
@@ -88,7 +89,17 @@ class PercolateBook {
     this.series,
     this.sequence,
     this.ownerId,
+    this.hasAudio = false,
+    this.hasEbook = false,
+    this.isComic = false,
+    this.addedAt,
   });
+
+  /// Which kinds of file it has, and when it arrived.
+  final bool hasAudio;
+  final bool hasEbook;
+  final bool isComic;
+  final DateTime? addedAt;
 
   final String id;
   final String title;
@@ -128,11 +139,21 @@ class PercolateBook {
     title: j['title'] as String,
     workId: j['work_id'] as String?,
     ownerId: j['owner_id'] as String?,
+    addedAt: DateTime.tryParse((j['created_at'] as String?) ?? ''),
+    hasAudio: _mimes(j, 'audio').isNotEmpty,
+    // comics are ebook files too, listed apart
+    isComic: _mimes(j, 'ebook').any((m) => m.contains('comicbook')),
+    hasEbook: _mimes(j, 'ebook').any((m) => !m.contains('comicbook')),
     authors: [
       for (final p in (j['book_people'] as List? ?? const []))
         if (p['role'] == 'author') (p['people'] as Map)['name'] as String,
     ].join(', '),
   );
+
+  static Iterable<String> _mimes(Map<String, dynamic> j, String kind) => [
+    for (final f in j['media_files'] as List? ?? const [])
+      if ((f as Map)['kind'] == kind) (f['mime_type'] as String?) ?? '',
+  ];
 
   static Map<dynamic, dynamic>? _series(Map<String, dynamic> j) =>
       (j['book_series'] as List?)?.firstOrNull as Map?;
@@ -506,7 +527,7 @@ class PercolateApi {
       'GET',
       '${server!.supabaseUrl}/rest/v1/books'
           '?select=id,work_id,owner_id,title,duration_ms,book_people(role,people(name)),'
-          'book_series(sequence,series(name))'
+          'book_series(sequence,series(name)),created_at,media_files(kind,mime_type)'
           '&deleted_at=is.null&order=title',
     );
     return [

@@ -2833,4 +2833,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateAudienceAdult => 'Adult';
+
+  @override
+  String get percolateHome => 'Home';
+
+  @override
+  String get percolateAll => 'All';
+
+  @override
+  String get percolateDownloaded => 'Downloaded';
+
+  @override
+  String get percolateGrid => 'Covers';
+
+  @override
+  String get percolateList => 'List';
+
+  @override
+  String get percolateSeries => 'Series';
+
+  @override
+  String get percolateAuthors => 'Authors';
+
+  @override
+  String get percolateViewAs => 'View as';
+
+  @override
+  String get percolateContinue => 'Carry on';
+
+  @override
+  String get percolateNewForYou => 'New for you';
+
+  @override
+  String get percolateRecentlyAdded => 'Recently added';
+
+  @override
+  String get percolateFriendsReading => 'Friends are reading';
+
+  @override
+  String percolateIsReading(String name, String title) {
+    return '$name: $title';
+  }
+
+  @override
+  String get percolateArrange => 'Arrange Home';
+
+  @override
+  String get percolateMoveUp => 'Move up';
+
+  @override
+  String get percolateMoveDown => 'Move down';
+
+  @override
+  String get percolateShelves => 'Shelves';
+
+  @override
+  String get percolateNewShelf => 'New shelf';
+
+  @override
+  String get percolateNothingShared => 'Nothing shared with you yet.';
 }

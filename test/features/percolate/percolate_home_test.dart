@@ -1,0 +1,113 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:steeped/features/percolate/percolate_api.dart';
+import 'package:steeped/features/percolate/percolate_home.dart';
+import 'package:steeped/features/percolate/percolate_library.dart';
+
+import 'fake_server.dart';
+
+final _books = [
+  PercolateBook(
+    id: 'a',
+    title: 'Emma',
+    authors: 'Austen',
+    hasEbook: true,
+    ownerId: 'me',
+    addedAt: DateTime(2026, 1, 1),
+  ),
+  PercolateBook(
+    id: 'b',
+    title: 'Dune',
+    authors: 'Herbert, Other',
+    series: 'Dune',
+    hasAudio: true,
+    ownerId: 'them',
+    addedAt: DateTime(2026, 2, 1),
+  ),
+];
+
+void main() {
+  test('filters and gathers the library', () {
+    expect(
+      percolateFiltered(_books, filter: PercolateFilter.audio).single.id,
+      'b',
+    );
+    expect(percolateFiltered(_books, search: 'aus').single.id, 'a');
+    expect(percolateGathered(_books, series: false).keys, [
+      'Austen',
+      'Herbert',
+      'Other',
+    ]);
+    expect(percolateGathered(_books, series: true).keys, ['Dune']);
+  });
+
+  test('unmentioned sections keep their place at the end', () {
+    expect(percolateSectionOrder(['friends', 'nonsense']), [
+      'friends',
+      'continue',
+      'new',
+      'recent',
+      'wishes',
+    ]);
+  });
+
+  testWidgets('Home carries on first and leaves out what is hidden', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(900, 3000);
+    addTearDown(tester.view.reset);
+    final server = FakeServer({
+      '/rest/v1/preferences': [
+        {
+          'home_order': <String>[],
+          'home_hidden': ['recent'],
+        },
+      ],
+      '/rest/v1/progress': (RequestOptions options) => [
+        if (options.uri.queryParameters['user_id'] == 'eq.me')
+          {'user_id': 'me', 'book_id': 'a', 'percent': 40, 'finished_at': null},
+      ],
+    });
+    PercolateBook? opened;
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: PercolateHome(
+            api: fakeApi(server),
+            books: _books,
+            onOpen: (b) => opened = b,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Carry on'), findsOneWidget);
+    expect(find.text('New for you'), findsOneWidget);
+    expect(find.text('Recently added'), findsNothing);
+    await tester.tap(find.text('Emma'));
+    expect(opened?.id, 'a');
+  });
+
+  testWidgets('the library shows covers, and series on asking', (tester) async {
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: PercolateLibrary(
+            api: fakeApi(FakeServer()),
+            books: _books,
+            downloaded: const {},
+            onOpen: (_) {},
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(GridView), findsOneWidget);
+    await tester.tap(find.byTooltip('View as'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Series'));
+    await tester.pumpAndSettle();
+    expect(find.text('Books: 1'), findsOneWidget);
+  });
+}

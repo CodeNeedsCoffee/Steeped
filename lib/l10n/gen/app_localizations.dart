@@ -4923,6 +4923,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Adult'**
   String get percolateAudienceAdult;
+
+  /// No description provided for @percolateHome.
+  ///
+  /// In en, this message translates to:
+  /// **'Home'**
+  String get percolateHome;
+
+  /// No description provided for @percolateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'All'**
+  String get percolateAll;
+
+  /// No description provided for @percolateDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get percolateDownloaded;
+
+  /// No description provided for @percolateGrid.
+  ///
+  /// In en, this message translates to:
+  /// **'Covers'**
+  String get percolateGrid;
+
+  /// No description provided for @percolateList.
+  ///
+  /// In en, this message translates to:
+  /// **'List'**
+  String get percolateList;
+
+  /// No description provided for @percolateSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get percolateSeries;
+
+  /// No description provided for @percolateAuthors.
+  ///
+  /// In en, this message translates to:
+  /// **'Authors'**
+  String get percolateAuthors;
+
+  /// No description provided for @percolateViewAs.
+  ///
+  /// In en, this message translates to:
+  /// **'View as'**
+  String get percolateViewAs;
+
+  /// No description provided for @percolateContinue.
+  ///
+  /// In en, this message translates to:
+  /// **'Carry on'**
+  String get percolateContinue;
+
+  /// No description provided for @percolateNewForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'New for you'**
+  String get percolateNewForYou;
+
+  /// No description provided for @percolateRecentlyAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently added'**
+  String get percolateRecentlyAdded;
+
+  /// No description provided for @percolateFriendsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends are reading'**
+  String get percolateFriendsReading;
+
+  /// No description provided for @percolateIsReading.
+  ///
+  /// In en, this message translates to:
+  /// **'{name}: {title}'**
+  String percolateIsReading(String name, String title);
+
+  /// No description provided for @percolateArrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Arrange Home'**
+  String get percolateArrange;
+
+  /// No description provided for @percolateMoveUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get percolateMoveUp;
+
+  /// No description provided for @percolateMoveDown.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get percolateMoveDown;
+
+  /// No description provided for @percolateShelves.
+  ///
+  /// In en, this message translates to:
+  /// **'Shelves'**
+  String get percolateShelves;
+
+  /// No description provided for @percolateNewShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'New shelf'**
+  String get percolateNewShelf;
+
+  /// No description provided for @percolateNothingShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing shared with you yet.'**
+  String get percolateNothingShared;
 }
 
 class _AppLocalizationsDelegate

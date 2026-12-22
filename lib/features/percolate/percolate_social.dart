@@ -4,6 +4,7 @@ import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_moderation.dart';
 import 'percolate_releases.dart';
+import 'percolate_shelves.dart';
 import 'percolate_widgets.dart';
 
 typedef _Friends = (
@@ -138,6 +139,16 @@ class PercolateTogether extends StatelessWidget {
           for (final f in friends) ...[
             ListTile(
               title: Text(f.name),
+              onTap: f.accepted
+                  ? () => percolateOpen(
+                      context,
+                      PercolateProfileScreen(
+                        api: api,
+                        person: f.id,
+                        name: f.name,
+                      ),
+                    )
+                  : null,
               subtitle: f.accepted
                   ? null
                   : Text(

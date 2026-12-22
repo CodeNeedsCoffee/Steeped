@@ -10,6 +10,9 @@ import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_controls.dart';
 import 'percolate_downloads.dart';
+import 'percolate_home.dart';
+import 'percolate_library.dart';
+import 'percolate_shelves.dart';
 import 'percolate_invites.dart';
 import 'percolate_jam.dart';
 import 'percolate_notices.dart';
@@ -47,7 +50,6 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   final _code = TextEditingController();
   final _invite = TextEditingController();
   final _username = TextEditingController();
-  final _search = TextEditingController();
 
   _Step _step = _Step.loading;
   String? _error;
@@ -70,7 +72,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
 
   @override
   void dispose() {
-    for (final c in [_address, _email, _code, _invite, _username, _search]) {
+    for (final c in [_address, _email, _code, _invite, _username]) {
       c.dispose();
     }
     super.dispose();
@@ -400,7 +402,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     ];
     await ref.read(percolatePlayerProvider).play(book, audio);
     await ref.read(percolateJamProvider).follow(jam, hosting: false);
-    _tab = 0;
+    _tab = 1;
   });
 
   String get _notYours => context.l10n.percolateNotYourBook;
@@ -580,76 +582,33 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     ),
   );
 
-  Widget _library(PercolatePlayer player) {
-    final q = _search.text.toLowerCase();
-    final shown = _books
-        .where(
-          (b) => '${b.title} ${b.authors} ${b.series ?? ''}'
-              .toLowerCase()
-              .contains(q),
-        )
-        .toList();
+  /// Home or the library, with the player's controls beneath.
+  Widget _shelf(PercolatePlayer player, {required bool home}) {
+    final tap = _busy ? (PercolateBook _) {} : _open;
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
-            controller: _search,
-            onChanged: (_) => setState(() {}),
-            decoration: InputDecoration(
-              labelText: context.l10n.percolateSearch,
-              prefixIcon: Icon(Icons.search),
-            ),
-          ),
-        ),
         if (_notice != null)
           Padding(padding: const EdgeInsets.all(12), child: Text(_notice!)),
         if (_error != null)
           Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
         if (_busy) LinearProgressIndicator(value: _downloading),
         Expanded(
-          child: RefreshIndicator(
-            onRefresh: () => _run(_loadBooks),
-            child: ValueListenableBuilder(
-              valueListenable: player.book,
-              builder: (context, playing, _) => ListView.builder(
-                itemCount: shown.isEmpty ? 1 : shown.length,
-                itemBuilder: (context, i) {
-                  if (shown.isEmpty) {
-                    return _busy
-                        ? const SizedBox.shrink()
-                        : ListTile(title: Text(context.l10n.percolateNoBooks));
-                  }
-                  final b = shown[i];
-                  return ListTile(
-                    leading: SizedBox.square(
-                      dimension: 48,
-                      child: Image.network(
-                        _api.coverUrl(b.id),
-                        headers: _api.authHeaders,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, _, _) => const Icon(Icons.menu_book),
-                      ),
+          child: home
+              ? PercolateHome(api: _api, books: _books, onOpen: tap)
+              : RefreshIndicator(
+                  onRefresh: () => _run(_loadBooks),
+                  notificationPredicate: (n) => n.metrics.axis == Axis.vertical,
+                  child: ValueListenableBuilder(
+                    valueListenable: player.book,
+                    builder: (context, playing, _) => PercolateLibrary(
+                      api: _api,
+                      books: _books,
+                      downloaded: _downloaded,
+                      playing: playing?.id,
+                      onOpen: tap,
                     ),
-                    title: Text(b.title),
-                    subtitle: b.authors.isEmpty && b.series == null
-                        ? null
-                        : Text(
-                            [
-                              if (b.authors.isNotEmpty) b.authors,
-                              ?b.seriesLabel,
-                            ].join(' · '),
-                          ),
-                    trailing: _downloaded.contains(b.id)
-                        ? const Icon(Icons.download_done)
-                        : null,
-                    selected: b.id == playing?.id,
-                    onTap: _busy ? null : () => _open(b),
-                  );
-                },
-              ),
-            ),
-          ),
+                  ),
+                ),
         ),
         PercolateControls(player: player),
       ],
@@ -667,6 +626,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       (l10n.percolateReleases, page(PercolateReleasesScreen(api: _api))),
       (l10n.percolateSharing, page(PercolateSharingScreen(api: _api))),
       (l10n.percolateInvites, page(PercolateInvitesScreen(api: _api))),
+      (l10n.percolateShelves, page(PercolateShelvesScreen(api: _api))),
       (l10n.percolateDeletedBooks, page(PercolateDeletedScreen(api: _api))),
       (l10n.percolatePrivacy, page(PercolatePrivacyScreen(api: _api))),
       (l10n.percolateSecurity, page(PercolateSecurityScreen(api: _api))),
@@ -714,10 +674,11 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
           child: Text(context.l10n.percolateUseRecovery),
         ),
       ),
-      _Step.library =>
-        _tab == 0
-            ? _library(ref.read(percolatePlayerProvider))
-            : PercolateTogether(api: _api, onJoinJam: _joinJam),
+      _Step.library => switch (_tab) {
+        0 => _shelf(ref.read(percolatePlayerProvider), home: true),
+        1 => _shelf(ref.read(percolatePlayerProvider), home: false),
+        _ => PercolateTogether(api: _api, onJoinJam: _joinJam),
+      },
     };
     return Scaffold(
       appBar: AppBar(
@@ -755,6 +716,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
               selectedIndex: _tab,
               onDestinationSelected: (i) => setState(() => _tab = i),
               destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.play_circle_outline),
+                  label: context.l10n.percolateHome,
+                ),
                 NavigationDestination(
                   icon: const Icon(Icons.menu_book),
                   label: context.l10n.percolateLibrary,
