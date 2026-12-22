@@ -4587,6 +4587,342 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Nobody has shared a wish list with everyone yet.'**
   String get percolateNothingWanted;
+
+  /// No description provided for @percolateAboutBook.
+  ///
+  /// In en, this message translates to:
+  /// **'About this book'**
+  String get percolateAboutBook;
+
+  /// No description provided for @percolateRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'Ratings'**
+  String get percolateRatings;
+
+  /// No description provided for @percolateNoRatings.
+  ///
+  /// In en, this message translates to:
+  /// **'No ratings yet.'**
+  String get percolateNoRatings;
+
+  /// No description provided for @percolateMembers.
+  ///
+  /// In en, this message translates to:
+  /// **'Members'**
+  String get percolateMembers;
+
+  /// No description provided for @percolateRatingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{average} from {count} ratings'**
+  String percolateRatingCount(String average, int count);
+
+  /// No description provided for @percolateNewReleases.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell me about new releases'**
+  String get percolateNewReleases;
+
+  /// No description provided for @percolateFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow {name}'**
+  String percolateFollow(String name);
+
+  /// No description provided for @percolateShareProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Show my place to'**
+  String get percolateShareProgress;
+
+  /// No description provided for @percolateManage.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage'**
+  String get percolateManage;
+
+  /// No description provided for @percolateEditDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit details'**
+  String get percolateEditDetails;
+
+  /// No description provided for @percolateLendable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can be lent'**
+  String get percolateLendable;
+
+  /// No description provided for @percolateLendableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends can hear it while listening together, even without access.'**
+  String get percolateLendableBody;
+
+  /// No description provided for @percolateKindleAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Others may send it to Kindle'**
+  String get percolateKindleAllowed;
+
+  /// No description provided for @percolateDeleteBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete book'**
+  String get percolateDeleteBook;
+
+  /// No description provided for @percolateDeleteBookBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It\'s hidden now and removed for good after 30 days.'**
+  String get percolateDeleteBookBody;
+
+  /// No description provided for @percolateDeletedBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted books'**
+  String get percolateDeletedBooks;
+
+  /// No description provided for @percolateDeletedKept.
+  ///
+  /// In en, this message translates to:
+  /// **'Deleted books are kept for 30 days.'**
+  String get percolateDeletedKept;
+
+  /// No description provided for @percolateNoDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing deleted.'**
+  String get percolateNoDeleted;
+
+  /// No description provided for @percolateRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore'**
+  String get percolateRestore;
+
+  /// No description provided for @percolateWhatsInIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Age and content'**
+  String get percolateWhatsInIt;
+
+  /// No description provided for @percolateUnrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Not rated yet'**
+  String get percolateUnrated;
+
+  /// No description provided for @percolateAge.
+  ///
+  /// In en, this message translates to:
+  /// **'Ages {age} and up'**
+  String percolateAge(int age);
+
+  /// No description provided for @percolateShowWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Show content warnings'**
+  String get percolateShowWarnings;
+
+  /// No description provided for @percolateNoWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'No content warnings added.'**
+  String get percolateNoWarnings;
+
+  /// No description provided for @percolateSuggested.
+  ///
+  /// In en, this message translates to:
+  /// **'A reader suggests: {what}'**
+  String percolateSuggested(String what);
+
+  /// No description provided for @percolateSuggest.
+  ///
+  /// In en, this message translates to:
+  /// **'Suggest a warning or spice level'**
+  String get percolateSuggest;
+
+  /// No description provided for @percolateSuggestionSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the book\'s owner.'**
+  String get percolateSuggestionSent;
+
+  /// No description provided for @percolateHighlightsNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Highlights and notes'**
+  String get percolateHighlightsNotes;
+
+  /// No description provided for @percolateShowMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Show mine'**
+  String get percolateShowMine;
+
+  /// No description provided for @percolateShowOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Show other people\'s'**
+  String get percolateShowOthers;
+
+  /// No description provided for @percolateScopeMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Only me'**
+  String get percolateScopeMe;
+
+  /// No description provided for @percolateScopeFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get percolateScopeFriends;
+
+  /// No description provided for @percolateScopeEveryone.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone'**
+  String get percolateScopeEveryone;
+
+  /// No description provided for @percolateShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share'**
+  String get percolateShare;
+
+  /// No description provided for @percolateCheckDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'A title is needed, and the age must be from 0 to 18.'**
+  String get percolateCheckDetails;
+
+  /// No description provided for @percolateTitleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get percolateTitleField;
+
+  /// No description provided for @percolateSubtitleField.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle'**
+  String get percolateSubtitleField;
+
+  /// No description provided for @percolateDescriptionField.
+  ///
+  /// In en, this message translates to:
+  /// **'Description'**
+  String get percolateDescriptionField;
+
+  /// No description provided for @percolateLanguageField.
+  ///
+  /// In en, this message translates to:
+  /// **'Language'**
+  String get percolateLanguageField;
+
+  /// No description provided for @percolateAudienceField.
+  ///
+  /// In en, this message translates to:
+  /// **'Audience'**
+  String get percolateAudienceField;
+
+  /// No description provided for @percolateSpiceField.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice'**
+  String get percolateSpiceField;
+
+  /// No description provided for @percolateAgeField.
+  ///
+  /// In en, this message translates to:
+  /// **'Youngest age (leave empty to work it out)'**
+  String get percolateAgeField;
+
+  /// No description provided for @percolateTagsField.
+  ///
+  /// In en, this message translates to:
+  /// **'Tags, separated by commas'**
+  String get percolateTagsField;
+
+  /// No description provided for @percolateWarnings.
+  ///
+  /// In en, this message translates to:
+  /// **'Content warnings'**
+  String get percolateWarnings;
+
+  /// No description provided for @percolateNotSaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Not said'**
+  String get percolateNotSaid;
+
+  /// No description provided for @percolateSpice0.
+  ///
+  /// In en, this message translates to:
+  /// **'No spice'**
+  String get percolateSpice0;
+
+  /// No description provided for @percolateSpice1.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice 1: kissing'**
+  String get percolateSpice1;
+
+  /// No description provided for @percolateSpice2.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice 2: closed door'**
+  String get percolateSpice2;
+
+  /// No description provided for @percolateSpice3.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice 3: some open door'**
+  String get percolateSpice3;
+
+  /// No description provided for @percolateSpice4.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice 4: explicit'**
+  String get percolateSpice4;
+
+  /// No description provided for @percolateSpice5.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice 5: very explicit'**
+  String get percolateSpice5;
+
+  /// No description provided for @percolateAudienceChildren.
+  ///
+  /// In en, this message translates to:
+  /// **'Children'**
+  String get percolateAudienceChildren;
+
+  /// No description provided for @percolateAudienceMiddle.
+  ///
+  /// In en, this message translates to:
+  /// **'Middle grade'**
+  String get percolateAudienceMiddle;
+
+  /// No description provided for @percolateAudienceYoung.
+  ///
+  /// In en, this message translates to:
+  /// **'Young adult'**
+  String get percolateAudienceYoung;
+
+  /// No description provided for @percolateAudienceNew.
+  ///
+  /// In en, this message translates to:
+  /// **'New adult'**
+  String get percolateAudienceNew;
+
+  /// No description provided for @percolateAudienceAdult.
+  ///
+  /// In en, this message translates to:
+  /// **'Adult'**
+  String get percolateAudienceAdult;
 }
 
 class _AppLocalizationsDelegate

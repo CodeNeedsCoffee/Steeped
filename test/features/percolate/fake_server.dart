@@ -43,8 +43,9 @@ class FakeServer implements HttpClientAdapter {
     var body = answers.containsKey('${options.method} $path')
         ? answers['${options.method} $path']
         : answers[path] ?? <Object>[];
-    if (body is Function)
+    if (body is Function) {
       body = (body as Object? Function(RequestOptions))(options);
+    }
     return ResponseBody.fromString(
       jsonEncode(body),
       200,

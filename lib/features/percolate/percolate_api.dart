@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 part 'percolate_api_account.dart';
+part 'percolate_api_book.dart';
 part 'percolate_api_follow.dart';
 part 'percolate_api_sharing.dart';
 

@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:steeped/features/percolate/percolate_api.dart';
+import 'package:steeped/features/percolate/percolate_book.dart';
+
+import 'fake_server.dart';
+
+FakeServer _server(String owner) => FakeServer({
+  '/rest/v1/books': [
+    {'title': 'Dune', 'owner_id': owner, 'spice': 1, 'lendable': true},
+  ],
+  '/rest/v1/rpc/book_age': [
+    {'suggested': 12, 'effective': 12},
+  ],
+  '/rest/v1/content_warnings': [
+    {'slug': 'violence', 'label': 'Violence'},
+    {'slug': 'death', 'label': 'Death and grief'},
+  ],
+  '/rest/v1/book_warnings': [
+    {'warning': 'violence'},
+  ],
+  '/rest/v1/rating_suggestions': [
+    {'id': 's1', 'warning': 'death', 'spice': null},
+  ],
+});
+
+const _book = PercolateBook(id: 'b', title: 'Dune', authors: 'Herbert');
+
+Future<void> _open(WidgetTester tester, FakeServer server) async {
+  tester.view.physicalSize = const Size(900, 6000);
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    app(PercolateBookScreen(api: fakeApi(server), book: _book)),
+  );
+  await tester.pumpAndSettle();
+}
+
+void main() {
+  testWidgets('a reader sees warnings only on asking, and can suggest', (
+    tester,
+  ) async {
+    final server = _server('someone');
+    await _open(tester, server);
+    expect(find.text('Ages 12 and up'), findsOneWidget);
+    expect(find.text('Violence'), findsNothing);
+    expect(find.text('Edit details'), findsNothing);
+    await tester.tap(find.text('Show content warnings'));
+    await tester.pumpAndSettle();
+    expect(find.text('Violence'), findsOneWidget);
+
+    await tester.tap(find.text('Suggest a warning or spice level'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Death and grief'));
+    await tester.pumpAndSettle();
+    expect(server.last('POST', '/rest/v1/rating_suggestions').body, {
+      'book_id': 'b',
+      'user_id': 'me',
+      'warning': 'death',
+    });
+  });
+
+  testWidgets('the owner decides suggestions and edits details', (
+    tester,
+  ) async {
+    final server = _server('me');
+    await _open(tester, server);
+    await tester.tap(find.text('Accept'));
+    await tester.pumpAndSettle();
+    expect(server.last('POST', '/rest/v1/rpc/decide_suggestion').body, {
+      'p_id': 's1',
+      'p_approve': true,
+    });
+
+    await tester.tap(find.text('Edit details'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Dune 2');
+    await tester.tap(find.text('Death and grief'));
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(
+      (server.last('PATCH', '/rest/v1/books').body! as Map)['title'],
+      'Dune 2',
+    );
+    expect(server.last('POST', '/rest/v1/book_warnings').body, {
+      'book_id': 'b',
+      'warning': 'death',
+    });
+  });
+}

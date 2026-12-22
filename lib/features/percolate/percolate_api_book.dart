@@ -1,0 +1,241 @@
+part of 'percolate_api.dart';
+
+/// Audiences from youngest to oldest, as the database names them.
+const percolateAudiences = [
+  'children',
+  'middle_grade',
+  'young_adult',
+  'new_adult',
+  'adult',
+];
+
+/// Everything about one copy of a book that its page shows.
+class PercolateBookDetails {
+  const PercolateBookDetails({
+    required this.row,
+    required this.age,
+    required this.warnings,
+    required this.warningNames,
+    required this.tags,
+    required this.outside,
+    required this.suggestions,
+  });
+
+  /// The book's own row.
+  final Map<String, dynamic> row;
+
+  /// The age the server suggests or the owner set; null when unrated.
+  final int? age;
+  final Set<String> warnings;
+
+  /// Every warning there is: slug to label.
+  final Map<String, String> warningNames;
+  final Set<String> tags;
+
+  /// Ratings from other sites: (source, average, votes).
+  final List<(String, double, int)> outside;
+
+  /// Readers' open suggestions: (id, warning, spice). Only the owner sees
+  /// other people's.
+  final List<(String, String?, int?)> suggestions;
+
+  String text(String column) => (row[column] as String?) ?? '';
+  int? get spice => row['spice'] as int?;
+}
+
+/// Another reader's highlight or bookmark, or one of mine.
+typedef PercolateShared = ({
+  String table,
+  String id,
+  String who,
+  bool mine,
+  String quote,
+  String note,
+  String scope,
+  String? group,
+});
+
+/// The book page: details, ratings, warnings and what's shared about it.
+extension PercolateBookApi on PercolateApi {
+  Future<PercolateBookDetails> bookDetails(String book, String? work) async {
+    final rows = await _rows(
+      'books?select=title,subtitle,description,language,audience,spice,'
+      'min_age,lendable,kindle_allowed,owner_id,duration_ms,word_count'
+      '&id=eq.$book',
+    );
+    if (rows.isEmpty) throw PercolateException('not found', 404);
+    final age = await _rpc('book_age', {'p_book': book}) as List;
+    return PercolateBookDetails(
+      row: rows.first,
+      age: age.isEmpty ? null : (age.first as Map)['effective'] as int?,
+      warnings: {
+        for (final r in await _rows(
+          'book_warnings?select=warning&book_id=eq.$book',
+        ))
+          r['warning'] as String,
+      },
+      warningNames: {
+        for (final r in await _rows('content_warnings?select=slug,label'))
+          r['slug'] as String: r['label'] as String,
+      },
+      tags: {
+        for (final r in await _rows('book_tags?select=tag&book_id=eq.$book'))
+          r['tag'] as String,
+      },
+      outside: work == null
+          ? const []
+          : [
+              for (final r in await _rows(
+                'external_ratings?select=source,average,votes&work_id=eq.$work',
+              ))
+                (
+                  r['source'] as String,
+                  (r['average'] as num).toDouble(),
+                  r['votes'] as int,
+                ),
+            ],
+      suggestions: [
+        for (final r in await _rows(
+          'rating_suggestions?select=id,warning,spice&book_id=eq.$book'
+          '&status=eq.pending',
+        ))
+          (r['id'] as String, r['warning'] as String?, r['spice'] as int?),
+      ],
+    );
+  }
+
+  /// Only the columns given change.
+  Future<void> editBook(String book, Map<String, Object?> columns) =>
+      _write('PATCH', 'books?id=eq.$book', columns);
+
+  Future<void> setWarning(String book, String warning, bool on) => on
+      ? _write('POST', 'book_warnings', {'book_id': book, 'warning': warning})
+      : _write('DELETE', 'book_warnings?book_id=eq.$book&warning=eq.$warning');
+
+  Future<void> setTags(String book, Set<String> tags) async {
+    await _write('DELETE', 'book_tags?book_id=eq.$book');
+    if (tags.isNotEmpty) {
+      await _write('POST', 'book_tags', [
+        for (final t in tags) {'book_id': book, 'tag': t},
+      ]);
+    }
+  }
+
+  /// Exactly one of [warning] or [spice].
+  Future<void> suggestRating(String book, {String? warning, int? spice}) =>
+      _write('POST', 'rating_suggestions', {
+        'book_id': book,
+        'user_id': _me,
+        'warning': ?warning,
+        'spice': ?spice,
+      });
+
+  Future<void> decideSuggestion(String id, bool approve) async {
+    await _rpc('decide_suggestion', {'p_id': id, 'p_approve': approve});
+  }
+
+  /// Hides a book for 30 days, or brings it back.
+  Future<void> trashBook(String book, {bool restore = false}) async {
+    await _rpc('trash_book', {'p_book': book, 'p_restore': restore});
+  }
+
+  /// My books waiting to be removed: (id, title, deleted on).
+  Future<List<(String, String, DateTime)>> deletedBooks() async => [
+    for (final r in await _rows(
+      'books?select=id,title,deleted_at&owner_id=eq.$_me'
+      '&deleted_at=not.is.null&order=deleted_at.desc',
+    ))
+      (
+        r['id'] as String,
+        r['title'] as String,
+        DateTime.parse(r['deleted_at'] as String).toLocal(),
+      ),
+  ];
+
+  // -- progress and notes shared about a book ---------------------------------
+
+  /// The friends and circles that may see my place in a book.
+  Future<Set<String>> progressShares(String book) async => {
+    for (final r in await _rows(
+      'progress_shares?select=with_user,with_group'
+      '&user_id=eq.$_me&book_id=eq.$book',
+    ))
+      (r['with_user'] ?? r['with_group']) as String,
+  };
+
+  Future<void> setProgressShare(
+    String book, {
+    String? friend,
+    String? circle,
+    required bool on,
+  }) {
+    final column = friend != null ? 'with_user' : 'with_group';
+    return on
+        ? _write('POST', 'progress_shares', {
+            'user_id': _me,
+            'book_id': book,
+            column: friend ?? circle,
+          })
+        : _write(
+            'DELETE',
+            'progress_shares?user_id=eq.$_me&book_id=eq.$book'
+                '&$column=eq.${friend ?? circle}',
+          );
+  }
+
+  Future<({bool own, bool others})> highlightChoices() async {
+    final rows = await _rows(
+      'preferences?select=show_own_highlights,show_others_highlights'
+      '&user_id=eq.$_me',
+    );
+    final r = rows.firstOrNull;
+    return (
+      own: r?['show_own_highlights'] != false,
+      others: r?['show_others_highlights'] != false,
+    );
+  }
+
+  Future<void> setPreference(String column, Object? value) => _upsert(
+    'preferences?on_conflict=user_id',
+    {'user_id': _me, column: value},
+  );
+
+  /// Highlights and bookmarks with words in them that I may see for a book.
+  Future<List<PercolateShared>> sharedNotes(String book) async {
+    final rows = [
+      for (final r in await _rows(
+        'highlights?select=id,user_id,quote,note,scope,group_id'
+        '&book_id=eq.$book&order=created_at.desc&limit=200',
+      ))
+        ('highlights', r),
+      for (final r in await _rows(
+        'bookmarks?select=id,user_id,note,scope,group_id'
+        '&book_id=eq.$book&order=created_at.desc&limit=200',
+      ))
+        ('bookmarks', r),
+    ];
+    final names = await _names(rows.map((r) => r.$2['user_id'] as String));
+    return [
+      for (final (table, r) in rows)
+        if ((r['quote'] ?? r['note']) != null)
+          (
+            table: table,
+            id: r['id'] as String,
+            who: names[r['user_id']] ?? '',
+            mine: r['user_id'] == _me,
+            quote: (r['quote'] as String?) ?? '',
+            note: (r['note'] as String?) ?? '',
+            scope: (r['scope'] as String?) ?? 'private',
+            group: r['group_id'] as String?,
+          ),
+    ];
+  }
+
+  Future<void> shareNote(
+    String table,
+    String id, {
+    required String scope,
+    String? circle,
+  }) =>
+      _write('PATCH', '$table?id=eq.$id', {'scope': scope, 'group_id': circle});
+}

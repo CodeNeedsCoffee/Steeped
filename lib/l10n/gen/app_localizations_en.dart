@@ -2654,4 +2654,183 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get percolateNothingWanted =>
       'Nobody has shared a wish list with everyone yet.';
+
+  @override
+  String get percolateAboutBook => 'About this book';
+
+  @override
+  String get percolateRatings => 'Ratings';
+
+  @override
+  String get percolateNoRatings => 'No ratings yet.';
+
+  @override
+  String get percolateMembers => 'Members';
+
+  @override
+  String percolateRatingCount(String average, int count) {
+    return '$average from $count ratings';
+  }
+
+  @override
+  String get percolateNewReleases => 'Tell me about new releases';
+
+  @override
+  String percolateFollow(String name) {
+    return 'Follow $name';
+  }
+
+  @override
+  String get percolateShareProgress => 'Show my place to';
+
+  @override
+  String get percolateManage => 'Manage';
+
+  @override
+  String get percolateEditDetails => 'Edit details';
+
+  @override
+  String get percolateLendable => 'Can be lent';
+
+  @override
+  String get percolateLendableBody =>
+      'Friends can hear it while listening together, even without access.';
+
+  @override
+  String get percolateKindleAllowed => 'Others may send it to Kindle';
+
+  @override
+  String get percolateDeleteBook => 'Delete book';
+
+  @override
+  String get percolateDeleteBookBody =>
+      'It\'s hidden now and removed for good after 30 days.';
+
+  @override
+  String get percolateDeletedBooks => 'Deleted books';
+
+  @override
+  String get percolateDeletedKept => 'Deleted books are kept for 30 days.';
+
+  @override
+  String get percolateNoDeleted => 'Nothing deleted.';
+
+  @override
+  String get percolateRestore => 'Restore';
+
+  @override
+  String get percolateWhatsInIt => 'Age and content';
+
+  @override
+  String get percolateUnrated => 'Not rated yet';
+
+  @override
+  String percolateAge(int age) {
+    return 'Ages $age and up';
+  }
+
+  @override
+  String get percolateShowWarnings => 'Show content warnings';
+
+  @override
+  String get percolateNoWarnings => 'No content warnings added.';
+
+  @override
+  String percolateSuggested(String what) {
+    return 'A reader suggests: $what';
+  }
+
+  @override
+  String get percolateSuggest => 'Suggest a warning or spice level';
+
+  @override
+  String get percolateSuggestionSent => 'Sent to the book\'s owner.';
+
+  @override
+  String get percolateHighlightsNotes => 'Highlights and notes';
+
+  @override
+  String get percolateShowMine => 'Show mine';
+
+  @override
+  String get percolateShowOthers => 'Show other people\'s';
+
+  @override
+  String get percolateScopeMe => 'Only me';
+
+  @override
+  String get percolateScopeFriends => 'Friends';
+
+  @override
+  String get percolateScopeEveryone => 'Everyone';
+
+  @override
+  String get percolateShare => 'Share';
+
+  @override
+  String get percolateCheckDetails =>
+      'A title is needed, and the age must be from 0 to 18.';
+
+  @override
+  String get percolateTitleField => 'Title';
+
+  @override
+  String get percolateSubtitleField => 'Subtitle';
+
+  @override
+  String get percolateDescriptionField => 'Description';
+
+  @override
+  String get percolateLanguageField => 'Language';
+
+  @override
+  String get percolateAudienceField => 'Audience';
+
+  @override
+  String get percolateSpiceField => 'Spice';
+
+  @override
+  String get percolateAgeField => 'Youngest age (leave empty to work it out)';
+
+  @override
+  String get percolateTagsField => 'Tags, separated by commas';
+
+  @override
+  String get percolateWarnings => 'Content warnings';
+
+  @override
+  String get percolateNotSaid => 'Not said';
+
+  @override
+  String get percolateSpice0 => 'No spice';
+
+  @override
+  String get percolateSpice1 => 'Spice 1: kissing';
+
+  @override
+  String get percolateSpice2 => 'Spice 2: closed door';
+
+  @override
+  String get percolateSpice3 => 'Spice 3: some open door';
+
+  @override
+  String get percolateSpice4 => 'Spice 4: explicit';
+
+  @override
+  String get percolateSpice5 => 'Spice 5: very explicit';
+
+  @override
+  String get percolateAudienceChildren => 'Children';
+
+  @override
+  String get percolateAudienceMiddle => 'Middle grade';
+
+  @override
+  String get percolateAudienceYoung => 'Young adult';
+
+  @override
+  String get percolateAudienceNew => 'New adult';
+
+  @override
+  String get percolateAudienceAdult => 'Adult';
 }

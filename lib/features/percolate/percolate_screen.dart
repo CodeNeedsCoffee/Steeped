@@ -7,6 +7,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_book.dart';
 import 'percolate_controls.dart';
 import 'percolate_downloads.dart';
 import 'percolate_invites.dart';
@@ -248,6 +249,11 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
               title: Text(book.title),
               subtitle: book.authors.isEmpty ? null : Text(book.authors),
             ),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: Text(context.l10n.percolateAboutBook),
+              onTap: () => Navigator.pop(context, 'about'),
+            ),
             if (audio.isNotEmpty)
               ListTile(
                 leading: const Icon(Icons.play_arrow),
@@ -310,6 +316,13 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     );
     if (!mounted) return;
     switch (choice) {
+      case 'about':
+        await percolateOpen(
+          context,
+          PercolateBookScreen(api: _api, book: book),
+        );
+        // it may have been renamed or deleted there
+        await _run(_loadBooks);
       case 'bookmarks':
         final at = await Navigator.of(context).push(
           MaterialPageRoute<Duration>(
@@ -654,6 +667,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       (l10n.percolateReleases, page(PercolateReleasesScreen(api: _api))),
       (l10n.percolateSharing, page(PercolateSharingScreen(api: _api))),
       (l10n.percolateInvites, page(PercolateInvitesScreen(api: _api))),
+      (l10n.percolateDeletedBooks, page(PercolateDeletedScreen(api: _api))),
       (l10n.percolatePrivacy, page(PercolatePrivacyScreen(api: _api))),
       (l10n.percolateSecurity, page(PercolateSecurityScreen(api: _api))),
       (l10n.percolateDeleteAccount, _deleteAccount),
