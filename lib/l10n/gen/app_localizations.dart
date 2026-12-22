@@ -5349,6 +5349,138 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Number in the series'**
   String get percolateSeriesNumber;
+
+  /// No description provided for @percolateEreaders.
+  ///
+  /// In en, this message translates to:
+  /// **'E-readers'**
+  String get percolateEreaders;
+
+  /// No description provided for @percolateNoEreaders.
+  ///
+  /// In en, this message translates to:
+  /// **'This server has nothing for e-readers yet.'**
+  String get percolateNoEreaders;
+
+  /// No description provided for @percolateKindleHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Kindle'**
+  String get percolateKindleHeading;
+
+  /// No description provided for @percolateKindleAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Your Kindle\'s email address'**
+  String get percolateKindleAddress;
+
+  /// No description provided for @percolateKindleAddressWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'That should end in @kindle.com.'**
+  String get percolateKindleAddressWrong;
+
+  /// No description provided for @percolateKindleApprove.
+  ///
+  /// In en, this message translates to:
+  /// **'In your Amazon account, add {address} to the approved senders.'**
+  String percolateKindleApprove(String address);
+
+  /// No description provided for @percolateKindleEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to my Kindle'**
+  String get percolateKindleEmail;
+
+  /// No description provided for @percolateKindleOnItsWay.
+  ///
+  /// In en, this message translates to:
+  /// **'On its way. Amazon only accepts it if {address} is an approved sender.'**
+  String percolateKindleOnItsWay(String address);
+
+  /// No description provided for @percolateDeliverySent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent'**
+  String get percolateDeliverySent;
+
+  /// No description provided for @percolateDeliveryQueued.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting to be sent'**
+  String get percolateDeliveryQueued;
+
+  /// No description provided for @percolateDeliveryFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not sent: {reason}'**
+  String percolateDeliveryFailed(String reason);
+
+  /// No description provided for @percolateKoreader.
+  ///
+  /// In en, this message translates to:
+  /// **'KOReader'**
+  String get percolateKoreader;
+
+  /// No description provided for @percolateAddReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Add an e-reader'**
+  String get percolateAddReader;
+
+  /// No description provided for @percolateReaderName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name of the e-reader'**
+  String get percolateReaderName;
+
+  /// No description provided for @percolateReaderLogin.
+  ///
+  /// In en, this message translates to:
+  /// **'In KOReader, set the sync server to {server}, then choose Login (not Register).\n\nUsername: {username}\nPassword: {password}\n\nThis password is shown only now.'**
+  String percolateReaderLogin(String server, String username, String password);
+
+  /// No description provided for @percolateRemoveReader.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String percolateRemoveReader(String name);
+
+  /// No description provided for @percolateRemoveReaderBody.
+  ///
+  /// In en, this message translates to:
+  /// **'It stops syncing your reading place.'**
+  String get percolateRemoveReaderBody;
+
+  /// No description provided for @percolateConvert.
+  ///
+  /// In en, this message translates to:
+  /// **'Prepare this comic for reading'**
+  String get percolateConvert;
+
+  /// No description provided for @percolateConverted.
+  ///
+  /// In en, this message translates to:
+  /// **'Ready. Open the book again to read it.'**
+  String get percolateConverted;
+
+  /// No description provided for @percolateConverting.
+  ///
+  /// In en, this message translates to:
+  /// **'Converting the comic. Open the book again in a few minutes.'**
+  String get percolateConverting;
+
+  /// No description provided for @percolateLookUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Look up details'**
+  String get percolateLookUp;
+
+  /// No description provided for @percolateNothingFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing found.'**
+  String get percolateNothingFound;
 }
 
 class _AppLocalizationsDelegate

@@ -444,6 +444,10 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
   String? _error;
   bool _busy = false;
 
+  /// The match picked from a lookup, for its ISBN and ratings.
+  PercolateFound? _found;
+  bool _canLookUp = false;
+
   /// Null until loaded; only the owner edits who wrote the book.
   PercolateCredits? _credits;
   final _authors = TextEditingController();
@@ -455,6 +459,60 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
   void initState() {
     super.initState();
     if (widget.owner) _loadCredits();
+    widget.api.features().then((can) {
+      if (mounted && can.lookup) setState(() => _canLookUp = true);
+    });
+  }
+
+  /// Fills the fields from a match, for checking before saving.
+  Future<void> _lookUp() async {
+    final l10n = context.l10n;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      final found = await widget.api.lookup(
+        widget.book,
+        title: _title.text.trim(),
+        author: _authors.text.split('\n').first.trim(),
+      );
+      if (!mounted) return;
+      if (found.isEmpty) {
+        setState(() => _error = l10n.percolateNothingFound);
+        return;
+      }
+      final pick = await percolatePick<PercolateFound>(context, [
+        for (final f in found)
+          (
+            f,
+            [
+              f.title,
+              f.authors.join(', '),
+              ?f.year?.toString(),
+            ].where((s) => s.isNotEmpty).join(' · '),
+          ),
+      ]);
+      if (pick == null) return;
+      var about = pick.description;
+      if (about.isEmpty && pick.source == 'openlibrary') {
+        about = await widget.api.workDescription(pick.id);
+      }
+      if (!mounted) return;
+      setState(() {
+        _found = pick;
+        if (pick.title.isNotEmpty) _title.text = pick.title;
+        if (pick.subtitle.isNotEmpty) _subtitle.text = pick.subtitle;
+        if (about.isNotEmpty) _description.text = about;
+        if (_credits != null && pick.authors.isNotEmpty) {
+          _authors.text = pick.authors.join('\n');
+        }
+      });
+    } on PercolateException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   Future<void> _loadCredits() async {
@@ -562,6 +620,14 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
         }
         await _saveCredits();
       }
+      final found = _found;
+      if (found != null) {
+        await widget.api.linkDetails(
+          widget.book,
+          isbn: found.isbn,
+          work: found.source == 'openlibrary' ? found.id : '',
+        );
+      }
       if (mounted) Navigator.pop(context);
     } on PercolateException catch (e) {
       if (mounted) {
@@ -599,6 +665,14 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             _field(_title, l10n.percolateTitleField),
+            if (_canLookUp)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton(
+                  onPressed: _busy ? null : _lookUp,
+                  child: Text(l10n.percolateLookUp),
+                ),
+              ),
             _field(_subtitle, l10n.percolateSubtitleField),
             if (_credits != null) ...[
               _field(_authors, l10n.percolateAuthorsField, lines: 5),

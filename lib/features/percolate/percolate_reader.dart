@@ -17,6 +17,8 @@ import '../ebook/data/reading_position.dart';
 import '../ebook/epub_reader_screen.dart';
 import '../ebook/pdf_reader_screen.dart';
 import '../ebook/state/ebook_providers.dart';
+import '../linking/link_providers.dart';
+import '../linking/link_switch.dart';
 import '../linking/read_along.dart';
 import '../linking/reader_dock.dart';
 import '../library/state/library_providers.dart';
@@ -36,7 +38,7 @@ Future<void> openPercolateReader(
   WidgetRef ref,
   PercolateBook book,
   PercolateFile file,
-) {
+) async {
   final api = ref.read(percolateApiProvider);
   final db = ref.read(appDatabaseProvider);
   final format = file.ebookFormat!;
@@ -52,7 +54,28 @@ Future<void> openPercolateReader(
     return percolateListeningItem(book, player.chapters, total);
   }
 
-  return Navigator.of(context).push(
+  // KOReader saves only how far in it got: open there by that.
+  try {
+    final place = await api
+        .ebookPlace(book.id)
+        .timeout(const Duration(seconds: 4));
+    // a switch from listening has already picked the spot
+    if (place != null &&
+        place.locator.isEmpty &&
+        place.percent > 0 &&
+        !ref.read(pendingEbookSwitchProvider).containsKey(book.id) &&
+        !ref.read(pendingEbookJumpProvider).containsKey(book.id)) {
+      ref
+          .read(pendingEbookJumpProvider.notifier)
+          .update(
+            (m) => {...m, book.id: (place.percent / 100).clamp(0.0, 1.0)},
+          );
+    }
+  } catch (_) {
+    // offline: the reader opens at its own place
+  }
+  if (!context.mounted) return;
+  await Navigator.of(context).push(
     MaterialPageRoute<void>(
       builder: (_) => ProviderScope(
         overrides: [

@@ -73,6 +73,9 @@ void main() {
     Future<void> ask() async {
       await tester.tap(find.byType(PopupMenuButton<void>));
       await tester.pumpAndSettle();
+      // the menu is longer than the window
+      await tester.ensureVisible(find.text('Delete account'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
     }

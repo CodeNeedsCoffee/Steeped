@@ -22,6 +22,7 @@ import 'percolate_notices.dart';
 import 'percolate_player.dart';
 import 'percolate_privacy.dart';
 import 'percolate_providers.dart';
+import 'percolate_readers.dart';
 import 'percolate_reader.dart';
 import 'percolate_releases.dart';
 import 'percolate_security.dart';
@@ -245,6 +246,17 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     final ebook = files
         .where((f) => f.kind == 'ebook' && f.ebookFormat != null)
         .firstOrNull;
+    // a CBR comic, which the server can turn into one the app reads
+    final packed = ebook == null
+        ? files
+              .where((f) => f.kind == 'ebook' && f.mime.contains('comicbook'))
+              .firstOrNull
+        : null;
+    final can = ebook != null || packed != null ? await _api.features() : null;
+    if (!mounted) return;
+    final kindleFrom = const ['epub', 'pdf'].contains(ebook?.ebookFormat)
+        ? can?.kindleFrom
+        : null;
     final choice = await showModalBottomSheet<String>(
       context: context,
       // tall enough for every choice on a small phone
@@ -295,8 +307,18 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
             if (ebook != null && ebook.ebookFormat != 'cbz' && !lent)
               ListTile(
                 leading: const Icon(Icons.upload_outlined),
-                title: Text(context.l10n.percolateKindle),
+                title: Text(
+                  kindleFrom != null
+                      ? context.l10n.percolateKindleEmail
+                      : context.l10n.percolateKindle,
+                ),
                 onTap: () => Navigator.pop(context, 'kindle'),
+              ),
+            if (packed != null && can!.convert)
+              ListTile(
+                leading: const Icon(Icons.menu_book),
+                title: Text(context.l10n.percolateConvert),
+                onTap: () => Navigator.pop(context, 'convert'),
               ),
             if (book.workId != null)
               ListTile(
@@ -350,6 +372,22 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         await _run(
           () => ref.read(percolatePlayerProvider).play(book, audio, from: from),
         );
+      case 'convert':
+        final l10n = context.l10n;
+        await _run(() async {
+          _notice = await _api.convertFile(packed!.id)
+              ? l10n.percolateConverted
+              : l10n.percolateConverting;
+        });
+      case 'kindle' when kindleFrom != null:
+        final sent = context.l10n.percolateKindleOnItsWay(kindleFrom);
+        await _run(() async {
+          if (await _api.kindleAddress() == null) {
+            if (!mounted || !await percolateAskKindle(context, _api)) return;
+          }
+          await _api.sendToKindle(ebook!.id);
+          _notice = sent;
+        });
       case 'kindle':
         final saved = context.l10n.percolateKindleSaved;
         await _run(() async {
@@ -654,6 +692,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       (l10n.percolateSharing, page(PercolateSharingScreen(api: _api))),
       (l10n.percolateInvites, page(PercolateInvitesScreen(api: _api))),
       (l10n.percolateShelves, page(PercolateShelvesScreen(api: _api))),
+      (l10n.percolateEreaders, page(PercolateReadersScreen(api: _api))),
       (l10n.percolateDeletedBooks, page(PercolateDeletedScreen(api: _api))),
       if (_hasReports)
         (l10n.percolateReports, page(PercolateReportsScreen(api: _api))),

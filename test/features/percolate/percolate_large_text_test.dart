@@ -11,6 +11,7 @@ import 'package:steeped/features/percolate/percolate_invites.dart';
 import 'package:steeped/features/percolate/percolate_library.dart';
 import 'package:steeped/features/percolate/percolate_notices.dart';
 import 'package:steeped/features/percolate/percolate_privacy.dart';
+import 'package:steeped/features/percolate/percolate_readers.dart';
 import 'package:steeped/features/percolate/percolate_releases.dart';
 import 'package:steeped/features/percolate/percolate_security.dart';
 import 'package:steeped/features/percolate/percolate_sharing.dart';
@@ -33,6 +34,12 @@ const _book = PercolateBook(
 );
 
 FakeServer _server() => FakeServer({
+  '/api/v1/features': {
+    'kindle': {'available': true, 'from_address': 'library@a-long-domain.test'},
+    'koreader': {'server_path': '/koreader'},
+    'lookup': true,
+  },
+  '/api/v1/koreader': {'readers': <Object>[]},
   '/auth/v1/user': {'factors': <Object>[]},
   '/rest/v1/rpc/my_storage': [
     {'used_bytes': 123456789, 'limit_bytes': 100000000000},
@@ -72,6 +79,7 @@ void main() {
     'together': () => Scaffold(body: PercolateTogether(api: api)),
     'book': () => PercolateBookScreen(api: api, book: _book),
     'access': () => PercolateBookAccessScreen(api: api, book: _book),
+    'readers': () => PercolateReadersScreen(api: api),
     'privacy': () => PercolatePrivacyScreen(api: api),
     'security': () => PercolateSecurityScreen(api: api),
     'sharing': () => PercolateSharingScreen(api: api),

@@ -3070,4 +3070,83 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateSeriesNumber => 'Number in the series';
+
+  @override
+  String get percolateEreaders => 'E-readers';
+
+  @override
+  String get percolateNoEreaders =>
+      'This server has nothing for e-readers yet.';
+
+  @override
+  String get percolateKindleHeading => 'Kindle';
+
+  @override
+  String get percolateKindleAddress => 'Your Kindle\'s email address';
+
+  @override
+  String get percolateKindleAddressWrong => 'That should end in @kindle.com.';
+
+  @override
+  String percolateKindleApprove(String address) {
+    return 'In your Amazon account, add $address to the approved senders.';
+  }
+
+  @override
+  String get percolateKindleEmail => 'Send to my Kindle';
+
+  @override
+  String percolateKindleOnItsWay(String address) {
+    return 'On its way. Amazon only accepts it if $address is an approved sender.';
+  }
+
+  @override
+  String get percolateDeliverySent => 'Sent';
+
+  @override
+  String get percolateDeliveryQueued => 'Waiting to be sent';
+
+  @override
+  String percolateDeliveryFailed(String reason) {
+    return 'Not sent: $reason';
+  }
+
+  @override
+  String get percolateKoreader => 'KOReader';
+
+  @override
+  String get percolateAddReader => 'Add an e-reader';
+
+  @override
+  String get percolateReaderName => 'Name of the e-reader';
+
+  @override
+  String percolateReaderLogin(String server, String username, String password) {
+    return 'In KOReader, set the sync server to $server, then choose Login (not Register).\n\nUsername: $username\nPassword: $password\n\nThis password is shown only now.';
+  }
+
+  @override
+  String percolateRemoveReader(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get percolateRemoveReaderBody =>
+      'It stops syncing your reading place.';
+
+  @override
+  String get percolateConvert => 'Prepare this comic for reading';
+
+  @override
+  String get percolateConverted => 'Ready. Open the book again to read it.';
+
+  @override
+  String get percolateConverting =>
+      'Converting the comic. Open the book again in a few minutes.';
+
+  @override
+  String get percolateLookUp => 'Look up details';
+
+  @override
+  String get percolateNothingFound => 'Nothing found.';
 }

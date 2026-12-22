@@ -9,6 +9,7 @@ part 'percolate_api_book.dart';
 part 'percolate_api_circles.dart';
 part 'percolate_api_follow.dart';
 part 'percolate_api_guardian.dart';
+part 'percolate_api_services.dart';
 part 'percolate_api_upload.dart';
 part 'percolate_api_home.dart';
 part 'percolate_api_sharing.dart';
