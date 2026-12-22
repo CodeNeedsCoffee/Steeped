@@ -9,13 +9,16 @@ import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_controls.dart';
 import 'percolate_downloads.dart';
+import 'percolate_invites.dart';
 import 'percolate_jam.dart';
 import 'percolate_notices.dart';
 import 'percolate_player.dart';
 import 'percolate_privacy.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
+import 'percolate_releases.dart';
 import 'percolate_security.dart';
+import 'percolate_sharing.dart';
 import 'percolate_social.dart';
 import 'percolate_stats.dart';
 import 'percolate_switch.dart';
@@ -640,6 +643,23 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     );
   }
 
+  /// The entries of the overflow menu.
+  List<(String, VoidCallback)> _menu() {
+    final l10n = context.l10n;
+    VoidCallback page(Widget screen) =>
+        () => percolateOpen(context, screen);
+    return [
+      (l10n.percolateStats, page(PercolateStatsScreen(api: _api))),
+      (l10n.percolateNotices, _showNotices),
+      (l10n.percolateReleases, page(PercolateReleasesScreen(api: _api))),
+      (l10n.percolateSharing, page(PercolateSharingScreen(api: _api))),
+      (l10n.percolateInvites, page(PercolateInvitesScreen(api: _api))),
+      (l10n.percolatePrivacy, page(PercolatePrivacyScreen(api: _api))),
+      (l10n.percolateSecurity, page(PercolateSecurityScreen(api: _api))),
+      (l10n.percolateDeleteAccount, _deleteAccount),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final body = switch (_step) {
@@ -707,34 +727,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 child: const Icon(Icons.more_vert),
               ),
               itemBuilder: (_) => [
-                PopupMenuItem(
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => PercolateStatsScreen(api: _api),
-                    ),
-                  ),
-                  child: Text(context.l10n.percolateStats),
-                ),
-                PopupMenuItem(
-                  onTap: _showNotices,
-                  child: Text(context.l10n.percolateNotices),
-                ),
-                PopupMenuItem(
-                  onTap: () =>
-                      percolateOpen(context, PercolatePrivacyScreen(api: _api)),
-                  child: Text(context.l10n.percolatePrivacy),
-                ),
-                PopupMenuItem(
-                  onTap: () => percolateOpen(
-                    context,
-                    PercolateSecurityScreen(api: _api),
-                  ),
-                  child: Text(context.l10n.percolateSecurity),
-                ),
-                PopupMenuItem(
-                  onTap: _deleteAccount,
-                  child: Text(context.l10n.percolateDeleteAccount),
-                ),
+                for (final (label, open) in _menu())
+                  PopupMenuItem(onTap: open, child: Text(label)),
               ],
             ),
           ],

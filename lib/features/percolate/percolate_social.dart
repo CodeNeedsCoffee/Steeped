@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_moderation.dart';
+import 'percolate_releases.dart';
 import 'percolate_widgets.dart';
 
 typedef _Friends = (
@@ -237,7 +238,6 @@ class PercolateTogether extends StatelessWidget {
     load: api.wishes,
     builder: (context, wishes, act) {
       final l10n = context.l10n;
-      final formats = _formats(l10n);
       return ListView(
         children: [
           ListTile(
@@ -271,7 +271,7 @@ class PercolateTogether extends StatelessWidget {
               subtitle: Text(
                 [
                   if (w.author.isNotEmpty) w.author,
-                  formats[w.format] ?? w.format,
+                  percolateFormat(l10n, w.format),
                   if (w.owner != null) w.owner!,
                 ].join(' · '),
               ),
@@ -298,13 +298,6 @@ class PercolateTogether extends StatelessWidget {
     },
   );
 }
-
-Map<String, String> _formats(AppLocalizations l10n) => {
-  'audiobook': l10n.percolateAudiobook,
-  'ebook': l10n.percolateEbook,
-  'print': l10n.percolatePrint,
-  'comic': l10n.percolateComic,
-};
 
 class _NewCircle extends StatefulWidget {
   const _NewCircle();
@@ -389,7 +382,15 @@ class _NewWishState extends State<_NewWish> {
             Wrap(
               spacing: 8,
               children: [
-                for (final f in _formats(l10n).entries)
+                for (final f in {
+                  for (final f in const [
+                    'audiobook',
+                    'ebook',
+                    'print',
+                    'comic',
+                  ])
+                    f: percolateFormat(l10n, f),
+                }.entries)
                   ChoiceChip(
                     label: Text(f.value),
                     selected: _format == f.key,

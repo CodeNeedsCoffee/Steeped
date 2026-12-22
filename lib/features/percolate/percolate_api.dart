@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:dio/dio.dart';
 
 part 'percolate_api_account.dart';
+part 'percolate_api_follow.dart';
+part 'percolate_api_sharing.dart';
 
 /// What a Percolate server says about itself before anyone signs in.
 class PercolateServer {
@@ -84,11 +86,15 @@ class PercolateBook {
     this.workId,
     this.series,
     this.sequence,
+    this.ownerId,
   });
 
   final String id;
   final String title;
   final String authors;
+
+  /// Whose copy it is; unknown for a downloaded book.
+  final String? ownerId;
 
   /// The series it belongs to and its place in it, if any.
   final String? series;
@@ -120,6 +126,7 @@ class PercolateBook {
     sequence: _series(j)?['sequence'] as num?,
     title: j['title'] as String,
     workId: j['work_id'] as String?,
+    ownerId: j['owner_id'] as String?,
     authors: [
       for (final p in (j['book_people'] as List? ?? const []))
         if (p['role'] == 'author') (p['people'] as Map)['name'] as String,
@@ -497,7 +504,7 @@ class PercolateApi {
     final body = await _send(
       'GET',
       '${server!.supabaseUrl}/rest/v1/books'
-          '?select=id,work_id,title,duration_ms,book_people(role,people(name)),'
+          '?select=id,work_id,owner_id,title,duration_ms,book_people(role,people(name)),'
           'book_series(sequence,series(name))'
           '&deleted_at=is.null&order=title',
     );
@@ -651,6 +658,9 @@ class PercolateApi {
       );
 
   String get _rest => '${server!.supabaseUrl}/rest/v1';
+
+  /// The signed-in person.
+  String get me => _me;
   String get _me => session!.userId;
 
   Future<List<Map<String, dynamic>>> _rows(String query) async => [

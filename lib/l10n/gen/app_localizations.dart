@@ -4335,6 +4335,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Two-step sign-in was removed. Set it up again when you can.'**
   String get percolateRecoveryUsed;
+
+  /// No description provided for @percolateInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite people'**
+  String get percolateInvites;
+
+  /// No description provided for @percolateInviteAnyone.
+  ///
+  /// In en, this message translates to:
+  /// **'You can invite anyone.'**
+  String get percolateInviteAnyone;
+
+  /// No description provided for @percolateInvitesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites you have left: {count}'**
+  String percolateInvitesLeft(int count);
+
+  /// No description provided for @percolateNoInvitesLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You have no invites left. Ask your admin for more.'**
+  String get percolateNoInvitesLeft;
+
+  /// No description provided for @percolateInviteLasts.
+  ///
+  /// In en, this message translates to:
+  /// **'Each code works once and lasts 7 days.'**
+  String get percolateInviteLasts;
+
+  /// No description provided for @percolateMakeInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an invite'**
+  String get percolateMakeInvite;
+
+  /// No description provided for @percolateInviteReady.
+  ///
+  /// In en, this message translates to:
+  /// **'Send them this'**
+  String get percolateInviteReady;
+
+  /// No description provided for @percolateInviteMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Join me on Percolate. In Steeped, use the server {server} and the invite code {code}'**
+  String percolateInviteMessage(String server, String code);
+
+  /// No description provided for @percolateCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get percolateCopy;
+
+  /// No description provided for @percolateDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get percolateDone;
+
+  /// No description provided for @percolateInviteUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Used'**
+  String get percolateInviteUsed;
+
+  /// No description provided for @percolateInviteCancelled.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancelled'**
+  String get percolateInviteCancelled;
+
+  /// No description provided for @percolateInviteExpired.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired'**
+  String get percolateInviteExpired;
+
+  /// No description provided for @percolateInviteOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting, works until {date}'**
+  String percolateInviteOpen(String date);
+
+  /// No description provided for @percolateSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Sharing'**
+  String get percolateSharing;
+
+  /// No description provided for @percolateNoSharing.
+  ///
+  /// In en, this message translates to:
+  /// **'Your admin hasn\'t turned on sharing for you. You can still block people from a book.'**
+  String get percolateNoSharing;
+
+  /// No description provided for @percolateGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get percolateGroups;
+
+  /// No description provided for @percolatePeopleCount.
+  ///
+  /// In en, this message translates to:
+  /// **'People: {count}'**
+  String percolatePeopleCount(int count);
+
+  /// No description provided for @percolateNewGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'New group'**
+  String get percolateNewGroup;
+
+  /// No description provided for @percolateName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get percolateName;
+
+  /// No description provided for @percolateCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'Collections'**
+  String get percolateCollections;
+
+  /// No description provided for @percolateBooksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Books: {count}'**
+  String percolateBooksCount(int count);
+
+  /// No description provided for @percolateNewCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'New collection'**
+  String get percolateNewCollection;
+
+  /// No description provided for @percolateRemoveGroup.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete group'**
+  String get percolateRemoveGroup;
+
+  /// No description provided for @percolateRemoveGroupBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Books shared with this group stop being shared with its members.'**
+  String get percolateRemoveGroupBody;
+
+  /// No description provided for @percolateSharedWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared with'**
+  String get percolateSharedWith;
+
+  /// No description provided for @percolateBooksHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Books'**
+  String get percolateBooksHeading;
+
+  /// No description provided for @percolateNoOwnBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'You haven\'t uploaded any books.'**
+  String get percolateNoOwnBooks;
+
+  /// No description provided for @percolateRemoveCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete collection'**
+  String get percolateRemoveCollection;
+
+  /// No description provided for @percolateRemoveCollectionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your books stay. People lose the access this collection gave them.'**
+  String get percolateRemoveCollectionBody;
+
+  /// No description provided for @percolateWhoCanSee.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see this'**
+  String get percolateWhoCanSee;
+
+  /// No description provided for @percolateAllowed.
+  ///
+  /// In en, this message translates to:
+  /// **'Allowed'**
+  String get percolateAllowed;
+
+  /// No description provided for @percolateAsUsual.
+  ///
+  /// In en, this message translates to:
+  /// **'As usual'**
+  String get percolateAsUsual;
+
+  /// No description provided for @percolateReleases.
+  ///
+  /// In en, this message translates to:
+  /// **'New releases'**
+  String get percolateReleases;
+
+  /// No description provided for @percolateComingOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Coming out'**
+  String get percolateComingOut;
+
+  /// No description provided for @percolateNoReleases.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing announced for what you follow.'**
+  String get percolateNoReleases;
+
+  /// No description provided for @percolateDateUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Date not announced'**
+  String get percolateDateUnknown;
+
+  /// No description provided for @percolateFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Following'**
+  String get percolateFollowing;
+
+  /// No description provided for @percolateNotFollowing.
+  ///
+  /// In en, this message translates to:
+  /// **'Open a book to follow its author or series.'**
+  String get percolateNotFollowing;
+
+  /// No description provided for @percolateUnfollow.
+  ///
+  /// In en, this message translates to:
+  /// **'Unfollow'**
+  String get percolateUnfollow;
+
+  /// No description provided for @percolateMostWanted.
+  ///
+  /// In en, this message translates to:
+  /// **'Most wanted'**
+  String get percolateMostWanted;
+
+  /// No description provided for @percolateNothingWanted.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody has shared a wish list with everyone yet.'**
+  String get percolateNothingWanted;
 }
 
 class _AppLocalizationsDelegate

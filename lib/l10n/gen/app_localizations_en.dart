@@ -2512,4 +2512,146 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get percolateRecoveryUsed =>
       'Two-step sign-in was removed. Set it up again when you can.';
+
+  @override
+  String get percolateInvites => 'Invite people';
+
+  @override
+  String get percolateInviteAnyone => 'You can invite anyone.';
+
+  @override
+  String percolateInvitesLeft(int count) {
+    return 'Invites you have left: $count';
+  }
+
+  @override
+  String get percolateNoInvitesLeft =>
+      'You have no invites left. Ask your admin for more.';
+
+  @override
+  String get percolateInviteLasts => 'Each code works once and lasts 7 days.';
+
+  @override
+  String get percolateMakeInvite => 'Make an invite';
+
+  @override
+  String get percolateInviteReady => 'Send them this';
+
+  @override
+  String percolateInviteMessage(String server, String code) {
+    return 'Join me on Percolate. In Steeped, use the server $server and the invite code $code';
+  }
+
+  @override
+  String get percolateCopy => 'Copy';
+
+  @override
+  String get percolateDone => 'Done';
+
+  @override
+  String get percolateInviteUsed => 'Used';
+
+  @override
+  String get percolateInviteCancelled => 'Cancelled';
+
+  @override
+  String get percolateInviteExpired => 'Expired';
+
+  @override
+  String percolateInviteOpen(String date) {
+    return 'Waiting, works until $date';
+  }
+
+  @override
+  String get percolateSharing => 'Sharing';
+
+  @override
+  String get percolateNoSharing =>
+      'Your admin hasn\'t turned on sharing for you. You can still block people from a book.';
+
+  @override
+  String get percolateGroups => 'Groups';
+
+  @override
+  String percolatePeopleCount(int count) {
+    return 'People: $count';
+  }
+
+  @override
+  String get percolateNewGroup => 'New group';
+
+  @override
+  String get percolateName => 'Name';
+
+  @override
+  String get percolateCollections => 'Collections';
+
+  @override
+  String percolateBooksCount(int count) {
+    return 'Books: $count';
+  }
+
+  @override
+  String get percolateNewCollection => 'New collection';
+
+  @override
+  String get percolateRemoveGroup => 'Delete group';
+
+  @override
+  String get percolateRemoveGroupBody =>
+      'Books shared with this group stop being shared with its members.';
+
+  @override
+  String get percolateSharedWith => 'Shared with';
+
+  @override
+  String get percolateBooksHeading => 'Books';
+
+  @override
+  String get percolateNoOwnBooks => 'You haven\'t uploaded any books.';
+
+  @override
+  String get percolateRemoveCollection => 'Delete collection';
+
+  @override
+  String get percolateRemoveCollectionBody =>
+      'Your books stay. People lose the access this collection gave them.';
+
+  @override
+  String get percolateWhoCanSee => 'Who can see this';
+
+  @override
+  String get percolateAllowed => 'Allowed';
+
+  @override
+  String get percolateAsUsual => 'As usual';
+
+  @override
+  String get percolateReleases => 'New releases';
+
+  @override
+  String get percolateComingOut => 'Coming out';
+
+  @override
+  String get percolateNoReleases => 'Nothing announced for what you follow.';
+
+  @override
+  String get percolateDateUnknown => 'Date not announced';
+
+  @override
+  String get percolateFollowing => 'Following';
+
+  @override
+  String get percolateNotFollowing =>
+      'Open a book to follow its author or series.';
+
+  @override
+  String get percolateUnfollow => 'Unfollow';
+
+  @override
+  String get percolateMostWanted => 'Most wanted';
+
+  @override
+  String get percolateNothingWanted =>
+      'Nobody has shared a wish list with everyone yet.';
 }

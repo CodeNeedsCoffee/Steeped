@@ -1,0 +1,89 @@
+import 'package:flutter/material.dart';
+
+import '../../l10n/l10n.dart';
+import 'percolate_api.dart';
+import 'percolate_widgets.dart';
+
+/// What a release format is called.
+String percolateFormat(AppLocalizations l10n, String format) =>
+    switch (format) {
+      'audiobook' => l10n.percolateAudiobook,
+      'ebook' => l10n.percolateEbook,
+      'print' => l10n.percolatePrint,
+      'comic' => l10n.percolateComic,
+      _ => format,
+    };
+
+typedef _Releases = (
+  List<PercolateFollow>,
+  List<PercolateRelease>,
+  List<(String, String, String, int)>,
+);
+
+/// New releases for what I follow, and what people most want.
+class PercolateReleasesScreen extends StatelessWidget {
+  const PercolateReleasesScreen({required this.api, super.key});
+
+  final PercolateApi api;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PercolatePage<_Releases>(
+      title: l10n.percolateReleases,
+      load: () async {
+        final follows = await api.follows();
+        return (follows, await api.releases(follows), await api.mostWanted());
+      },
+      builder: (context, data, act) {
+        final (follows, releases, wanted) = data;
+        final dates = MaterialLocalizations.of(context);
+        return ListView(
+          children: [
+            PercolateHeading(l10n.percolateComingOut),
+            if (releases.isEmpty)
+              ListTile(title: Text(l10n.percolateNoReleases)),
+            for (final r in releases)
+              ListTile(
+                title: Text(r.title),
+                subtitle: Text(
+                  [
+                    r.date == null
+                        ? l10n.percolateDateUnknown
+                        : dates.formatMediumDate(r.date!),
+                    percolateFormat(l10n, r.format),
+                    ?r.publisher,
+                  ].join(' · '),
+                ),
+              ),
+            PercolateHeading(l10n.percolateFollowing),
+            if (follows.isEmpty)
+              ListTile(title: Text(l10n.percolateNotFollowing)),
+            for (final f in follows)
+              ListTile(
+                title: Text(f.name),
+                trailing: TextButton(
+                  onPressed: () => act(() => api.unfollow(f.id)),
+                  child: Text(l10n.percolateUnfollow),
+                ),
+              ),
+            PercolateHeading(l10n.percolateMostWanted),
+            if (wanted.isEmpty)
+              ListTile(title: Text(l10n.percolateNothingWanted)),
+            for (final (title, author, format, people) in wanted)
+              ListTile(
+                title: Text(title),
+                subtitle: Text(
+                  [
+                    if (author.isNotEmpty) author,
+                    percolateFormat(l10n, format),
+                  ].join(' · '),
+                ),
+                trailing: Text(l10n.percolatePeopleCount(people)),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
