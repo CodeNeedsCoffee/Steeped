@@ -2402,4 +2402,114 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateUnblock => 'Unblock';
+
+  @override
+  String get percolateLoading => 'Loading';
+
+  @override
+  String get percolatePrivacy => 'Privacy and data';
+
+  @override
+  String get percolateYourName => 'Your name';
+
+  @override
+  String get percolateAllowRequests => 'Let people send me friend requests';
+
+  @override
+  String get percolateYourData => 'Your data';
+
+  @override
+  String get percolateExport => 'Export my data';
+
+  @override
+  String get percolateExportBody =>
+      'Save a copy of everything the server keeps about you.';
+
+  @override
+  String get percolateExported => 'Your data was saved.';
+
+  @override
+  String get percolateErase => 'Erase listening history';
+
+  @override
+  String get percolateEraseBody =>
+      'Removes your places, listening time and stats. Books, notes and reviews stay.';
+
+  @override
+  String get percolateEraseConfirm =>
+      'Your places in every book and your listening stats are removed for good.';
+
+  @override
+  String get percolateEraseAction => 'Erase';
+
+  @override
+  String get percolateErased => 'Your history was erased.';
+
+  @override
+  String get percolateBeforeLeaving => 'Before you leave';
+
+  @override
+  String get percolateOfferBooks => 'Offer my books to the admin';
+
+  @override
+  String get percolateOfferBooksBody =>
+      'Books the admin accepts stay on the server when you delete your account.';
+
+  @override
+  String percolateOfferedCount(int offered, int total) {
+    return '$offered of $total offered. Any not accepted are deleted with your account.';
+  }
+
+  @override
+  String get percolateCopied => 'Copied';
+
+  @override
+  String get percolateSecurity => 'Two-step sign-in';
+
+  @override
+  String get percolateRecoveryKeep =>
+      'Save these codes somewhere safe. Each works once if you lose your authenticator, and they won\'t be shown again.';
+
+  @override
+  String get percolateCopyCodes => 'Copy codes';
+
+  @override
+  String get percolateSavedCodes => 'I\'ve saved them';
+
+  @override
+  String get percolateTwoFactorOff =>
+      'Two-step sign-in is off. Turn it on to need a code from an authenticator app when you sign in. Admins and guardians need it.';
+
+  @override
+  String get percolateTwoFactorOn => 'Turn on two-step sign-in';
+
+  @override
+  String get percolateAuthenticatorSteps =>
+      'Add this key to your authenticator app, then enter the code it shows.';
+
+  @override
+  String get percolateCopyKey => 'Copy key';
+
+  @override
+  String get percolateTwoFactorIsOn => 'Two-step sign-in is on.';
+
+  @override
+  String get percolateNewCodes => 'Make new recovery codes';
+
+  @override
+  String get percolateTwoFactorOff2 => 'Turn off two-step sign-in';
+
+  @override
+  String get percolateTwoFactorOffBody =>
+      'Signing in will only need an emailed code.';
+
+  @override
+  String get percolateUseRecovery => 'Use a recovery code';
+
+  @override
+  String get percolateRecoveryCode => 'Recovery code';
+
+  @override
+  String get percolateRecoveryUsed =>
+      'Two-step sign-in was removed. Set it up again when you can.';
 }

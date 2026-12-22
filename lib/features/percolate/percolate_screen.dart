@@ -12,11 +12,14 @@ import 'percolate_downloads.dart';
 import 'percolate_jam.dart';
 import 'percolate_notices.dart';
 import 'percolate_player.dart';
+import 'percolate_privacy.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
+import 'percolate_security.dart';
 import 'percolate_social.dart';
 import 'percolate_stats.dart';
 import 'percolate_switch.dart';
+import 'percolate_widgets.dart';
 
 /// A first, self-contained way to use a Percolate server: sign in, browse and
 /// listen. It does not yet share Steeped's library screens, downloads or
@@ -176,6 +179,20 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     await _enter();
   });
 
+  Future<void> _useRecovery() async {
+    final code = await percolateAsk(
+      context,
+      context.l10n.percolateRecoveryCode,
+    );
+    if (code == null || !mounted) return;
+    final removed = context.l10n.percolateRecoveryUsed;
+    await _run(() async {
+      await _api.useRecoveryCode(code);
+      await _enter();
+      _notice = removed;
+    });
+  }
+
   Future<void> _loadBooks() async {
     _books = await _api.books();
     _downloaded = {for (final d in await _downloads.all()) d.book.id};
@@ -306,9 +323,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
             ? null
             : await offerListenFrom(context, ref, book, audio, ebook);
         await _run(
-          () => ref
-              .read(percolatePlayerProvider)
-              .play(book, audio, from: from),
+          () => ref.read(percolatePlayerProvider).play(book, audio, from: from),
         );
       case 'kindle':
         final saved = context.l10n.percolateKindleSaved;
@@ -512,8 +527,9 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     String title,
     List<Widget> fields,
     String action,
-    Future<void> Function() onPressed,
-  ) => ListView(
+    Future<void> Function() onPressed, {
+    Widget? other,
+  }) => ListView(
     padding: const EdgeInsets.all(24),
     children: [
       if (_notice != null) ...[Text(_notice!), const SizedBox(height: 16)],
@@ -522,6 +538,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       ...fields,
       const SizedBox(height: 16),
       FilledButton(onPressed: _busy ? null : onPressed, child: Text(action)),
+      ?other,
       if (_error != null)
         Padding(
           padding: const EdgeInsets.only(top: 12),
@@ -569,6 +586,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
             ),
           ),
         ),
+        if (_notice != null)
+          Padding(padding: const EdgeInsets.all(12), child: Text(_notice!)),
         if (_error != null)
           Padding(padding: const EdgeInsets.all(12), child: Text(_error!)),
         if (_busy) LinearProgressIndicator(value: _downloading),
@@ -656,6 +675,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         [_field(_code, context.l10n.percolateCode, TextInputType.number)],
         context.l10n.continueLabel,
         _passFactor,
+        other: TextButton(
+          onPressed: _busy ? null : _useRecovery,
+          child: Text(context.l10n.percolateUseRecovery),
+        ),
       ),
       _Step.library =>
         _tab == 0
@@ -695,6 +718,18 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 PopupMenuItem(
                   onTap: _showNotices,
                   child: Text(context.l10n.percolateNotices),
+                ),
+                PopupMenuItem(
+                  onTap: () =>
+                      percolateOpen(context, PercolatePrivacyScreen(api: _api)),
+                  child: Text(context.l10n.percolatePrivacy),
+                ),
+                PopupMenuItem(
+                  onTap: () => percolateOpen(
+                    context,
+                    PercolateSecurityScreen(api: _api),
+                  ),
+                  child: Text(context.l10n.percolateSecurity),
                 ),
                 PopupMenuItem(
                   onTap: _deleteAccount,

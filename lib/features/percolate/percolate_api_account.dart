@@ -1,0 +1,122 @@
+part of 'percolate_api.dart';
+
+/// Privacy settings, the account's own data, the second factor and recovery.
+extension PercolateAccountApi on PercolateApi {
+  Future<({bool discoverable, bool requests})> privacy() async {
+    final rows = await _rows(
+      'privacy_settings?select=discoverable,accepts_friend_requests'
+      '&user_id=eq.$_me',
+    );
+    final r = rows.firstOrNull;
+    return (
+      discoverable: r?['discoverable'] == true,
+      requests: r?['accepts_friend_requests'] != false,
+    );
+  }
+
+  Future<void> setFriendRequests(bool on) => _upsert(
+    'privacy_settings?on_conflict=user_id',
+    {'user_id': _me, 'accepts_friend_requests': on},
+  );
+
+  /// Creates or changes a row in one go.
+  Future<void> _upsert(String query, Map<String, Object?> row) => _write(
+    'POST',
+    query,
+    row,
+    const {'Prefer': 'resolution=merge-duplicates'},
+  );
+
+  /// Everything kept about me, as text to save.
+  Future<String> exportData() async =>
+      const JsonEncoder.withIndent('  ').convert(await _rpc('export_my_data'));
+
+  Future<void> eraseHistory() async {
+    for (final table in [
+      'progress',
+      'progress_history',
+      'listening_sessions',
+      'manual_progress',
+    ]) {
+      await _write('DELETE', '$table?user_id=eq.$_me');
+    }
+  }
+
+  /// How many of my books there are, and how many are offered to the admin.
+  Future<(int, int)> offeredBooks() async {
+    final rows = await _rows(
+      'books?select=offered_to_admin&owner_id=eq.$_me&deleted_at=is.null',
+    );
+    return (
+      rows.length,
+      rows.where((r) => r['offered_to_admin'] == true).length,
+    );
+  }
+
+  Future<void> offerBooks(bool on) =>
+      _write('PATCH', 'books?owner_id=eq.$_me', {'offered_to_admin': on});
+
+  Future<String> displayName() async {
+    final rows = await _rows('profiles?select=display_name&id=eq.$_me');
+    return rows.firstOrNull?['display_name'] as String? ?? '';
+  }
+
+  Future<void> setDisplayName(String name) =>
+      _write('PATCH', 'profiles?id=eq.$_me', {'display_name': name});
+
+  // -- the second factor -----------------------------------------------------
+
+  /// The ids of the confirmed second factors.
+  Future<List<String>> secondFactors() async {
+    final user = await _send('GET', '${server!.authUrl}/user');
+    return [
+      for (final f in (user as Map)['factors'] as List? ?? const [])
+        if (f['status'] == 'verified' && f['factor_type'] == 'totp')
+          f['id'] as String,
+    ];
+  }
+
+  /// Starts adding an authenticator: its id and the key to type into the app.
+  /// Unfinished earlier attempts are cleared first.
+  Future<({String id, String secret, String uri})> enrollFactor() async {
+    final user = await _send('GET', '${server!.authUrl}/user');
+    for (final f in (user as Map)['factors'] as List? ?? const []) {
+      if (f['status'] != 'verified') await removeFactor(f['id'] as String);
+    }
+    final body =
+        await _send(
+              'POST',
+              '${server!.authUrl}/factors',
+              data: {
+                'factor_type': 'totp',
+                'friendly_name':
+                    'Steeped ${DateTime.now().millisecondsSinceEpoch}',
+              },
+            )
+            as Map;
+    final totp = body['totp'] as Map;
+    return (
+      id: body['id'] as String,
+      secret: totp['secret'] as String,
+      uri: (totp['uri'] as String?) ?? '',
+    );
+  }
+
+  Future<void> removeFactor(String id) async {
+    await _send('DELETE', '${server!.authUrl}/factors/$id');
+  }
+
+  /// New one-time codes, replacing any earlier ones. Shown once.
+  Future<List<String>> createRecoveryCodes() async => [
+    for (final c in await _rpc('create_recovery_codes') as List) c as String,
+  ];
+
+  /// Spends a recovery code to remove a lost second factor.
+  Future<void> useRecoveryCode(String code) async {
+    await _send(
+      'POST',
+      '${server!.url}/api/v1/recover',
+      data: {'code': code.replaceAll(RegExp(r'[\s-]'), '').toLowerCase()},
+    );
+  }
+}

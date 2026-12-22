@@ -2,6 +2,8 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 
+part 'percolate_api_account.dart';
+
 /// What a Percolate server says about itself before anyone signs in.
 class PercolateServer {
   const PercolateServer({
@@ -858,8 +860,7 @@ class PercolateApi {
     );
     final names = await _names(rows.map((r) => r['user_id'] as String));
     return [
-      for (final r in rows)
-        (names[r['user_id']] ?? '', r['joined_at'] != null),
+      for (final r in rows) (names[r['user_id']] ?? '', r['joined_at'] != null),
     ];
   }
 
@@ -1115,16 +1116,13 @@ class PercolateApi {
 
   // -- report and block ------------------------------------------------------
 
-  Future<void> report(String kind, String subject, String reason) => _write(
-    'POST',
-    'reports',
-    {
-      'reporter_id': _me,
-      'subject_type': kind,
-      'subject_id': subject,
-      'reason': reason,
-    },
-  );
+  Future<void> report(String kind, String subject, String reason) =>
+      _write('POST', 'reports', {
+        'reporter_id': _me,
+        'subject_type': kind,
+        'subject_id': subject,
+        'reason': reason,
+      });
 
   /// Also ends the friendship and anything shared with them.
   Future<void> block(String person) =>
@@ -1214,16 +1212,13 @@ class PercolateApi {
     ];
   }
 
-  Future<void> post(String circle, String body, {double? spoilerAt}) => _write(
-    'POST',
-    'group_posts',
-    {
-      'group_id': circle,
-      'author_id': _me,
-      'body': body,
-      'spoiler_pct': ?spoilerAt,
-    },
-  );
+  Future<void> post(String circle, String body, {double? spoilerAt}) =>
+      _write('POST', 'group_posts', {
+        'group_id': circle,
+        'author_id': _me,
+        'body': body,
+        'spoiler_pct': ?spoilerAt,
+      });
 
   Future<void> deletePost(String id) =>
       _write('DELETE', 'group_posts?id=eq.$id');

@@ -3,113 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_moderation.dart';
-
-/// Loads something from the server, shows problems, and reloads after a change.
-class _Loaded<T> extends StatefulWidget {
-  const _Loaded({required this.load, required this.builder, super.key});
-
-  final Future<T> Function() load;
-
-  /// [act] runs a change and then loads again.
-  final Widget Function(
-    BuildContext context,
-    T data,
-    Future<void> Function(Future<void> Function()) act,
-  )
-  builder;
-
-  @override
-  State<_Loaded<T>> createState() => _LoadedState<T>();
-}
-
-class _LoadedState<T> extends State<_Loaded<T>> {
-  T? _data;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _run(null);
-  }
-
-  Future<void> _run(Future<void> Function()? change) async {
-    String? error;
-    try {
-      await change?.call();
-    } on PercolateException catch (e) {
-      error = e.message;
-    } catch (_) {
-      // not read up front: the first load runs from initState
-      if (mounted) error = context.l10n.percolateWentWrong;
-    }
-    try {
-      final data = await widget.load();
-      if (mounted) setState(() => _data = data);
-    } on PercolateException catch (e) {
-      error ??= e.message;
-    }
-    if (mounted) setState(() => _error = error);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final data = _data;
-    return Column(
-      children: [
-        if (_error != null)
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
-            ),
-          ),
-        Expanded(
-          child: data == null
-              ? Center(
-                  child: _error == null
-                      ? const CircularProgressIndicator()
-                      : TextButton(
-                          onPressed: () => _run(null),
-                          child: Text(context.l10n.retry),
-                        ),
-                )
-              : RefreshIndicator(
-                  onRefresh: () => _run(null),
-                  child: widget.builder(context, data, _run),
-                ),
-        ),
-      ],
-    );
-  }
-}
-
-/// One line of text from a dialog, or null when cancelled or left empty.
-Future<String?> _ask(BuildContext context, String label) async {
-  var text = '';
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
-      content: TextField(
-        autofocus: true,
-        decoration: InputDecoration(labelText: label),
-        onChanged: (v) => text = v,
-        onSubmitted: (_) => Navigator.pop(context, true),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, true),
-          child: Text(MaterialLocalizations.of(context).okButtonLabel),
-        ),
-      ],
-    ),
-  );
-  return ok == true && text.trim().isNotEmpty ? text.trim() : null;
-}
+import 'percolate_widgets.dart';
 
 typedef _Friends = (
   List<PercolateFriend>,
@@ -148,7 +42,7 @@ class PercolateTogether extends StatelessWidget {
     ),
   );
 
-  Widget _friends() => _Loaded<_Friends>(
+  Widget _friends() => PercolateLoaded<_Friends>(
     load: () async => (
       await api.friends(),
       await api.discoverable(),
@@ -221,7 +115,10 @@ class PercolateTogether extends StatelessWidget {
             leading: const Icon(Icons.add),
             title: Text(l10n.percolateFindFriend),
             onTap: () async {
-              final name = await _ask(context, l10n.percolateFindFriend);
+              final name = await percolateAsk(
+                context,
+                l10n.percolateFindFriend,
+              );
               if (name == null || !context.mounted) return;
               final messenger = ScaffoldMessenger.of(context);
               await act(() async {
@@ -271,9 +168,7 @@ class PercolateTogether extends StatelessWidget {
           ],
           for (final (id, name) in blocked)
             ListTile(
-              title: Text(
-                name.isEmpty ? l10n.percolateBlockedPerson : name,
-              ),
+              title: Text(name.isEmpty ? l10n.percolateBlockedPerson : name),
               subtitle: Text(l10n.percolateBlocked),
               trailing: TextButton(
                 onPressed: () => act(() => api.unblock(id)),
@@ -285,7 +180,7 @@ class PercolateTogether extends StatelessWidget {
     },
   );
 
-  Widget _circles() => _Loaded<List<PercolateCircle>>(
+  Widget _circles() => PercolateLoaded<List<PercolateCircle>>(
     load: api.circles,
     builder: (context, circles, act) {
       final l10n = context.l10n;
@@ -307,7 +202,7 @@ class PercolateTogether extends StatelessWidget {
             leading: const Icon(Icons.person_outline),
             title: Text(l10n.percolateJoinByCode),
             onTap: () async {
-              final code = await _ask(context, l10n.percolateInvite);
+              final code = await percolateAsk(context, l10n.percolateInvite);
               if (code != null) await act(() => api.joinByCode(code));
             },
           ),
@@ -338,7 +233,7 @@ class PercolateTogether extends StatelessWidget {
     },
   );
 
-  Widget _wishes() => _Loaded<List<PercolateWish>>(
+  Widget _wishes() => PercolateLoaded<List<PercolateWish>>(
     load: api.wishes,
     builder: (context, wishes, act) {
       final l10n = context.l10n;
@@ -613,10 +508,10 @@ class _PercolateCircleScreenState extends State<PercolateCircleScreen> {
     Future<void> Function(Future<void> Function()) act,
   ) async {
     final l10n = context.l10n;
-    final label = await _ask(context, l10n.percolateCheckpointName);
+    final label = await percolateAsk(context, l10n.percolateCheckpointName);
     if (label == null || !mounted) return;
     final percent = double.tryParse(
-      await _ask(context, l10n.percolateCheckpointAt) ?? '',
+      await percolateAsk(context, l10n.percolateCheckpointAt) ?? '',
     );
     if (percent == null) return;
     await act(
@@ -694,7 +589,7 @@ class _PercolateCircleScreenState extends State<PercolateCircleScreen> {
         ],
       ),
       body: SafeArea(
-        child: _Loaded<_Circle>(
+        child: PercolateLoaded<_Circle>(
           load: _load,
           builder: (context, data, act) {
             final (posts, book, marks, mine) = data;
@@ -833,7 +728,7 @@ class PercolateReviewsScreen extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: Text(book.title)),
     body: SafeArea(
-      child: _Loaded<List<PercolateReview>>(
+      child: PercolateLoaded<List<PercolateReview>>(
         load: () => api.reviews(book.workId!),
         builder: (context, reviews, act) {
           final l10n = context.l10n;

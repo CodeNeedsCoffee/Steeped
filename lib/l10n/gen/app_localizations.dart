@@ -4137,6 +4137,204 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Unblock'**
   String get percolateUnblock;
+
+  /// No description provided for @percolateLoading.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading'**
+  String get percolateLoading;
+
+  /// No description provided for @percolatePrivacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy and data'**
+  String get percolatePrivacy;
+
+  /// No description provided for @percolateYourName.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name'**
+  String get percolateYourName;
+
+  /// No description provided for @percolateAllowRequests.
+  ///
+  /// In en, this message translates to:
+  /// **'Let people send me friend requests'**
+  String get percolateAllowRequests;
+
+  /// No description provided for @percolateYourData.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data'**
+  String get percolateYourData;
+
+  /// No description provided for @percolateExport.
+  ///
+  /// In en, this message translates to:
+  /// **'Export my data'**
+  String get percolateExport;
+
+  /// No description provided for @percolateExportBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Save a copy of everything the server keeps about you.'**
+  String get percolateExportBody;
+
+  /// No description provided for @percolateExported.
+  ///
+  /// In en, this message translates to:
+  /// **'Your data was saved.'**
+  String get percolateExported;
+
+  /// No description provided for @percolateErase.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase listening history'**
+  String get percolateErase;
+
+  /// No description provided for @percolateEraseBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Removes your places, listening time and stats. Books, notes and reviews stay.'**
+  String get percolateEraseBody;
+
+  /// No description provided for @percolateEraseConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Your places in every book and your listening stats are removed for good.'**
+  String get percolateEraseConfirm;
+
+  /// No description provided for @percolateEraseAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Erase'**
+  String get percolateEraseAction;
+
+  /// No description provided for @percolateErased.
+  ///
+  /// In en, this message translates to:
+  /// **'Your history was erased.'**
+  String get percolateErased;
+
+  /// No description provided for @percolateBeforeLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Before you leave'**
+  String get percolateBeforeLeaving;
+
+  /// No description provided for @percolateOfferBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Offer my books to the admin'**
+  String get percolateOfferBooks;
+
+  /// No description provided for @percolateOfferBooksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Books the admin accepts stay on the server when you delete your account.'**
+  String get percolateOfferBooksBody;
+
+  /// No description provided for @percolateOfferedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{offered} of {total} offered. Any not accepted are deleted with your account.'**
+  String percolateOfferedCount(int offered, int total);
+
+  /// No description provided for @percolateCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get percolateCopied;
+
+  /// No description provided for @percolateSecurity.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in'**
+  String get percolateSecurity;
+
+  /// No description provided for @percolateRecoveryKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Save these codes somewhere safe. Each works once if you lose your authenticator, and they won\'t be shown again.'**
+  String get percolateRecoveryKeep;
+
+  /// No description provided for @percolateCopyCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy codes'**
+  String get percolateCopyCodes;
+
+  /// No description provided for @percolateSavedCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve saved them'**
+  String get percolateSavedCodes;
+
+  /// No description provided for @percolateTwoFactorOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in is off. Turn it on to need a code from an authenticator app when you sign in. Admins and guardians need it.'**
+  String get percolateTwoFactorOff;
+
+  /// No description provided for @percolateTwoFactorOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn on two-step sign-in'**
+  String get percolateTwoFactorOn;
+
+  /// No description provided for @percolateAuthenticatorSteps.
+  ///
+  /// In en, this message translates to:
+  /// **'Add this key to your authenticator app, then enter the code it shows.'**
+  String get percolateAuthenticatorSteps;
+
+  /// No description provided for @percolateCopyKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy key'**
+  String get percolateCopyKey;
+
+  /// No description provided for @percolateTwoFactorIsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in is on.'**
+  String get percolateTwoFactorIsOn;
+
+  /// No description provided for @percolateNewCodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Make new recovery codes'**
+  String get percolateNewCodes;
+
+  /// No description provided for @percolateTwoFactorOff2.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn off two-step sign-in'**
+  String get percolateTwoFactorOff2;
+
+  /// No description provided for @percolateTwoFactorOffBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Signing in will only need an emailed code.'**
+  String get percolateTwoFactorOffBody;
+
+  /// No description provided for @percolateUseRecovery.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a recovery code'**
+  String get percolateUseRecovery;
+
+  /// No description provided for @percolateRecoveryCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Recovery code'**
+  String get percolateRecoveryCode;
+
+  /// No description provided for @percolateRecoveryUsed.
+  ///
+  /// In en, this message translates to:
+  /// **'Two-step sign-in was removed. Set it up again when you can.'**
+  String get percolateRecoveryUsed;
 }
 
 class _AppLocalizationsDelegate
