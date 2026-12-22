@@ -15,6 +15,7 @@ import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
 import 'percolate_social.dart';
+import 'percolate_stats.dart';
 import 'percolate_switch.dart';
 
 /// A first, self-contained way to use a Percolate server: sign in, browse and
@@ -265,6 +266,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
               ),
             if (book.workId != null)
               ListTile(
+                leading: const Icon(Icons.edit_outlined),
+                title: Text(context.l10n.percolateReadElsewhere),
+                onTap: () => Navigator.pop(context, 'manual'),
+              ),
+            if (book.workId != null)
+              ListTile(
                 leading: const Icon(Icons.person_outline),
                 title: Text(context.l10n.percolateReadTogether),
                 onTap: () => Navigator.pop(context, 'tandem'),
@@ -332,6 +339,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         await offerReadFrom(context, ref, book, audio, ebook!);
         if (!mounted) return;
         await openPercolateReader(context, ref, book, ebook);
+      case 'manual':
+        await _enterProgress(book.workId!);
       case 'tandem':
         await _readTogether(book);
       case 'reviews':
@@ -397,6 +406,37 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       await _api.startTandem(book.id, friend);
       _notice = sent;
     });
+  }
+
+  Future<void> _enterProgress(String work) async {
+    var text = '';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        content: TextField(
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: context.l10n.percolateCheckpointAt,
+          ),
+          onChanged: (v) => text = v,
+          onSubmitted: (_) => Navigator.pop(context, true),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+        ],
+      ),
+    );
+    final percent = double.tryParse(text.trim());
+    if (ok != true || percent == null) return;
+    await _run(() => _api.setManualProgress(work, percent));
   }
 
   Future<void> _signOut() async {
@@ -644,6 +684,14 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 child: const Icon(Icons.more_vert),
               ),
               itemBuilder: (_) => [
+                PopupMenuItem(
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => PercolateStatsScreen(api: _api),
+                    ),
+                  ),
+                  child: Text(context.l10n.percolateStats),
+                ),
                 PopupMenuItem(
                   onTap: _showNotices,
                   child: Text(context.l10n.percolateNotices),

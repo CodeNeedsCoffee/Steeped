@@ -4035,6 +4035,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Saved. Open it with the Kindle app, or upload it at amazon.com/sendtokindle.'**
   String get percolateKindleSaved;
+
+  /// No description provided for @percolateStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Stats'**
+  String get percolateStats;
+
+  /// No description provided for @percolateHoursThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours this year'**
+  String get percolateHoursThisYear;
+
+  /// No description provided for @percolateHoursAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Hours all time'**
+  String get percolateHoursAllTime;
+
+  /// No description provided for @percolateStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Days in a row'**
+  String get percolateStreak;
+
+  /// No description provided for @percolateFinishedThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Books finished this year'**
+  String get percolateFinishedThisYear;
+
+  /// No description provided for @percolateGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'{done} of {goal} books'**
+  String percolateGoal(int done, int goal);
+
+  /// No description provided for @percolateSetGoal.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a goal for this year'**
+  String get percolateSetGoal;
+
+  /// No description provided for @percolateGoalQuestion.
+  ///
+  /// In en, this message translates to:
+  /// **'Books to finish this year'**
+  String get percolateGoalQuestion;
+
+  /// No description provided for @percolateReadElsewhere.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve read some on paper'**
+  String get percolateReadElsewhere;
 }
 
 class _AppLocalizationsDelegate

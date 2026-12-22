@@ -1343,5 +1343,15 @@
   "percolateContinueFromListening": "You've listened to {percent}% since you last read. Start reading from there?",
   "@percolateContinueFromListening": {"placeholders": {"percent": {"type": "int"}}},
   "percolateKindle": "Save a copy for Kindle",
-  "percolateKindleSaved": "Saved. Open it with the Kindle app, or upload it at amazon.com/sendtokindle."
+  "percolateKindleSaved": "Saved. Open it with the Kindle app, or upload it at amazon.com/sendtokindle.",
+  "percolateStats": "Stats",
+  "percolateHoursThisYear": "Hours this year",
+  "percolateHoursAllTime": "Hours all time",
+  "percolateStreak": "Days in a row",
+  "percolateFinishedThisYear": "Books finished this year",
+  "percolateGoal": "{done} of {goal} books",
+  "@percolateGoal": {"placeholders": {"done": {"type": "int"}, "goal": {"type": "int"}}},
+  "percolateSetGoal": "Set a goal for this year",
+  "percolateGoalQuestion": "Books to finish this year",
+  "percolateReadElsewhere": "I've read some on paper"
 }

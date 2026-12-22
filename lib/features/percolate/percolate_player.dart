@@ -11,6 +11,7 @@ import '../player/state/playback_controller.dart';
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
 import 'percolate_providers.dart';
+import 'percolate_stats.dart';
 
 /// Plays a Percolate book through the app's background player, so it has the
 /// lock-screen and notification controls. Progress is saved to Percolate only.
@@ -38,6 +39,7 @@ class PercolatePlayer {
   }
 
   Timer? _sleeper;
+  final _clock = ListeningClock();
   List<Duration> _lengths = const [];
   Timer? _saver;
   StreamSubscription<bool>? _playing;
@@ -143,11 +145,19 @@ class PercolatePlayer {
 
     _playing ??= _handler.playbackState.map((s) => s.playing).distinct().listen(
       (playing) {
-        if (!playing) unawaited(save());
+        if (playing && isLoaded) {
+          _clock.start(book.value!.id, DateTime.now());
+        } else {
+          unawaited(_saveSitting(stop: true));
+          unawaited(save());
+        }
       },
     );
     _saver ??= Timer.periodic(const Duration(seconds: 15), (_) {
-      if (_handler.player.playing) unawaited(save());
+      if (_handler.player.playing) {
+        unawaited(save());
+        unawaited(_saveSitting());
+      }
     });
     unawaited(_handler.play());
   }
@@ -165,6 +175,24 @@ class PercolatePlayer {
       if (local == null) rethrow;
     }
     return local?.position ?? Duration.zero;
+  }
+
+  /// Sends the time listened in this sitting. Each send replaces the last, so
+  /// a failed one is made up by the next.
+  Future<void> _saveSitting({bool stop = false}) async {
+    final sitting = _clock.read(DateTime.now(), stop: stop);
+    if (sitting == null || _api.session == null) return;
+    if (sitting.listened < const Duration(seconds: 10)) return;
+    try {
+      await _api.saveSitting(
+        sitting.id,
+        sitting.book,
+        sitting.started,
+        sitting.listened,
+      );
+    } catch (_) {
+      // the next save will try again
+    }
   }
 
   /// Saves the place in the whole book; skipped while lengths are unknown.

@@ -348,6 +348,25 @@ class PercolateNotice {
   final bool read;
 }
 
+class PercolateStats {
+  const PercolateStats({
+    required this.total,
+    required this.thisYear,
+    required this.days,
+    required this.finished,
+    this.goal,
+  });
+  final Duration total;
+  final Duration thisYear;
+
+  /// The days with listening, newest first.
+  final List<DateTime> days;
+
+  /// Books finished this year.
+  final int finished;
+  final int? goal;
+}
+
 class PercolateException implements Exception {
   PercolateException(this.message, [this.status]);
   final String message;
@@ -997,10 +1016,11 @@ class PercolateApi {
 
   /// How far I am into a work, by whichever copy or format is furthest.
   Future<double> myPercent(String work) async => [
-    for (final r in await _rows(
-      'progress?select=percent&work_id=eq.$work&user_id=eq.$_me',
-    ))
-      (r['percent'] as num).toDouble(),
+    for (final table in ['progress', 'manual_progress'])
+      for (final r in await _rows(
+        '$table?select=percent&work_id=eq.$work&user_id=eq.$_me',
+      ))
+        (r['percent'] as num).toDouble(),
   ].fold<double>(0, (a, b) => a > b ? a : b);
 
   // -- notices ---------------------------------------------------------------
@@ -1030,6 +1050,62 @@ class PercolateApi {
   /// Checks the book may go to a Kindle, and records that it did.
   Future<void> sendToKindle(String fileId) =>
       _rpc('send_to_kindle', {'p_file': fileId});
+
+  // -- stats -----------------------------------------------------------------
+
+  Future<void> saveSitting(
+    String id,
+    String bookId,
+    DateTime started,
+    Duration listened,
+  ) => _write(
+    'POST',
+    'listening_sessions?on_conflict=id',
+    {
+      'id': id,
+      'user_id': _me,
+      'book_id': bookId,
+      'started_at': started.toUtc().toIso8601String(),
+      'listened_ms': listened.inMilliseconds.clamp(0, 86400000),
+    },
+    const {'Prefer': 'resolution=merge-duplicates'},
+  );
+
+  Future<PercolateStats> stats(int year) async {
+    final j =
+        await _rpc('my_stats', {
+              'p_year': year,
+              'p_utc_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
+            })
+            as Map<String, dynamic>;
+    return PercolateStats(
+      total: Duration(milliseconds: (j['total_ms'] as num).toInt()),
+      thisYear: Duration(milliseconds: (j['year_ms'] as num).toInt()),
+      days: [for (final d in j['days'] as List) DateTime.parse(d as String)],
+      finished: j['finished'] as int,
+      goal: j['goal'] as int?,
+    );
+  }
+
+  Future<void> setGoal(int year, int books) => _write(
+    'POST',
+    'reading_goals?on_conflict=user_id,year',
+    {'user_id': _me, 'year': year, 'books': books},
+    const {'Prefer': 'resolution=merge-duplicates'},
+  );
+
+  /// How far I've got on paper or somewhere else. Kept private.
+  Future<void> setManualProgress(String work, double percent) => _write(
+    'POST',
+    'manual_progress?on_conflict=user_id,work_id',
+    {
+      'user_id': _me,
+      'work_id': work,
+      'percent': percent.clamp(0, 100),
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    },
+    const {'Prefer': 'resolution=merge-duplicates'},
+  );
 
   // -- circles ---------------------------------------------------------------
 

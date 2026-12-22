@@ -2346,4 +2346,33 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get percolateKindleSaved =>
       'Saved. Open it with the Kindle app, or upload it at amazon.com/sendtokindle.';
+
+  @override
+  String get percolateStats => 'Stats';
+
+  @override
+  String get percolateHoursThisYear => 'Hours this year';
+
+  @override
+  String get percolateHoursAllTime => 'Hours all time';
+
+  @override
+  String get percolateStreak => 'Days in a row';
+
+  @override
+  String get percolateFinishedThisYear => 'Books finished this year';
+
+  @override
+  String percolateGoal(int done, int goal) {
+    return '$done of $goal books';
+  }
+
+  @override
+  String get percolateSetGoal => 'Set a goal for this year';
+
+  @override
+  String get percolateGoalQuestion => 'Books to finish this year';
+
+  @override
+  String get percolateReadElsewhere => 'I\'ve read some on paper';
 }
