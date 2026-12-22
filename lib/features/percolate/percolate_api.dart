@@ -539,6 +539,23 @@ class PercolateApi {
     Map<String, String> headers = const {},
   ]) => _send(method, '$_rest/$query', data: data, headers: headers);
 
+  // -- highlights and bookmarks ----------------------------------------------
+
+  Future<List<Map<String, dynamic>>> notes(
+    String table,
+    String select,
+    String bookId,
+  ) => _rows('$table?select=$select&book_id=eq.$bookId&user_id=eq.$_me');
+
+  Future<void> addNote(String table, String bookId, Map<String, Object?> row) =>
+      _write('POST', table, {...row, 'user_id': _me, 'book_id': bookId});
+
+  Future<void> changeNote(String table, String id, Map<String, Object?> row) =>
+      _write('PATCH', '$table?id=eq.$id', row);
+
+  Future<void> removeNote(String table, String id) =>
+      _write('DELETE', '$table?id=eq.$id');
+
   // -- friends ---------------------------------------------------------------
 
   Future<Map<String, String>> _names(Iterable<String> ids) async {

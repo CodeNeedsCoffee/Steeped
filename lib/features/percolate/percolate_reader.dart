@@ -13,6 +13,7 @@ import '../../models/media_progress.dart';
 import '../ebook/comic_reader_screen.dart';
 import '../ebook/data/ebook_repository.dart';
 import '../ebook/data/pending_ebook_progress_store.dart';
+import '../ebook/data/reading_position.dart';
 import '../ebook/epub_reader_screen.dart';
 import '../ebook/pdf_reader_screen.dart';
 import '../ebook/state/ebook_providers.dart';
@@ -20,6 +21,7 @@ import '../library/state/library_providers.dart';
 import '../player/data/progress_repository.dart';
 import '../player/state/playback_controller.dart';
 import 'percolate_api.dart';
+import 'percolate_notes.dart';
 import 'percolate_providers.dart';
 
 /// Opens a Percolate ebook or comic in Steeped's own readers. The services the
@@ -88,9 +90,38 @@ Future<void> openPercolateReader(
 }
 
 class PercolateEbookRepository extends EbookRepository {
-  PercolateEbookRepository(this._api, AppDatabase db) : super(Dio(), db);
+  PercolateEbookRepository(this._api, AppDatabase db) : super(Dio(), db) {
+    _notes = PercolateNotes(
+      _api,
+      (key) async => (await (db.select(
+        db.keyValueEntries,
+      )..where((t) => t.key.equals(key))).getSingleOrNull())?.value,
+      (key, value) => db
+          .into(db.keyValueEntries)
+          .insertOnConflictUpdate(
+            KeyValueEntriesCompanion.insert(key: key, value: value),
+          ),
+    );
+  }
 
   final PercolateApi _api;
+  late final PercolateNotes _notes;
+
+  @override
+  Future<List<EbookHighlight>> loadHighlights(String itemId) =>
+      _notes.loadHighlights(itemId);
+
+  @override
+  Future<void> saveHighlights(String itemId, List<EbookHighlight> items) =>
+      _notes.saveHighlights(itemId, items);
+
+  @override
+  Future<List<EbookBookmark>> loadBookmarks(String itemId) =>
+      _notes.loadBookmarks(itemId);
+
+  @override
+  Future<void> saveBookmarks(String itemId, List<EbookBookmark> bookmarks) =>
+      _notes.saveBookmarks(itemId, bookmarks);
 
   Future<File> _file(LibraryItemDetail item) async {
     final docs = await getApplicationDocumentsDirectory();
