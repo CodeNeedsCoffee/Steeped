@@ -103,7 +103,7 @@ class _PercolateSecurityScreenState extends State<PercolateSecurityScreen> {
                       context,
                       title: l10n.percolateTwoFactorOff2,
                       body: l10n.percolateTwoFactorOffBody,
-                      action: l10n.percolateRemove,
+                      action: l10n.percolateTwoFactorOff2,
                     )) {
                       await act(() async {
                         for (final f in factors) {

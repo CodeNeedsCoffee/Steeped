@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_circles.dart';
 import 'percolate_moderation.dart';
 import 'percolate_releases.dart';
 import 'percolate_shelves.dart';
@@ -215,7 +216,14 @@ class PercolateTogether extends StatelessWidget {
             title: Text(l10n.percolateJoinByCode),
             onTap: () async {
               final code = await percolateAsk(context, l10n.percolateInvite);
-              if (code != null) await act(() => api.joinByCode(code));
+              if (code != null) {
+                await act(() async {
+                  final id = await api.joinByCode(code);
+                  if (context.mounted) {
+                    await percolateOfferProgress(context, api, id);
+                  }
+                });
+              }
             },
           ),
           if (circles.isEmpty) ListTile(title: Text(l10n.percolateNoCircles)),
@@ -225,7 +233,12 @@ class PercolateTogether extends StatelessWidget {
               trailing: c.joined
                   ? null
                   : TextButton(
-                      onPressed: () => act(() => api.joinCircle(c.id)),
+                      onPressed: () => act(() async {
+                        await api.joinCircle(c.id);
+                        if (context.mounted) {
+                          await percolateOfferProgress(context, api, c.id);
+                        }
+                      }),
                       child: Text(l10n.percolateJoin),
                     ),
               onTap: c.joined
@@ -582,6 +595,13 @@ class _PercolateCircleScreenState extends State<PercolateCircleScreen> {
         actions: [
           PopupMenuButton<void>(
             itemBuilder: (_) => [
+              PopupMenuItem(
+                onTap: () => percolateOpen(
+                  context,
+                  PercolateMembersScreen(api: api, circle: circle),
+                ),
+                child: Text(l10n.percolateMembers),
+              ),
               if (circle.owned) ...[
                 PopupMenuItem(
                   onTap: _invite,

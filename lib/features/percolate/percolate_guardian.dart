@@ -174,7 +174,7 @@ class PercolateChildScreen extends StatelessWidget {
                 ListTile(
                   title: Text(b.title),
                   trailing: IconButton(
-                    tooltip: l10n.percolateRemove,
+                    tooltip: l10n.percolateTakeOut,
                     icon: const Icon(Icons.close),
                     onPressed: () =>
                         act(() => api.approveBook(id, b.id, false)),

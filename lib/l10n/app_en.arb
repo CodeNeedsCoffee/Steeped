@@ -1553,5 +1553,21 @@
   "percolatePairCode": "Make a sign-in code",
   "percolatePairCodeBody": "Type it on their device within 10 minutes.",
   "percolateGuardianCode": "Code from your guardian",
-  "percolateUseGuardianCode": "Use a code from your guardian"
+  "percolateUseGuardianCode": "Use a code from your guardian",
+  "percolateLent": "Lent to you while you listen together. It can't be downloaded or sent on.",
+  "percolateOwner": "Owner",
+  "percolateModerator": "Moderator",
+  "percolateRemoveMember": "Remove {name}?",
+  "@percolateRemoveMember": {"placeholders": {"name": {"type": "String"}}},
+  "percolateRemoveMemberBody": "They leave the circle and can't see its posts.",
+  "percolateReports": "Reports to handle",
+  "percolateNoReports": "Nothing to handle.",
+  "percolateContentGone": "You can't see what was reported.",
+  "percolateReportedBecause": "Reported: {reason}",
+  "@percolateReportedBecause": {"placeholders": {"reason": {"type": "String"}}},
+  "percolateHandled": "Mark handled",
+  "percolateShareProgressCircle": "Share your progress?",
+  "percolateShareProgressCircleBody": "Let this circle's members see how far you are in {title}.",
+  "@percolateShareProgressCircleBody": {"placeholders": {"title": {"type": "String"}}},
+  "percolateTakeOut": "Remove"
 }

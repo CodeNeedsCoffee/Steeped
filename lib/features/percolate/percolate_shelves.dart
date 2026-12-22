@@ -37,7 +37,7 @@ class PercolateShelvesScreen extends StatelessWidget {
                       ListTile(
                         title: Text(title),
                         trailing: IconButton(
-                          tooltip: l10n.percolateRemove,
+                          tooltip: l10n.percolateTakeOut,
                           icon: const Icon(Icons.close),
                           onPressed: () =>
                               act(() => api.setOnShelf(s, id, false)),

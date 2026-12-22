@@ -5205,6 +5205,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use a code from your guardian'**
   String get percolateUseGuardianCode;
+
+  /// No description provided for @percolateLent.
+  ///
+  /// In en, this message translates to:
+  /// **'Lent to you while you listen together. It can\'t be downloaded or sent on.'**
+  String get percolateLent;
+
+  /// No description provided for @percolateOwner.
+  ///
+  /// In en, this message translates to:
+  /// **'Owner'**
+  String get percolateOwner;
+
+  /// No description provided for @percolateModerator.
+  ///
+  /// In en, this message translates to:
+  /// **'Moderator'**
+  String get percolateModerator;
+
+  /// No description provided for @percolateRemoveMember.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String percolateRemoveMember(String name);
+
+  /// No description provided for @percolateRemoveMemberBody.
+  ///
+  /// In en, this message translates to:
+  /// **'They leave the circle and can\'t see its posts.'**
+  String get percolateRemoveMemberBody;
+
+  /// No description provided for @percolateReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports to handle'**
+  String get percolateReports;
+
+  /// No description provided for @percolateNoReports.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing to handle.'**
+  String get percolateNoReports;
+
+  /// No description provided for @percolateContentGone.
+  ///
+  /// In en, this message translates to:
+  /// **'You can\'t see what was reported.'**
+  String get percolateContentGone;
+
+  /// No description provided for @percolateReportedBecause.
+  ///
+  /// In en, this message translates to:
+  /// **'Reported: {reason}'**
+  String percolateReportedBecause(String reason);
+
+  /// No description provided for @percolateHandled.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark handled'**
+  String get percolateHandled;
+
+  /// No description provided for @percolateShareProgressCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Share your progress?'**
+  String get percolateShareProgressCircle;
+
+  /// No description provided for @percolateShareProgressCircleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Let this circle\'s members see how far you are in {title}.'**
+  String percolateShareProgressCircleBody(String title);
+
+  /// No description provided for @percolateTakeOut.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get percolateTakeOut;
 }
 
 class _AppLocalizationsDelegate

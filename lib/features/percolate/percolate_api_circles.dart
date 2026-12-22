@@ -1,0 +1,82 @@
+part of 'percolate_api.dart';
+
+/// Something reported that I'm responsible for looking at.
+typedef PercolateReport = ({
+  String id,
+  String kind,
+  String reason,
+  DateTime at,
+
+  /// What was reported and who wrote it, when I may still read it.
+  String? content,
+  String? authorId,
+  String? author,
+});
+
+/// Circle members and the reports moderators and admins deal with.
+extension PercolateCircleApi on PercolateApi {
+  /// (person, name, role) for a circle I belong to.
+  Future<List<(String, String, String)>> circleMembers(String circle) async {
+    final rows = await _rows(
+      'group_members?select=user_id,role&group_id=eq.$circle&order=joined_at',
+    );
+    final names = await _names(rows.map((r) => r['user_id'] as String));
+    return [
+      for (final r in rows)
+        (
+          r['user_id'] as String,
+          names[r['user_id']] ?? '',
+          r['role'] as String,
+        ),
+    ];
+  }
+
+  Future<void> removeMember(String circle, String person) =>
+      _write('DELETE', 'group_members?group_id=eq.$circle&user_id=eq.$person');
+
+  /// My own copy of a circle's book, if I have one.
+  Future<String?> myCopy(String work) async {
+    final rows = await _rows(
+      'books?select=id&work_id=eq.$work&deleted_at=is.null&limit=1',
+    );
+    return rows.firstOrNull?['id'] as String?;
+  }
+
+  /// Open reports the server lets me handle: a moderator gets their circle's
+  /// posts, an admin everything.
+  Future<List<PercolateReport>> reportsToHandle() async {
+    const tables = {
+      'post': ('group_posts', 'body', 'author_id'),
+      'review': ('reviews', 'body', 'user_id'),
+      'bookmark': ('bookmarks', 'note', 'user_id'),
+    };
+    final out = <PercolateReport>[];
+    for (final r in await _rows(
+      'reports?select=id,subject_type,subject_id,reason,created_at'
+      '&resolved_at=is.null&order=created_at&limit=100',
+    )) {
+      final table = tables[r['subject_type']];
+      final subject = table == null
+          ? null
+          : (await _rows(
+              '${table.$1}?select=${table.$2},${table.$3}'
+              '&id=eq.${r['subject_id']}',
+            )).firstOrNull;
+      final authorId = subject?[table!.$3] as String?;
+      out.add((
+        id: r['id'] as String,
+        kind: r['subject_type'] as String,
+        reason: r['reason'] as String,
+        at: DateTime.parse(r['created_at'] as String).toLocal(),
+        content: subject?[table!.$2] as String?,
+        authorId: authorId,
+        author: authorId == null ? null : (await _names([authorId]))[authorId],
+      ));
+    }
+    return out;
+  }
+
+  Future<void> resolveReport(String id) async {
+    await _rpc('resolve_report', {'p_id': id});
+  }
+}

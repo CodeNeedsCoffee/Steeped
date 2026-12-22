@@ -2988,4 +2988,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateUseGuardianCode => 'Use a code from your guardian';
+
+  @override
+  String get percolateLent =>
+      'Lent to you while you listen together. It can\'t be downloaded or sent on.';
+
+  @override
+  String get percolateOwner => 'Owner';
+
+  @override
+  String get percolateModerator => 'Moderator';
+
+  @override
+  String percolateRemoveMember(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get percolateRemoveMemberBody =>
+      'They leave the circle and can\'t see its posts.';
+
+  @override
+  String get percolateReports => 'Reports to handle';
+
+  @override
+  String get percolateNoReports => 'Nothing to handle.';
+
+  @override
+  String get percolateContentGone => 'You can\'t see what was reported.';
+
+  @override
+  String percolateReportedBecause(String reason) {
+    return 'Reported: $reason';
+  }
+
+  @override
+  String get percolateHandled => 'Mark handled';
+
+  @override
+  String get percolateShareProgressCircle => 'Share your progress?';
+
+  @override
+  String percolateShareProgressCircleBody(String title) {
+    return 'Let this circle\'s members see how far you are in $title.';
+  }
+
+  @override
+  String get percolateTakeOut => 'Remove';
 }

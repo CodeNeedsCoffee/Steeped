@@ -1,0 +1,96 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:steeped/features/percolate/percolate_api.dart';
+import 'package:steeped/features/percolate/percolate_circles.dart';
+
+import 'fake_server.dart';
+
+void main() {
+  testWidgets('a moderator sees the reported post and marks it handled', (
+    tester,
+  ) async {
+    final server = FakeServer({
+      '/rest/v1/reports': [
+        {
+          'id': 'r1',
+          'subject_type': 'post',
+          'subject_id': 'p1',
+          'reason': 'rude',
+          'created_at': '2026-12-01T00:00:00Z',
+        },
+      ],
+      '/rest/v1/group_posts': [
+        {'body': 'you all have bad taste', 'author_id': 'x'},
+      ],
+      '/rest/v1/profiles': [
+        {'id': 'x', 'display_name': 'Xan'},
+      ],
+    });
+    await tester.pumpWidget(app(PercolateReportsScreen(api: fakeApi(server))));
+    await tester.pumpAndSettle();
+    expect(find.text('you all have bad taste'), findsOneWidget);
+    expect(find.textContaining('Reported: rude'), findsOneWidget);
+    await tester.tap(find.text('Mark handled'));
+    await tester.pumpAndSettle();
+    expect(server.last('POST', '/rest/v1/rpc/resolve_report').body, {
+      'p_id': 'r1',
+    });
+  });
+
+  testWidgets('only the owner can remove a member', (tester) async {
+    final server = FakeServer({
+      '/rest/v1/group_members': [
+        {'user_id': 'me', 'role': 'owner'},
+        {'user_id': 'x', 'role': 'member'},
+      ],
+      '/rest/v1/profiles': [
+        {'id': 'x', 'display_name': 'Xan'},
+      ],
+    });
+    Future<void> open({required bool owned}) async {
+      // start the app afresh each time
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(
+        app(
+          PercolateMembersScreen(
+            api: fakeApi(server),
+            circle: PercolateCircle(
+              id: 'g',
+              name: 'Club',
+              open: true,
+              owned: owned,
+              joined: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await open(owned: false);
+    expect(find.text('Remove'), findsNothing);
+    await open(owned: true);
+    await tester.tap(find.text('Remove'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove').last);
+    await tester.pumpAndSettle();
+    expect(
+      server.last('DELETE', '/rest/v1/group_members').query['user_id'],
+      'eq.x',
+    );
+  });
+
+  test('a lent file says so', () async {
+    final api = fakeApi(
+      FakeServer({
+        '/api/v1/books/b/files': {
+          'access': 'loan',
+          'files': [
+            {'id': 'f', 'kind': 'audio'},
+          ],
+        },
+      }),
+    );
+    expect((await api.files('b')).single.lent, isTrue);
+  });
+}

@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 
 part 'percolate_api_account.dart';
 part 'percolate_api_book.dart';
+part 'percolate_api_circles.dart';
 part 'percolate_api_follow.dart';
 part 'percolate_api_guardian.dart';
 part 'percolate_api_upload.dart';
@@ -170,7 +171,11 @@ class PercolateFile {
     required this.duration,
     this.mime = '',
     this.size = 0,
+    this.lent = false,
   });
+
+  /// Lent by whoever is listening with me: streaming only, never kept.
+  final bool lent;
 
   final String id;
   final String kind;
@@ -553,6 +558,7 @@ class PercolateApi {
           duration: Duration(milliseconds: (f['duration_ms'] as int?) ?? 0),
           mime: (f['mime_type'] as String?) ?? '',
           size: (f['size_bytes'] as int?) ?? 0,
+          lent: body['access'] == 'loan',
         ),
     ];
   }
@@ -1210,8 +1216,9 @@ class PercolateApi {
   Future<void> joinCircle(String id) =>
       _write('POST', 'rpc/join_open_group', {'p_group': id});
 
-  Future<void> joinByCode(String code) =>
-      _write('POST', 'rpc/join_group', {'p_code': code});
+  /// The circle joined.
+  Future<String> joinByCode(String code) async =>
+      await _rpc('join_group', {'p_code': code}) as String;
 
   /// An invite code for a circle I own, good for a week.
   Future<String> circleInvite(String id) async {

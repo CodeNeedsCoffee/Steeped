@@ -8,6 +8,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
+import 'percolate_circles.dart';
 import 'percolate_controls.dart';
 import 'percolate_downloads.dart';
 import 'percolate_guardian.dart';
@@ -61,6 +62,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   String? _factor;
   int _tab = 0;
   int _unread = 0;
+  bool _hasReports = false;
   Set<String> _downloaded = const {};
   double? _downloading;
 
@@ -210,6 +212,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   /// The count is a nicety: failing to read it shows nothing.
   Future<void> _countNotices() async {
     try {
+      _hasReports = (await _api.reportsToHandle()).isNotEmpty;
       _unread = await _api.unreadNotices();
     } on PercolateException {
       _unread = 0;
@@ -237,6 +240,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       }
     });
     if (!mounted || _error != null) return;
+    final lent = files.any((f) => f.lent);
     final audio = files.where((f) => f.kind == 'audio').toList();
     final ebook = files
         .where((f) => f.kind == 'ebook' && f.ebookFormat != null)
@@ -270,7 +274,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 title: Text(context.l10n.bookmarks),
                 onTap: () => Navigator.pop(context, 'bookmarks'),
               ),
-            if (audio.isNotEmpty && kept == null)
+            if (audio.isNotEmpty && kept == null && !lent)
               ListTile(
                 leading: const Icon(Icons.download_outlined),
                 title: Text(context.l10n.percolateDownload),
@@ -288,7 +292,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 title: Text(context.l10n.percolateRead),
                 onTap: () => Navigator.pop(context, 'read'),
               ),
-            if (ebook != null && ebook.ebookFormat != 'cbz')
+            if (ebook != null && ebook.ebookFormat != 'cbz' && !lent)
               ListTile(
                 leading: const Icon(Icons.upload_outlined),
                 title: Text(context.l10n.percolateKindle),
@@ -312,6 +316,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                 title: Text(context.l10n.percolateReviews),
                 onTap: () => Navigator.pop(context, 'reviews'),
               ),
+            if (lent) ListTile(title: Text(context.l10n.percolateLent)),
             if (audio.isEmpty && ebook == null)
               ListTile(title: Text(context.l10n.percolateNothingToOpen)),
           ],
@@ -389,15 +394,17 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
 
   /// Opens the shared book and keeps step with the others.
   Future<void> _joinJam(String jam, String bookId) => _run(() async {
+    // joining first: whoever is listening may lend me a book I don't have
+    await _api.joinJam(jam);
     var book = _books.where((b) => b.id == bookId).firstOrNull;
     if (book == null) {
       await _loadBooks();
       book = _books.where((b) => b.id == bookId).firstOrNull;
     }
     if (book == null) {
+      await _api.leaveJam(jam, host: false);
       throw PercolateException(_notYours);
     }
-    await _api.joinJam(jam);
     final audio = [
       for (final f in await _api.files(bookId))
         if (f.kind == 'audio') f,
@@ -648,6 +655,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       (l10n.percolateInvites, page(PercolateInvitesScreen(api: _api))),
       (l10n.percolateShelves, page(PercolateShelvesScreen(api: _api))),
       (l10n.percolateDeletedBooks, page(PercolateDeletedScreen(api: _api))),
+      if (_hasReports)
+        (l10n.percolateReports, page(PercolateReportsScreen(api: _api))),
       (l10n.percolateGuardian, page(PercolateGuardianScreen(api: _api))),
       (l10n.percolatePrivacy, page(PercolatePrivacyScreen(api: _api))),
       (l10n.percolateSecurity, page(PercolateSecurityScreen(api: _api))),
