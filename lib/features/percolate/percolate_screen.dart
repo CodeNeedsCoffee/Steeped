@@ -1,40 +1,34 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:just_audio/just_audio.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_controls.dart';
+import 'percolate_player.dart';
+import 'percolate_providers.dart';
+import 'percolate_reader.dart';
+import 'percolate_social.dart';
 
 /// A first, self-contained way to use a Percolate server: sign in, browse and
 /// listen. It does not yet share Steeped's library screens, downloads or
 /// lock-screen controls.
-class PercolateScreen extends StatefulWidget {
-  const PercolateScreen({super.key, this.dio});
-
-  /// Replaced in tests.
-  final Dio? dio;
+class PercolateScreen extends ConsumerStatefulWidget {
+  const PercolateScreen({super.key});
 
   @override
-  State<PercolateScreen> createState() => _PercolateScreenState();
+  ConsumerState<PercolateScreen> createState() => _PercolateScreenState();
 }
 
-enum _Step { loading, server, email, code, library }
+enum _Step { loading, server, email, code, factor, library }
 
-class _PercolateScreenState extends State<PercolateScreen> {
+class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   static const _storage = FlutterSecureStorage();
-  static const _serverKey = 'percolate_server';
-  static const _sessionKey = 'percolate_session';
 
-  late final PercolateApi _api = PercolateApi(
-    dio: widget.dio,
-    onSession: (s) => s == null
-        ? _storage.delete(key: _sessionKey)
-        : _storage.write(key: _sessionKey, value: jsonEncode(s.toJson())),
-  );
+  late final PercolateApi _api = ref.read(percolateApiProvider);
 
   final _address = TextEditingController();
   final _email = TextEditingController();
@@ -48,11 +42,8 @@ class _PercolateScreenState extends State<PercolateScreen> {
   String? _notice;
   bool _busy = false;
   List<PercolateBook> _books = const [];
-
-  AudioPlayer? _player;
-  PercolateBook? _playing;
-  List<Duration> _lengths = const [];
-  Timer? _saver;
+  String? _factor;
+  int _tab = 0;
 
   @override
   void initState() {
@@ -62,9 +53,6 @@ class _PercolateScreenState extends State<PercolateScreen> {
 
   @override
   void dispose() {
-    _saver?.cancel();
-    unawaited(_save());
-    _player?.dispose();
     for (final c in [_address, _email, _code, _invite, _username, _search]) {
       c.dispose();
     }
@@ -73,8 +61,8 @@ class _PercolateScreenState extends State<PercolateScreen> {
 
   Future<void> _restore() async {
     try {
-      final server = await _storage.read(key: _serverKey);
-      final session = await _storage.read(key: _sessionKey);
+      final server = await _storage.read(key: percolateServerKey);
+      final session = await _storage.read(key: percolateSessionKey);
       if (server != null) {
         _api.server = PercolateServer.fromJson(
           jsonDecode(server) as Map<String, dynamic>,
@@ -86,7 +74,7 @@ class _PercolateScreenState extends State<PercolateScreen> {
           jsonDecode(session) as Map<String, dynamic>,
         );
         _step = _Step.library;
-        await _run(_loadBooks);
+        await _run(_enter);
         return;
       }
     } catch (_) {
@@ -95,6 +83,18 @@ class _PercolateScreenState extends State<PercolateScreen> {
     if (mounted) {
       setState(() => _step = _api.server == null ? _Step.server : _Step.email);
     }
+  }
+
+  /// Asks for the second factor when one is due, otherwise opens the library.
+  Future<void> _enter() async {
+    _factor = await _api.pendingFactor();
+    if (_factor != null) {
+      _code.clear();
+      _step = _Step.factor;
+      return;
+    }
+    _step = _Step.library;
+    await _loadBooks();
   }
 
   /// Runs one action, showing progress and any problem.
@@ -109,7 +109,10 @@ class _PercolateScreenState extends State<PercolateScreen> {
       await action();
     } on PercolateException catch (e) {
       _error = e.message;
-      if (_api.session == null && _step == _Step.library) _step = _Step.email;
+      if (_api.session == null &&
+          (_step == _Step.library || _step == _Step.factor)) {
+        _step = _Step.email;
+      }
     } catch (_) {
       _error = wentWrong;
     }
@@ -118,7 +121,10 @@ class _PercolateScreenState extends State<PercolateScreen> {
 
   Future<void> _connect() => _run(() async {
     final server = await _api.discover(_address.text);
-    await _storage.write(key: _serverKey, value: jsonEncode(server.toJson()));
+    await _storage.write(
+      key: percolateServerKey,
+      value: jsonEncode(server.toJson()),
+    );
     _step = _Step.email;
   });
 
@@ -137,67 +143,78 @@ class _PercolateScreenState extends State<PercolateScreen> {
       final username = _username.text.trim().toLowerCase();
       await _api.redeemInvite(invite, username, username);
     }
-    _step = _Step.library;
-    await _loadBooks();
+    await _enter();
+  });
+
+  Future<void> _passFactor() => _run(() async {
+    await _api.passFactor(_factor!, _code.text.trim());
+    await _enter();
   });
 
   Future<void> _loadBooks() async => _books = await _api.books();
 
-  Future<void> _play(PercolateBook book) {
-    final noAudio = context.l10n.percolateNoAudio;
-    return _run(() async {
-      await _save();
-      final files = (await _api.files(
-        book.id,
-      )).where((f) => f.kind == 'audio').toList();
-      if (files.isEmpty) {
-        throw PercolateException(noAudio);
-      }
-      final player = _player ??= AudioPlayer();
-      final sources = [
-        for (final f in files)
-          AudioSource.uri(Uri.parse(await _api.streamUrl(f.id))),
-      ];
-      _lengths = [for (final f in files) f.duration];
-      final at = trackAt(_lengths, await _api.savedPosition(book.id));
-      await player.setAudioSources(
-        sources,
-        initialIndex: at.index,
-        initialPosition: at.offset,
-      );
-      _playing = book;
-      unawaited(player.play());
-      _saver ??= Timer.periodic(const Duration(seconds: 15), (_) {
-        if (_player?.playing ?? false) unawaited(_save());
-      });
-    });
-  }
-
-  /// Saves the place in the whole book; skipped while lengths are unknown.
-  Future<void> _save() async {
-    final player = _player;
-    final book = _playing;
-    if (player == null || book == null || _api.session == null) return;
-    final index = player.currentIndex ?? 0;
-    if (_lengths.take(index).any((d) => d == Duration.zero)) return;
-    final total = _lengths.fold(Duration.zero, (a, b) => a + b);
-    try {
-      await _api.saveProgress(
-        book.id,
-        bookPosition(_lengths, index, player.position),
-        total,
-      );
-    } catch (_) {
-      // the next save will try again
+  Future<void> _open(PercolateBook book) async {
+    var files = const <PercolateFile>[];
+    await _run(() async => files = await _api.files(book.id));
+    if (!mounted || _error != null) return;
+    final audio = files.where((f) => f.kind == 'audio').toList();
+    final ebook = files
+        .where((f) => f.kind == 'ebook' && f.ebookFormat != null)
+        .firstOrNull;
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            ListTile(
+              title: Text(book.title),
+              subtitle: book.authors.isEmpty ? null : Text(book.authors),
+            ),
+            if (audio.isNotEmpty)
+              ListTile(
+                leading: const Icon(Icons.play_arrow),
+                title: Text(context.l10n.percolateListen),
+                onTap: () => Navigator.pop(context, 'listen'),
+              ),
+            if (ebook != null)
+              ListTile(
+                leading: const Icon(Icons.menu_book),
+                title: Text(context.l10n.percolateRead),
+                onTap: () => Navigator.pop(context, 'read'),
+              ),
+            if (book.workId != null)
+              ListTile(
+                leading: const Icon(Icons.bookmark_border),
+                title: Text(context.l10n.percolateReviews),
+                onTap: () => Navigator.pop(context, 'reviews'),
+              ),
+            if (audio.isEmpty && ebook == null)
+              ListTile(title: Text(context.l10n.percolateNothingToOpen)),
+          ],
+        ),
+      ),
+    );
+    if (!mounted) return;
+    switch (choice) {
+      case 'listen':
+        await _run(() => ref.read(percolatePlayerProvider).play(book, audio));
+      case 'read':
+        await openPercolateReader(context, ref, book, ebook!);
+      case 'reviews':
+        await Navigator.of(context).push(
+          MaterialPageRoute<void>(
+            builder: (_) => PercolateReviewsScreen(api: _api, book: book),
+          ),
+        );
     }
   }
 
   Future<void> _signOut() async {
-    await _save();
-    await _player?.stop();
+    await ref.read(percolatePlayerProvider).stop();
     _api.signOut();
     setState(() {
-      _playing = null;
+      _books = const [];
       _step = _Step.email;
     });
   }
@@ -248,8 +265,7 @@ class _PercolateScreenState extends State<PercolateScreen> {
     if (agreed != true || !mounted) return;
     await _run(() async {
       await _api.deleteAccount();
-      await _player?.stop();
-      _playing = null;
+      await ref.read(percolatePlayerProvider).stop();
       _books = const [];
       _email.clear();
       _code.clear();
@@ -299,7 +315,7 @@ class _PercolateScreenState extends State<PercolateScreen> {
     ),
   );
 
-  Widget _library() {
+  Widget _library(PercolatePlayer player) {
     final q = _search.text.toLowerCase();
     final shown = _books
         .where((b) => '${b.title} ${b.authors}'.toLowerCase().contains(q))
@@ -323,79 +339,41 @@ class _PercolateScreenState extends State<PercolateScreen> {
         Expanded(
           child: RefreshIndicator(
             onRefresh: () => _run(_loadBooks),
-            child: ListView(
-              children: [
-                if (shown.isEmpty && !_busy)
-                  ListTile(title: Text(context.l10n.percolateNoBooks)),
-                for (final b in shown)
-                  ListTile(
+            child: ValueListenableBuilder(
+              valueListenable: player.book,
+              builder: (context, playing, _) => ListView.builder(
+                itemCount: shown.isEmpty ? 1 : shown.length,
+                itemBuilder: (context, i) {
+                  if (shown.isEmpty) {
+                    return _busy
+                        ? const SizedBox.shrink()
+                        : ListTile(title: Text(context.l10n.percolateNoBooks));
+                  }
+                  final b = shown[i];
+                  return ListTile(
+                    leading: SizedBox.square(
+                      dimension: 48,
+                      child: Image.network(
+                        _api.coverUrl(b.id),
+                        headers: _api.authHeaders,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Icon(Icons.menu_book),
+                      ),
+                    ),
                     title: Text(b.title),
                     subtitle: b.authors.isEmpty ? null : Text(b.authors),
-                    selected: b.id == _playing?.id,
-                    onTap: _busy ? null : () => _play(b),
-                  ),
-              ],
+                    selected: b.id == playing?.id,
+                    onTap: _busy ? null : () => _open(b),
+                  );
+                },
+              ),
             ),
           ),
         ),
-        if (_playing != null) _controls(),
+        PercolateControls(player: player),
       ],
     );
   }
-
-  Widget _controls() => SafeArea(
-    top: false,
-    child: StreamBuilder<PlayerState>(
-      stream: _player!.playerStateStream,
-      builder: (context, snapshot) {
-        final playing = snapshot.data?.playing ?? false;
-        Future<void> skip(int seconds) async {
-          final to = _player!.position + Duration(seconds: seconds);
-          await _player!.seek(to < Duration.zero ? Duration.zero : to);
-        }
-
-        return ListTile(
-          title: Text(
-            _playing!.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: context.l10n.percolateBack,
-                icon: const Icon(Icons.replay),
-                onPressed: () => skip(-30),
-              ),
-              IconButton(
-                tooltip: playing
-                    ? context.l10n.percolatePause
-                    : context.l10n.percolatePlay,
-                icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                onPressed: () async {
-                  if (playing) {
-                    await _player!.pause();
-                    await _save();
-                  } else {
-                    unawaited(_player!.play());
-                  }
-                },
-              ),
-              IconButton(
-                tooltip: context.l10n.percolateForward,
-                icon: Transform.flip(
-                  flipX: true,
-                  child: const Icon(Icons.replay),
-                ),
-                onPressed: () => skip(30),
-              ),
-            ],
-          ),
-        );
-      },
-    ),
-  );
 
   @override
   Widget build(BuildContext context) {
@@ -427,7 +405,16 @@ class _PercolateScreenState extends State<PercolateScreen> {
         context.l10n.percolateSignIn,
         _signIn,
       ),
-      _Step.library => _library(),
+      _Step.factor => _form(
+        context.l10n.percolateTwoFactor,
+        [_field(_code, context.l10n.percolateCode, TextInputType.number)],
+        context.l10n.continueLabel,
+        _passFactor,
+      ),
+      _Step.library =>
+        _tab == 0
+            ? _library(ref.read(percolatePlayerProvider))
+            : PercolateTogether(api: _api),
     };
     return Scaffold(
       appBar: AppBar(
@@ -456,6 +443,22 @@ class _PercolateScreenState extends State<PercolateScreen> {
         ],
       ),
       body: body,
+      bottomNavigationBar: _step != _Step.library
+          ? null
+          : NavigationBar(
+              selectedIndex: _tab,
+              onDestinationSelected: (i) => setState(() => _tab = i),
+              destinations: [
+                NavigationDestination(
+                  icon: const Icon(Icons.menu_book),
+                  label: context.l10n.percolateLibrary,
+                ),
+                NavigationDestination(
+                  icon: const Icon(Icons.person_outline),
+                  label: context.l10n.percolateTogether,
+                ),
+              ],
+            ),
     );
   }
 }

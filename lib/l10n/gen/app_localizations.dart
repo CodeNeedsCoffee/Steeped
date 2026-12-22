@@ -3430,12 +3430,6 @@ abstract class AppLocalizations {
   /// **'No books to show yet.'**
   String get percolateNoBooks;
 
-  /// No description provided for @percolateNoAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'This book has no audio yet.'**
-  String get percolateNoAudio;
-
   /// No description provided for @percolateWentWrong.
   ///
   /// In en, this message translates to:
@@ -3507,6 +3501,306 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your account was deleted.'**
   String get percolateDeleted;
+
+  /// No description provided for @percolateListen.
+  ///
+  /// In en, this message translates to:
+  /// **'Listen'**
+  String get percolateListen;
+
+  /// No description provided for @percolateRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get percolateRead;
+
+  /// No description provided for @percolateReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'Reviews'**
+  String get percolateReviews;
+
+  /// No description provided for @percolateNothingToOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here can be opened in the app yet.'**
+  String get percolateNothingToOpen;
+
+  /// No description provided for @percolateTwoFactor.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the code from your authenticator app'**
+  String get percolateTwoFactor;
+
+  /// No description provided for @percolateLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Library'**
+  String get percolateLibrary;
+
+  /// No description provided for @percolateTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Together'**
+  String get percolateTogether;
+
+  /// No description provided for @percolateFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends'**
+  String get percolateFriends;
+
+  /// No description provided for @percolateCircles.
+  ///
+  /// In en, this message translates to:
+  /// **'Circles'**
+  String get percolateCircles;
+
+  /// No description provided for @percolateWishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Wish list'**
+  String get percolateWishes;
+
+  /// No description provided for @percolateAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add'**
+  String get percolateAdd;
+
+  /// No description provided for @percolateFindFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a friend by username'**
+  String get percolateFindFriend;
+
+  /// No description provided for @percolatePersonNotFound.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody by that name can be found.'**
+  String get percolatePersonNotFound;
+
+  /// No description provided for @percolateRequestSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Request sent.'**
+  String get percolateRequestSent;
+
+  /// No description provided for @percolateAccept.
+  ///
+  /// In en, this message translates to:
+  /// **'Accept'**
+  String get percolateAccept;
+
+  /// No description provided for @percolateDecline.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get percolateDecline;
+
+  /// No description provided for @percolateWaiting.
+  ///
+  /// In en, this message translates to:
+  /// **'Waiting for their answer'**
+  String get percolateWaiting;
+
+  /// No description provided for @percolateWantsFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Wants to be friends'**
+  String get percolateWantsFriend;
+
+  /// No description provided for @percolateNoFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'No friends yet.'**
+  String get percolateNoFriends;
+
+  /// No description provided for @percolateDiscoverable.
+  ///
+  /// In en, this message translates to:
+  /// **'Let others find me by username'**
+  String get percolateDiscoverable;
+
+  /// No description provided for @percolateNoCircles.
+  ///
+  /// In en, this message translates to:
+  /// **'No circles yet.'**
+  String get percolateNoCircles;
+
+  /// No description provided for @percolateNewCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'New circle'**
+  String get percolateNewCircle;
+
+  /// No description provided for @percolateCircleName.
+  ///
+  /// In en, this message translates to:
+  /// **'Name'**
+  String get percolateCircleName;
+
+  /// No description provided for @percolateOpenCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone on this server can join'**
+  String get percolateOpenCircle;
+
+  /// No description provided for @percolateJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Join'**
+  String get percolateJoin;
+
+  /// No description provided for @percolateJoinByCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Join with an invite code'**
+  String get percolateJoinByCode;
+
+  /// No description provided for @percolateLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave'**
+  String get percolateLeave;
+
+  /// No description provided for @percolateDeleteCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete circle'**
+  String get percolateDeleteCircle;
+
+  /// No description provided for @percolateInviteCode.
+  ///
+  /// In en, this message translates to:
+  /// **'Make an invite code'**
+  String get percolateInviteCode;
+
+  /// No description provided for @percolatePost.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a post'**
+  String get percolatePost;
+
+  /// No description provided for @percolateSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send'**
+  String get percolateSend;
+
+  /// No description provided for @percolateNoPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'No posts yet.'**
+  String get percolateNoPosts;
+
+  /// No description provided for @percolateRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get percolateRemove;
+
+  /// No description provided for @percolateNoReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'No reviews yet.'**
+  String get percolateNoReviews;
+
+  /// No description provided for @percolateYourReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review'**
+  String get percolateYourReview;
+
+  /// No description provided for @percolateRating.
+  ///
+  /// In en, this message translates to:
+  /// **'Rating: {stars}'**
+  String percolateRating(String stars);
+
+  /// No description provided for @percolateReviewText.
+  ///
+  /// In en, this message translates to:
+  /// **'What did you think?'**
+  String get percolateReviewText;
+
+  /// No description provided for @percolateSpoiler.
+  ///
+  /// In en, this message translates to:
+  /// **'Contains spoilers'**
+  String get percolateSpoiler;
+
+  /// No description provided for @percolateShowSpoiler.
+  ///
+  /// In en, this message translates to:
+  /// **'Spoiler. Tap to show.'**
+  String get percolateShowSpoiler;
+
+  /// No description provided for @percolateFriendsOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends only'**
+  String get percolateFriendsOnly;
+
+  /// No description provided for @percolateSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get percolateSave;
+
+  /// No description provided for @percolateNoWishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on the list yet.'**
+  String get percolateNoWishes;
+
+  /// No description provided for @percolateWishTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Title'**
+  String get percolateWishTitle;
+
+  /// No description provided for @percolateWishAuthor.
+  ///
+  /// In en, this message translates to:
+  /// **'Author'**
+  String get percolateWishAuthor;
+
+  /// No description provided for @percolateShareWish.
+  ///
+  /// In en, this message translates to:
+  /// **'Let friends see it'**
+  String get percolateShareWish;
+
+  /// No description provided for @percolateAudiobook.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobook'**
+  String get percolateAudiobook;
+
+  /// No description provided for @percolateEbook.
+  ///
+  /// In en, this message translates to:
+  /// **'Ebook'**
+  String get percolateEbook;
+
+  /// No description provided for @percolatePrint.
+  ///
+  /// In en, this message translates to:
+  /// **'Print'**
+  String get percolatePrint;
+
+  /// No description provided for @percolateComic.
+  ///
+  /// In en, this message translates to:
+  /// **'Comic'**
+  String get percolateComic;
+
+  /// No description provided for @percolateGot.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get percolateGot;
 }
 
 class _AppLocalizationsDelegate

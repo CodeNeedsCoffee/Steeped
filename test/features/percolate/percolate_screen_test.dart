@@ -3,6 +3,10 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:steeped/core/audio/audio_handler_provider.dart';
+import 'package:steeped/core/audio/steeped_audio_handler.dart';
+import 'package:steeped/features/percolate/percolate_providers.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_screen.dart';
@@ -12,10 +16,12 @@ void main() {
   testWidgets('starts by asking where the library is', (tester) async {
     FlutterSecureStorage.setMockInitialValues({});
     await tester.pumpWidget(
-      const MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: PercolateScreen(),
+      const ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PercolateScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -45,10 +51,18 @@ void main() {
     });
     final fake = _Fake();
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: PercolateScreen(dio: Dio()..httpClientAdapter = fake),
+      ProviderScope(
+        overrides: [
+          percolateDioProvider.overrideWithValue(
+            Dio()..httpClientAdapter = fake,
+          ),
+          audioHandlerProvider.overrideWithValue(_NoAudio()),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PercolateScreen(),
+        ),
       ),
     );
     await tester.pumpAndSettle();
@@ -113,3 +127,6 @@ class _Fake implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 }
+
+/// The player is never touched in this test beyond being stopped.
+class _NoAudio extends Fake implements SteepedAudioHandler {}

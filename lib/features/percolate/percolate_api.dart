@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 /// What a Percolate server says about itself before anyone signs in.
@@ -77,15 +79,20 @@ class PercolateBook {
     required this.id,
     required this.title,
     required this.authors,
+    this.workId,
   });
 
   final String id;
   final String title;
   final String authors;
 
+  /// What reviews and circles refer to: the story, whichever copy is read.
+  final String? workId;
+
   factory PercolateBook.fromJson(Map<String, dynamic> j) => PercolateBook(
     id: j['id'] as String,
     title: j['title'] as String,
+    workId: j['work_id'] as String?,
     authors: [
       for (final p in (j['book_people'] as List? ?? const []))
         if (p['role'] == 'author') (p['people'] as Map)['name'] as String,
@@ -98,11 +105,31 @@ class PercolateFile {
     required this.id,
     required this.kind,
     required this.duration,
+    this.mime = '',
+    this.size = 0,
   });
 
   final String id;
   final String kind;
   final Duration duration;
+  final String mime;
+  final int size;
+
+  /// The reader a file needs, or null when the app has none for it.
+  String? get ebookFormat => switch (mime) {
+    'application/epub+zip' => 'epub',
+    'application/pdf' => 'pdf',
+    'application/vnd.comicbook+zip' => 'cbz',
+    _ => null,
+  };
+}
+
+/// Where someone is in an ebook, as the server keeps it.
+class PercolatePlace {
+  const PercolatePlace(this.locator, this.percent, this.at);
+  final String locator;
+  final double percent;
+  final DateTime at;
 }
 
 /// A place in a book made of several files.
@@ -131,6 +158,98 @@ TrackPosition trackAt(List<Duration> lengths, Duration position) {
 Duration bookPosition(List<Duration> lengths, int index, Duration offset) =>
     lengths.take(index).fold(offset, (sum, d) => sum + d);
 
+/// The "aal" claim of a sign-in token: aal2 once a second factor was used.
+String assuranceLevel(String token) {
+  try {
+    final part = token.split('.')[1];
+    final claims = jsonDecode(
+      utf8.decode(base64Url.decode(base64Url.normalize(part))),
+    );
+    return (claims as Map)['aal'] as String? ?? 'aal1';
+  } catch (_) {
+    return 'aal1';
+  }
+}
+
+class PercolateFriend {
+  const PercolateFriend({
+    required this.id,
+    required this.name,
+    required this.accepted,
+    required this.askedByMe,
+  });
+  final String id;
+  final String name;
+  final bool accepted;
+  final bool askedByMe;
+}
+
+class PercolateCircle {
+  const PercolateCircle({
+    required this.id,
+    required this.name,
+    required this.open,
+    required this.owned,
+    required this.joined,
+  });
+  final String id;
+  final String name;
+  final bool open;
+  final bool owned;
+  final bool joined;
+}
+
+class PercolatePost {
+  const PercolatePost({
+    required this.id,
+    required this.author,
+    required this.body,
+    required this.mine,
+  });
+  final String id;
+  final String author;
+  final String body;
+  final bool mine;
+}
+
+class PercolateReview {
+  const PercolateReview({
+    required this.author,
+    required this.rating,
+    required this.body,
+    required this.spoiler,
+    required this.mine,
+    required this.scope,
+  });
+  final String author;
+  final double rating;
+  final String body;
+  final bool spoiler;
+  final bool mine;
+  final String scope;
+}
+
+class PercolateWish {
+  const PercolateWish({
+    required this.id,
+    required this.title,
+    required this.author,
+    required this.format,
+    required this.shared,
+    required this.got,
+    this.owner,
+  });
+  final String id;
+  final String title;
+  final String author;
+  final String format;
+  final bool shared;
+  final bool got;
+
+  /// Whose list it is on; null for my own.
+  final String? owner;
+}
+
 class PercolateException implements Exception {
   PercolateException(this.message, [this.status]);
   final String message;
@@ -157,6 +276,7 @@ class PercolateApi {
     String url, {
     Object? data,
     bool auth = true,
+    Map<String, String> headers = const {},
   }) async {
     if (auth) await _freshen();
     try {
@@ -166,6 +286,7 @@ class PercolateApi {
         options: Options(
           method: method,
           headers: {
+            ...headers,
             if (server != null) 'apikey': server!.anonKey,
             if (auth && session != null)
               'Authorization': 'Bearer ${session!.accessToken}',
@@ -251,7 +372,7 @@ class PercolateApi {
     final body = await _send(
       'GET',
       '${server!.supabaseUrl}/rest/v1/books'
-          '?select=id,title,duration_ms,book_people(role,people(name))'
+          '?select=id,work_id,title,duration_ms,book_people(role,people(name))'
           '&deleted_at=is.null&order=title',
     );
     return [
@@ -271,6 +392,8 @@ class PercolateApi {
           id: f['id'] as String,
           kind: f['kind'] as String,
           duration: Duration(milliseconds: (f['duration_ms'] as int?) ?? 0),
+          mime: (f['mime_type'] as String?) ?? '',
+          size: (f['size_bytes'] as int?) ?? 0,
         ),
     ];
   }
@@ -314,6 +437,336 @@ class PercolateApi {
           'p_position_ms': position.inMilliseconds,
         },
       );
+
+  // -- two-factor ------------------------------------------------------------
+
+  /// The second factor this session still has to pass, or null.
+  Future<String?> pendingFactor() async {
+    if (assuranceLevel(session!.accessToken) == 'aal2') return null;
+    final user = await _send('GET', '${server!.authUrl}/user');
+    for (final f in (user as Map)['factors'] as List? ?? const []) {
+      if (f['status'] == 'verified' && f['factor_type'] == 'totp') {
+        return f['id'] as String;
+      }
+    }
+    return null;
+  }
+
+  Future<void> passFactor(String factor, String code) async {
+    final challenge = await _send(
+      'POST',
+      '${server!.authUrl}/factors/$factor/challenge',
+    );
+    final body = await _send(
+      'POST',
+      '${server!.authUrl}/factors/$factor/verify',
+      data: {'challenge_id': (challenge as Map)['id'], 'code': code},
+    );
+    _setSession(PercolateSession.fromAuth(body as Map<String, dynamic>));
+  }
+
+  // -- covers and ebooks -----------------------------------------------------
+
+  String coverUrl(String bookId) => '${server!.url}/api/v1/books/$bookId/cover';
+
+  Map<String, String> get authHeaders => {
+    if (session != null) 'Authorization': 'Bearer ${session!.accessToken}',
+  };
+
+  Future<void> download(
+    String url,
+    String path, {
+    void Function(double)? onProgress,
+  }) async {
+    try {
+      await _dio.download(
+        url,
+        path,
+        onReceiveProgress: (got, total) {
+          if (total > 0) onProgress?.call(got / total);
+        },
+      );
+    } on DioException catch (e) {
+      throw PercolateException(
+        "Couldn't download the file.",
+        e.response?.statusCode,
+      );
+    }
+  }
+
+  Future<PercolatePlace?> ebookPlace(String bookId) async {
+    final body = await _send(
+      'GET',
+      '$_rest/progress?select=locator,percent,recorded_at'
+          '&medium=eq.ebook&book_id=eq.$bookId&user_id=eq.$_me',
+    );
+    final rows = body as List;
+    if (rows.isEmpty) return null;
+    final r = rows.first as Map;
+    return PercolatePlace(
+      (r['locator'] as String?) ?? '',
+      (r['percent'] as num).toDouble(),
+      DateTime.parse(r['recorded_at'] as String),
+    );
+  }
+
+  Future<void> saveEbookPlace(String bookId, String locator, double percent) =>
+      _send(
+        'POST',
+        '$_rest/rpc/save_progress',
+        data: {
+          'p_book': bookId,
+          'p_medium': 'ebook',
+          'p_percent': percent.clamp(0, 100),
+          'p_recorded_at': DateTime.now().toUtc().toIso8601String(),
+          'p_locator': locator,
+        },
+      );
+
+  String get _rest => '${server!.supabaseUrl}/rest/v1';
+  String get _me => session!.userId;
+
+  Future<List<Map<String, dynamic>>> _rows(String query) async => [
+    for (final r in await _send('GET', '$_rest/$query') as List)
+      r as Map<String, dynamic>,
+  ];
+
+  Future<void> _write(
+    String method,
+    String query, [
+    Object? data,
+    Map<String, String> headers = const {},
+  ]) => _send(method, '$_rest/$query', data: data, headers: headers);
+
+  // -- friends ---------------------------------------------------------------
+
+  Future<Map<String, String>> _names(Iterable<String> ids) async {
+    if (ids.isEmpty) return const {};
+    final rows = await _rows(
+      'profiles?select=id,display_name&id=in.(${ids.toSet().join(',')})',
+    );
+    return {
+      for (final r in rows) r['id'] as String: r['display_name'] as String,
+    };
+  }
+
+  Future<List<PercolateFriend>> friends() async {
+    final rows = await _rows(
+      'friendships?select=user_a,user_b,requested_by,accepted_at',
+    );
+    String other(Map r) =>
+        (r['user_a'] == _me ? r['user_b'] : r['user_a']) as String;
+    final names = await _names(rows.map(other));
+    return [
+      for (final r in rows)
+        PercolateFriend(
+          id: other(r),
+          name: names[other(r)] ?? '',
+          accepted: r['accepted_at'] != null,
+          askedByMe: r['requested_by'] == _me,
+        ),
+    ];
+  }
+
+  /// Finds someone by their exact username. Only people who chose to be found,
+  /// or who are already connected, come back.
+  Future<String?> findPerson(String username) async {
+    final rows = await _rows(
+      'profiles?select=id&username=eq.${Uri.encodeQueryComponent(username)}',
+    );
+    return rows.isEmpty ? null : rows.first['id'] as String;
+  }
+
+  /// Asks to be friends, or accepts their request.
+  Future<void> requestFriend(String id) =>
+      _write('POST', 'rpc/request_friend', {'p_other': id});
+
+  Future<void> removeFriend(String id) => _write(
+    'DELETE',
+    'friendships?or=(and(user_a.eq.$_me,user_b.eq.$id),'
+        'and(user_a.eq.$id,user_b.eq.$_me))',
+  );
+
+  Future<bool> discoverable() async {
+    final rows = await _rows(
+      'privacy_settings?select=discoverable&user_id=eq.$_me',
+    );
+    return rows.isNotEmpty && rows.first['discoverable'] == true;
+  }
+
+  Future<void> setDiscoverable(bool on) => _write(
+    'POST',
+    'privacy_settings?on_conflict=user_id',
+    {'user_id': _me, 'discoverable': on},
+    const {'Prefer': 'resolution=merge-duplicates'},
+  );
+
+  // -- circles ---------------------------------------------------------------
+
+  Future<List<PercolateCircle>> circles() async {
+    final rows = await _rows(
+      'groups?select=id,name,owner_id,is_public&order=name',
+    );
+    final mine = {
+      for (final m in await _rows(
+        'group_members?select=group_id&user_id=eq.$_me',
+      ))
+        m['group_id'] as String,
+    };
+    return [
+      for (final r in rows)
+        PercolateCircle(
+          id: r['id'] as String,
+          name: r['name'] as String,
+          open: r['is_public'] as bool,
+          owned: r['owner_id'] == _me,
+          joined: mine.contains(r['id']),
+        ),
+    ];
+  }
+
+  Future<void> createCircle(String name, {required bool open}) => _write(
+    'POST',
+    'groups',
+    {'name': name, 'owner_id': _me, 'is_public': open},
+  );
+
+  Future<void> joinCircle(String id) =>
+      _write('POST', 'rpc/join_open_group', {'p_group': id});
+
+  Future<void> joinByCode(String code) =>
+      _write('POST', 'rpc/join_group', {'p_code': code});
+
+  /// An invite code for a circle I own, good for a week.
+  Future<String> circleInvite(String id) async {
+    final body = await _send(
+      'POST',
+      '$_rest/group_invites?select=code',
+      data: {'group_id': id},
+      headers: const {'Prefer': 'return=representation'},
+    );
+    return (body as List).first['code'] as String;
+  }
+
+  Future<void> leaveCircle(String id) =>
+      _write('DELETE', 'group_members?group_id=eq.$id&user_id=eq.$_me');
+
+  Future<void> deleteCircle(String id) => _write('DELETE', 'groups?id=eq.$id');
+
+  Future<List<PercolatePost>> posts(String circle) async {
+    final rows = await _rows(
+      'group_posts?select=id,body,author_id,created_at'
+      '&group_id=eq.$circle&order=created_at.desc&limit=100',
+    );
+    final names = await _names(rows.map((r) => r['author_id'] as String));
+    return [
+      for (final r in rows)
+        PercolatePost(
+          id: r['id'] as String,
+          author: names[r['author_id']] ?? '',
+          body: r['body'] as String,
+          mine: r['author_id'] == _me,
+        ),
+    ];
+  }
+
+  Future<void> post(String circle, String body) => _write(
+    'POST',
+    'group_posts',
+    {'group_id': circle, 'author_id': _me, 'body': body},
+  );
+
+  Future<void> deletePost(String id) =>
+      _write('DELETE', 'group_posts?id=eq.$id');
+
+  // -- reviews ---------------------------------------------------------------
+
+  Future<List<PercolateReview>> reviews(String work) async {
+    final rows = await _rows(
+      'reviews?select=user_id,rating,body,spoiler,scope'
+      '&work_id=eq.$work&order=updated_at.desc',
+    );
+    final names = await _names(rows.map((r) => r['user_id'] as String));
+    return [
+      for (final r in rows)
+        PercolateReview(
+          author: names[r['user_id']] ?? '',
+          rating: (r['rating'] as num).toDouble(),
+          body: (r['body'] as String?) ?? '',
+          spoiler: r['spoiler'] as bool,
+          mine: r['user_id'] == _me,
+          scope: r['scope'] as String,
+        ),
+    ];
+  }
+
+  Future<void> saveReview(
+    String work, {
+    required double rating,
+    required String body,
+    required bool spoiler,
+    required String scope,
+  }) => _write(
+    'POST',
+    'reviews?on_conflict=user_id,work_id',
+    {
+      'user_id': _me,
+      'work_id': work,
+      'rating': rating,
+      'body': body,
+      'spoiler': spoiler,
+      'scope': scope,
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    },
+    const {'Prefer': 'resolution=merge-duplicates'},
+  );
+
+  Future<void> deleteReview(String work) =>
+      _write('DELETE', 'reviews?work_id=eq.$work&user_id=eq.$_me');
+
+  // -- wish list -------------------------------------------------------------
+
+  Future<List<PercolateWish>> wishes() async {
+    final rows = await _rows(
+      'wishlist_items?select=id,user_id,title,author,format,scope,got_at'
+      '&order=created_at.desc&limit=200',
+    );
+    final names = await _names(rows.map((r) => r['user_id'] as String));
+    return [
+      for (final r in rows)
+        PercolateWish(
+          id: r['id'] as String,
+          title: r['title'] as String,
+          author: (r['author'] as String?) ?? '',
+          format: r['format'] as String,
+          shared: r['scope'] != 'private',
+          got: r['got_at'] != null,
+          owner: r['user_id'] == _me ? null : names[r['user_id']] ?? '',
+        ),
+    ];
+  }
+
+  Future<void> addWish({
+    required String title,
+    required String author,
+    required String format,
+    required bool shared,
+  }) => _write('POST', 'wishlist_items', {
+    'user_id': _me,
+    'title': title,
+    if (author.isNotEmpty) 'author': author,
+    'format': format,
+    'scope': shared ? 'friends' : 'private',
+  });
+
+  Future<void> markWish(String id, {required bool got}) => _write(
+    'PATCH',
+    'wishlist_items?id=eq.$id',
+    {'got_at': got ? DateTime.now().toUtc().toIso8601String() : null},
+  );
+
+  Future<void> deleteWish(String id) =>
+      _write('DELETE', 'wishlist_items?id=eq.$id');
 
   /// The names of the child accounts this person looks after.
   Future<List<String>> childNames() async {

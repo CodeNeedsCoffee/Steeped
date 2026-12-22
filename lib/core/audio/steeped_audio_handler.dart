@@ -166,6 +166,7 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
     required List<Uri> sourceUris,
     double startPosition = 0,
     Uri? artUri,
+    Map<String, String>? artHeaders,
   }) async {
     _tracks = [...item.tracks]..sort((a, b) => a.index.compareTo(b.index));
     final children = sourceUris.map(AudioSource.uri).toList();
@@ -176,6 +177,7 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
         title: item.title,
         artist: item.authorNames.isEmpty ? null : item.authorNames,
         artUri: artUri,
+        artHeaders: artHeaders,
         // Left null rather than the book's total duration -- the OS lock
         // screen/notification only ever shows one elapsed/remaining pair,
         // and `updatePosition` below (see `_broadcastState`) is

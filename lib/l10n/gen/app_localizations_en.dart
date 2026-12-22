@@ -2015,9 +2015,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateNoBooks => 'No books to show yet.';
 
   @override
-  String get percolateNoAudio => 'This book has no audio yet.';
-
-  @override
   String get percolateWentWrong => 'Something went wrong. Try again.';
 
   @override
@@ -2054,4 +2051,157 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateDeleted => 'Your account was deleted.';
+
+  @override
+  String get percolateListen => 'Listen';
+
+  @override
+  String get percolateRead => 'Read';
+
+  @override
+  String get percolateReviews => 'Reviews';
+
+  @override
+  String get percolateNothingToOpen =>
+      'Nothing here can be opened in the app yet.';
+
+  @override
+  String get percolateTwoFactor => 'Enter the code from your authenticator app';
+
+  @override
+  String get percolateLibrary => 'Library';
+
+  @override
+  String get percolateTogether => 'Together';
+
+  @override
+  String get percolateFriends => 'Friends';
+
+  @override
+  String get percolateCircles => 'Circles';
+
+  @override
+  String get percolateWishes => 'Wish list';
+
+  @override
+  String get percolateAdd => 'Add';
+
+  @override
+  String get percolateFindFriend => 'Add a friend by username';
+
+  @override
+  String get percolatePersonNotFound => 'Nobody by that name can be found.';
+
+  @override
+  String get percolateRequestSent => 'Request sent.';
+
+  @override
+  String get percolateAccept => 'Accept';
+
+  @override
+  String get percolateDecline => 'Remove';
+
+  @override
+  String get percolateWaiting => 'Waiting for their answer';
+
+  @override
+  String get percolateWantsFriend => 'Wants to be friends';
+
+  @override
+  String get percolateNoFriends => 'No friends yet.';
+
+  @override
+  String get percolateDiscoverable => 'Let others find me by username';
+
+  @override
+  String get percolateNoCircles => 'No circles yet.';
+
+  @override
+  String get percolateNewCircle => 'New circle';
+
+  @override
+  String get percolateCircleName => 'Name';
+
+  @override
+  String get percolateOpenCircle => 'Anyone on this server can join';
+
+  @override
+  String get percolateJoin => 'Join';
+
+  @override
+  String get percolateJoinByCode => 'Join with an invite code';
+
+  @override
+  String get percolateLeave => 'Leave';
+
+  @override
+  String get percolateDeleteCircle => 'Delete circle';
+
+  @override
+  String get percolateInviteCode => 'Make an invite code';
+
+  @override
+  String get percolatePost => 'Write a post';
+
+  @override
+  String get percolateSend => 'Send';
+
+  @override
+  String get percolateNoPosts => 'No posts yet.';
+
+  @override
+  String get percolateRemove => 'Delete';
+
+  @override
+  String get percolateNoReviews => 'No reviews yet.';
+
+  @override
+  String get percolateYourReview => 'Your review';
+
+  @override
+  String percolateRating(String stars) {
+    return 'Rating: $stars';
+  }
+
+  @override
+  String get percolateReviewText => 'What did you think?';
+
+  @override
+  String get percolateSpoiler => 'Contains spoilers';
+
+  @override
+  String get percolateShowSpoiler => 'Spoiler. Tap to show.';
+
+  @override
+  String get percolateFriendsOnly => 'Friends only';
+
+  @override
+  String get percolateSave => 'Save';
+
+  @override
+  String get percolateNoWishes => 'Nothing on the list yet.';
+
+  @override
+  String get percolateWishTitle => 'Title';
+
+  @override
+  String get percolateWishAuthor => 'Author';
+
+  @override
+  String get percolateShareWish => 'Let friends see it';
+
+  @override
+  String get percolateAudiobook => 'Audiobook';
+
+  @override
+  String get percolateEbook => 'Ebook';
+
+  @override
+  String get percolatePrint => 'Print';
+
+  @override
+  String get percolateComic => 'Comic';
+
+  @override
+  String get percolateGot => 'Got it';
 }
