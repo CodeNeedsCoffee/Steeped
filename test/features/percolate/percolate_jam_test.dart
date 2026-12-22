@@ -59,8 +59,10 @@ void main() {
   });
 
   test('keeping pace does nothing', () {
-    expect(step(local(110, after: 10), local(111, after: 11)),
-        JamAction.nothing);
+    expect(
+      step(local(110, after: 10), local(111, after: 11)),
+      JamAction.nothing,
+    );
   });
 
   test('pausing, skipping and changing speed here are sent', () {
@@ -73,15 +75,22 @@ void main() {
   test('without control they are undone instead', () {
     final state = shared(everyone: false);
     final before = local(110, after: 10);
-    expect(step(before, local(110, after: 11, playing: false), state: state),
-        JamAction.follow);
+    expect(
+      step(before, local(110, after: 11, playing: false), state: state),
+      JamAction.follow,
+    );
     expect(step(before, local(141, after: 11), state: state), JamAction.follow);
   });
 
   test('a stall waits, then catches up without sending anything', () {
     final before = local(110, after: 10);
-    expect(step(before, local(110, after: 15, ready: false)), JamAction.nothing);
-    expect(step(local(110, after: 15, ready: false), local(111, after: 16)),
-        JamAction.follow);
+    expect(
+      step(before, local(110, after: 15, ready: false)),
+      JamAction.nothing,
+    );
+    expect(
+      step(local(110, after: 15, ready: false), local(111, after: 16)),
+      JamAction.follow,
+    );
   });
 }

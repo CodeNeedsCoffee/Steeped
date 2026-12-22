@@ -233,11 +233,15 @@ class PercolatePost {
     required this.author,
     required this.body,
     required this.mine,
+    this.spoilerAt,
   });
   final String id;
   final String author;
   final String body;
   final bool mine;
+
+  /// How far into the circle's book a reader must be to see it unasked.
+  final double? spoilerAt;
 }
 
 class PercolateReview {
@@ -309,6 +313,26 @@ class PercolateJamState {
     if (!playing || since.isNegative) return position;
     return position + since * rate;
   }
+}
+
+/// Two or more people reading the same book at their own pace.
+class PercolateTandem {
+  const PercolateTandem({
+    required this.id,
+    required this.workId,
+    required this.title,
+    required this.invited,
+    required this.readers,
+  });
+  final String id;
+  final String workId;
+  final String title;
+
+  /// Whether I still have to accept.
+  final bool invited;
+
+  /// (name, percent read, has joined).
+  final List<(String, double, bool)> readers;
 }
 
 class PercolateException implements Exception {
@@ -851,6 +875,121 @@ class PercolateApi {
     'position_ms': ?position?.inMilliseconds,
   });
 
+  // -- reading together ------------------------------------------------------
+
+  Future<void> startTandem(String bookId, String friend) =>
+      _rpc('start_tandem', {'p_book': bookId, 'p_friend': friend});
+
+  Future<void> acceptTandem(String tandem, String bookId) =>
+      _rpc('accept_tandem', {'p_tandem': tandem, 'p_book': bookId});
+
+  Future<void> leaveTandem(String tandem) =>
+      _write('DELETE', 'tandem_members?tandem_id=eq.$tandem&user_id=eq.$_me');
+
+  Future<List<PercolateTandem>> tandems() async {
+    final rows = await _rows(
+      'tandem_members?select=tandem_id,user_id,joined_at,'
+      'tandems(work_id,works(title))',
+    );
+    if (rows.isEmpty) return const [];
+    String work(Map r) => (r['tandems'] as Map)['work_id'] as String;
+    final names = await _names(rows.map((r) => r['user_id'] as String));
+    // the access rules return my own places and my partners'
+    final places = await _rows(
+      'progress?select=user_id,work_id,percent'
+      '&work_id=in.(${rows.map(work).toSet().join(',')})',
+    );
+    double percent(String person, String w) => [
+      for (final p in places)
+        if (p['user_id'] == person && p['work_id'] == w)
+          (p['percent'] as num).toDouble(),
+    ].fold(0, (a, b) => a > b ? a : b);
+    final ids = rows.map((r) => r['tandem_id'] as String).toSet();
+    return [
+      for (final id in ids)
+        if (rows.where((r) => r['tandem_id'] == id).toList() case final group)
+          PercolateTandem(
+            id: id,
+            workId: work(group.first),
+            title:
+                ((group.first['tandems'] as Map)['works'] as Map)['title']
+                    as String,
+            invited: group.any(
+              (r) => r['user_id'] == _me && r['joined_at'] == null,
+            ),
+            readers: [
+              for (final r in group)
+                (
+                  names[r['user_id']] ?? '',
+                  percent(r['user_id'] as String, work(r)),
+                  r['joined_at'] != null,
+                ),
+            ],
+          ),
+    ];
+  }
+
+  // -- a circle's book -------------------------------------------------------
+
+  /// (work, title) of the book a circle is reading, or null.
+  Future<(String, String)?> circleBook(String circle) async {
+    final rows = await _rows(
+      'group_books?select=work_id,works(title)&group_id=eq.$circle'
+      '&order=starts_on.desc.nullslast&limit=1',
+    );
+    if (rows.isEmpty) return null;
+    return (
+      rows.first['work_id'] as String,
+      (rows.first['works'] as Map)['title'] as String,
+    );
+  }
+
+  /// Replaces the book a circle is reading; its checkpoints go with it.
+  Future<void> setCircleBook(String circle, String work) async {
+    if ((await circleBook(circle))?.$1 == work) return;
+    await _write('DELETE', 'group_books?group_id=eq.$circle');
+    await _write('POST', 'group_books', {
+      'group_id': circle,
+      'work_id': work,
+      'starts_on': DateTime.now().toIso8601String().substring(0, 10),
+    });
+  }
+
+  /// (id, label, how far into the book), in order.
+  Future<List<(String, String, double)>> checkpoints(
+    String circle,
+    String work,
+  ) async => [
+    for (final r in await _rows(
+      'group_checkpoints?select=id,label,pct'
+      '&group_id=eq.$circle&work_id=eq.$work&order=pct',
+    ))
+      (r['id'] as String, r['label'] as String, (r['pct'] as num).toDouble()),
+  ];
+
+  Future<void> addCheckpoint(
+    String circle,
+    String work,
+    String label,
+    double percent,
+  ) => _write('POST', 'group_checkpoints', {
+    'group_id': circle,
+    'work_id': work,
+    'label': label,
+    'pct': percent.clamp(0, 100),
+  });
+
+  Future<void> removeCheckpoint(String id) =>
+      _write('DELETE', 'group_checkpoints?id=eq.$id');
+
+  /// How far I am into a work, by whichever copy or format is furthest.
+  Future<double> myPercent(String work) async => [
+    for (final r in await _rows(
+      'progress?select=percent&work_id=eq.$work&user_id=eq.$_me',
+    ))
+      (r['percent'] as num).toDouble(),
+  ].fold<double>(0, (a, b) => a > b ? a : b);
+
   // -- circles ---------------------------------------------------------------
 
   Future<List<PercolateCircle>> circles() async {
@@ -905,7 +1044,7 @@ class PercolateApi {
 
   Future<List<PercolatePost>> posts(String circle) async {
     final rows = await _rows(
-      'group_posts?select=id,body,author_id,created_at'
+      'group_posts?select=id,body,author_id,created_at,spoiler_pct'
       '&group_id=eq.$circle&order=created_at.desc&limit=100',
     );
     final names = await _names(rows.map((r) => r['author_id'] as String));
@@ -916,14 +1055,20 @@ class PercolateApi {
           author: names[r['author_id']] ?? '',
           body: r['body'] as String,
           mine: r['author_id'] == _me,
+          spoilerAt: (r['spoiler_pct'] as num?)?.toDouble(),
         ),
     ];
   }
 
-  Future<void> post(String circle, String body) => _write(
+  Future<void> post(String circle, String body, {double? spoilerAt}) => _write(
     'POST',
     'group_posts',
-    {'group_id': circle, 'author_id': _me, 'body': body},
+    {
+      'group_id': circle,
+      'author_id': _me,
+      'body': body,
+      'spoiler_pct': ?spoilerAt,
+    },
   );
 
   Future<void> deletePost(String id) =>

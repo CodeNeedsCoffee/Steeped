@@ -3885,6 +3885,66 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'You don\'t have this book.'**
   String get percolateNotYourBook;
+
+  /// No description provided for @percolateReadTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Read together'**
+  String get percolateReadTogether;
+
+  /// No description provided for @percolateReadInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited you to read together'**
+  String get percolateReadInvite;
+
+  /// No description provided for @percolateReadingTogether.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading together'**
+  String get percolateReadingTogether;
+
+  /// No description provided for @percolatePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}%'**
+  String percolatePercent(int percent);
+
+  /// No description provided for @percolatePickBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a book for this circle'**
+  String get percolatePickBook;
+
+  /// No description provided for @percolateAddCheckpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a checkpoint'**
+  String get percolateAddCheckpoint;
+
+  /// No description provided for @percolateCheckpointName.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkpoint name'**
+  String get percolateCheckpointName;
+
+  /// No description provided for @percolateCheckpointAt.
+  ///
+  /// In en, this message translates to:
+  /// **'How far in, from 0 to 100'**
+  String get percolateCheckpointAt;
+
+  /// No description provided for @percolateHideUntil.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide until readers reach my place'**
+  String get percolateHideUntil;
+
+  /// No description provided for @percolateHiddenPost.
+  ///
+  /// In en, this message translates to:
+  /// **'Hidden until you reach {percent}%. Tap to show.'**
+  String percolateHiddenPost(int percent);
 }
 
 class _AppLocalizationsDelegate

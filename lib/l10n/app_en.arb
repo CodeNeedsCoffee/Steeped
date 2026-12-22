@@ -1308,5 +1308,17 @@
   "percolateEndTogether": "End for everyone",
   "percolateInvitedYou": "{name} invited you to listen",
   "@percolateInvitedYou": {"placeholders": {"name": {"type": "String"}}},
-  "percolateNotYourBook": "You don't have this book."
+  "percolateNotYourBook": "You don't have this book.",
+  "percolateReadTogether": "Read together",
+  "percolateReadInvite": "Invited you to read together",
+  "percolateReadingTogether": "Reading together",
+  "percolatePercent": "{percent}%",
+  "@percolatePercent": {"placeholders": {"percent": {"type": "int"}}},
+  "percolatePickBook": "Choose a book for this circle",
+  "percolateAddCheckpoint": "Add a checkpoint",
+  "percolateCheckpointName": "Checkpoint name",
+  "percolateCheckpointAt": "How far in, from 0 to 100",
+  "percolateHideUntil": "Hide until readers reach my place",
+  "percolateHiddenPost": "Hidden until you reach {percent}%. Tap to show.",
+  "@percolateHiddenPost": {"placeholders": {"percent": {"type": "int"}}}
 }

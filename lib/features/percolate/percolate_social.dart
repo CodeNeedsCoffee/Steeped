@@ -115,6 +115,7 @@ typedef _Friends = (
   bool,
   Set<String>,
   List<(String, String, String)>,
+  List<PercolateTandem>,
 );
 
 /// Friends, circles and wish lists.
@@ -151,9 +152,10 @@ class PercolateTogether extends StatelessWidget {
       await api.discoverable(),
       await api.sharingWith(),
       await api.jamInvites(),
+      await api.tandems(),
     ),
     builder: (context, data, act) {
-      final (friends, discoverable, sharing, invites) = data;
+      final (friends, discoverable, sharing, invites, tandems) = data;
       final l10n = context.l10n;
       return ListView(
         children: [
@@ -166,6 +168,47 @@ class PercolateTogether extends StatelessWidget {
                 child: Text(l10n.percolateJoin),
               ),
             ),
+          for (final t in tandems) ...[
+            ListTile(
+              leading: const Icon(Icons.menu_book),
+              title: Text(t.title),
+              subtitle: Text(
+                t.invited
+                    ? l10n.percolateReadInvite
+                    : l10n.percolateReadingTogether,
+              ),
+              trailing: Wrap(
+                children: [
+                  if (t.invited)
+                    TextButton(
+                      onPressed: () => act(() async {
+                        final mine = (await api.books())
+                            .where((b) => b.workId == t.workId)
+                            .firstOrNull;
+                        if (mine == null) {
+                          throw PercolateException(l10n.percolateNotYourBook);
+                        }
+                        await api.acceptTandem(t.id, mine.id);
+                      }),
+                      child: Text(l10n.percolateAccept),
+                    ),
+                  IconButton(
+                    tooltip: l10n.percolateLeave,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => act(() => api.leaveTandem(t.id)),
+                  ),
+                ],
+              ),
+            ),
+            if (!t.invited)
+              for (final (name, percent, joined) in t.readers)
+                ListTile(
+                  dense: true,
+                  title: Text(joined ? name : l10n.percolateInvited(name)),
+                  subtitle: LinearProgressIndicator(value: percent / 100),
+                  trailing: Text(l10n.percolatePercent(percent.round())),
+                ),
+          ],
           SwitchListTile(
             title: Text(l10n.percolateDiscoverable),
             value: discoverable,
@@ -476,7 +519,14 @@ class _NewWishState extends State<_NewWish> {
   }
 }
 
-/// One circle's posts.
+typedef _Circle = (
+  List<PercolatePost>,
+  (String, String)?,
+  List<(String, String, double)>,
+  double,
+);
+
+/// One circle: its book, checkpoints and posts.
 class PercolateCircleScreen extends StatefulWidget {
   const PercolateCircleScreen({
     required this.api,
@@ -493,6 +543,72 @@ class PercolateCircleScreen extends StatefulWidget {
 
 class _PercolateCircleScreenState extends State<PercolateCircleScreen> {
   final _text = TextEditingController();
+
+  /// Posts whose spoiler warning was tapped through.
+  final _revealed = <String>{};
+
+  /// Whether the next post is hidden until readers get as far as I am.
+  bool _spoiler = false;
+
+  Future<_Circle> _load() async {
+    final api = widget.api;
+    final id = widget.circle.id;
+    final book = await api.circleBook(id);
+    return (
+      await api.posts(id),
+      book,
+      book == null
+          ? const <(String, String, double)>[]
+          : await api.checkpoints(id, book.$1),
+      book == null ? 0.0 : await api.myPercent(book.$1),
+    );
+  }
+
+  Future<void> _pickBook(
+    Future<void> Function(Future<void> Function()) act,
+  ) async {
+    var books = const <PercolateBook>[];
+    await act(() async {
+      books = [
+        for (final b in await widget.api.books())
+          if (b.workId != null) b,
+      ];
+    });
+    if (!mounted) return;
+    final work = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        children: [
+          for (final b in books)
+            ListTile(
+              title: Text(b.title),
+              onTap: () => Navigator.pop(context, b.workId),
+            ),
+        ],
+      ),
+    );
+    if (work == null) return;
+    await act(() => widget.api.setCircleBook(widget.circle.id, work));
+  }
+
+  Future<void> _addCheckpoint(
+    String work,
+    Future<void> Function(Future<void> Function()) act,
+  ) async {
+    final l10n = context.l10n;
+    final label = await _ask(context, l10n.percolateCheckpointName);
+    if (label == null || !mounted) return;
+    final percent = double.tryParse(
+      await _ask(context, l10n.percolateCheckpointAt) ?? '',
+    );
+    if (percent == null) return;
+    await act(
+      () => widget.api.addCheckpoint(widget.circle.id, work, label, percent),
+    );
+  }
 
   @override
   void dispose() {
@@ -564,59 +680,117 @@ class _PercolateCircleScreenState extends State<PercolateCircleScreen> {
         ],
       ),
       body: SafeArea(
-        child: _Loaded<List<PercolatePost>>(
-          load: () => api.posts(circle.id),
-          builder: (context, posts, act) => Column(
-            children: [
-              Expanded(
-                child: ListView(
-                  reverse: true,
-                  children: [
-                    if (posts.isEmpty)
-                      ListTile(title: Text(l10n.percolateNoPosts)),
-                    for (final p in posts)
-                      ListTile(
-                        title: Text(p.body),
-                        subtitle: Text(p.author),
-                        trailing: p.mine
-                            ? IconButton(
-                                tooltip: l10n.percolateRemove,
-                                icon: const Icon(Icons.close),
-                                onPressed: () =>
-                                    act(() => api.deletePost(p.id)),
-                              )
-                            : null,
-                      ),
-                  ],
+        child: _Loaded<_Circle>(
+          load: _load,
+          builder: (context, data, act) {
+            final (posts, book, marks, mine) = data;
+            return Column(
+              children: [
+                if (circle.owned || book != null)
+                  ListTile(
+                    leading: const Icon(Icons.menu_book),
+                    title: Text(book?.$2 ?? l10n.percolatePickBook),
+                    subtitle: book == null
+                        ? null
+                        : Text(l10n.percolatePercent(mine.round())),
+                    onTap: circle.owned ? () => _pickBook(act) : null,
+                    trailing: circle.owned && book != null
+                        ? IconButton(
+                            tooltip: l10n.percolateAddCheckpoint,
+                            icon: const Icon(Icons.add),
+                            onPressed: () => _addCheckpoint(book.$1, act),
+                          )
+                        : null,
+                  ),
+                for (final (id, label, percent) in marks)
+                  ListTile(
+                    dense: true,
+                    leading: Icon(
+                      mine >= percent
+                          ? Icons.check_circle
+                          : Icons.circle_outlined,
+                    ),
+                    title: Text(label),
+                    subtitle: Text(l10n.percolatePercent(percent.round())),
+                    trailing: circle.owned
+                        ? IconButton(
+                            tooltip: l10n.percolateRemove,
+                            icon: const Icon(Icons.close),
+                            onPressed: () =>
+                                act(() => api.removeCheckpoint(id)),
+                          )
+                        : null,
+                  ),
+                Expanded(
+                  child: ListView(
+                    reverse: true,
+                    children: [
+                      if (posts.isEmpty)
+                        ListTile(title: Text(l10n.percolateNoPosts)),
+                      for (final p in posts)
+                        ListTile(
+                          title: Text(
+                            p.mine ||
+                                    (p.spoilerAt ?? 0) <= mine ||
+                                    _revealed.contains(p.id)
+                                ? p.body
+                                : l10n.percolateHiddenPost(
+                                    p.spoilerAt!.round(),
+                                  ),
+                          ),
+                          subtitle: Text(p.author),
+                          onTap: () => setState(() => _revealed.add(p.id)),
+                          trailing: p.mine
+                              ? IconButton(
+                                  tooltip: l10n.percolateRemove,
+                                  icon: const Icon(Icons.close),
+                                  onPressed: () =>
+                                      act(() => api.deletePost(p.id)),
+                                )
+                              : null,
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: TextField(
-                  controller: _text,
-                  maxLength: 10000,
-                  maxLines: 4,
-                  minLines: 1,
-                  decoration: InputDecoration(
-                    labelText: l10n.percolatePost,
-                    counterText: '',
-                    suffixIcon: IconButton(
-                      tooltip: l10n.percolateSend,
-                      icon: const Icon(Icons.check),
-                      onPressed: () {
-                        final body = _text.text.trim();
-                        if (body.isEmpty) return;
-                        act(() async {
-                          await api.post(circle.id, body);
-                          _text.clear();
-                        });
-                      },
+                if (book != null)
+                  SwitchListTile(
+                    dense: true,
+                    title: Text(l10n.percolateHideUntil),
+                    value: _spoiler,
+                    onChanged: (v) => setState(() => _spoiler = v),
+                  ),
+                Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: TextField(
+                    controller: _text,
+                    maxLength: 10000,
+                    maxLines: 4,
+                    minLines: 1,
+                    decoration: InputDecoration(
+                      labelText: l10n.percolatePost,
+                      counterText: '',
+                      suffixIcon: IconButton(
+                        tooltip: l10n.percolateSend,
+                        icon: const Icon(Icons.check),
+                        onPressed: () {
+                          final body = _text.text.trim();
+                          if (body.isEmpty) return;
+                          act(() async {
+                            await api.post(
+                              circle.id,
+                              body,
+                              spoilerAt: _spoiler ? mine : null,
+                            );
+                            _text.clear();
+                          });
+                        },
+                      ),
                     ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            );
+          },
         ),
       ),
     );

@@ -2250,4 +2250,38 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateNotYourBook => 'You don\'t have this book.';
+
+  @override
+  String get percolateReadTogether => 'Read together';
+
+  @override
+  String get percolateReadInvite => 'Invited you to read together';
+
+  @override
+  String get percolateReadingTogether => 'Reading together';
+
+  @override
+  String percolatePercent(int percent) {
+    return '$percent%';
+  }
+
+  @override
+  String get percolatePickBook => 'Choose a book for this circle';
+
+  @override
+  String get percolateAddCheckpoint => 'Add a checkpoint';
+
+  @override
+  String get percolateCheckpointName => 'Checkpoint name';
+
+  @override
+  String get percolateCheckpointAt => 'How far in, from 0 to 100';
+
+  @override
+  String get percolateHideUntil => 'Hide until readers reach my place';
+
+  @override
+  String percolateHiddenPost(int percent) {
+    return 'Hidden until you reach $percent%. Tap to show.';
+  }
 }

@@ -237,6 +237,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
               ),
             if (book.workId != null)
               ListTile(
+                leading: const Icon(Icons.person_outline),
+                title: Text(context.l10n.percolateReadTogether),
+                onTap: () => Navigator.pop(context, 'tandem'),
+              ),
+            if (book.workId != null)
+              ListTile(
                 leading: const Icon(Icons.bookmark_border),
                 title: Text(context.l10n.percolateReviews),
                 onTap: () => Navigator.pop(context, 'reviews'),
@@ -284,6 +290,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         });
       case 'read':
         await openPercolateReader(context, ref, book, ebook!);
+      case 'tandem':
+        await _readTogether(book);
       case 'reviews':
         await Navigator.of(context).push(
           MaterialPageRoute<void>(
@@ -314,6 +322,40 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   });
 
   String get _notYours => context.l10n.percolateNotYourBook;
+
+  Future<void> _readTogether(PercolateBook book) async {
+    var friends = const <PercolateFriend>[];
+    await _run(() async {
+      friends = [
+        for (final f in await _api.friends())
+          if (f.accepted) f,
+      ];
+    });
+    if (!mounted || _error != null) return;
+    final friend = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => ListView(
+        shrinkWrap: true,
+        children: [
+          if (friends.isEmpty)
+            ListTile(title: Text(context.l10n.percolateNoFriends)),
+          for (final f in friends)
+            ListTile(
+              title: Text(f.name),
+              onTap: () => Navigator.pop(context, f.id),
+            ),
+        ],
+      ),
+    );
+    if (friend == null || !mounted) return;
+    final sent = context.l10n.percolateRequestSent;
+    await _run(() async {
+      await _api.startTandem(book.id, friend);
+      _notice = sent;
+    });
+  }
 
   Future<void> _signOut() async {
     await ref.read(percolateJamProvider).leave();
