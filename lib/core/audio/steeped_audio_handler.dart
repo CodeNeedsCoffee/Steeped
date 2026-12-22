@@ -309,7 +309,18 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
     if (currentItem != null &&
         event.duration != null &&
         currentItem.duration != event.duration) {
-      mediaItem.add(currentItem.copyWith(duration: event.duration));
+      // Rebuilt, not copyWith: that drops artHeaders, so the cover would be
+      // fetched without signing in. These are all the fields loadItem sets.
+      mediaItem.add(
+        MediaItem(
+          id: currentItem.id,
+          title: currentItem.title,
+          artist: currentItem.artist,
+          artUri: currentItem.artUri,
+          artHeaders: currentItem.artHeaders,
+          duration: event.duration,
+        ),
+      );
     }
     playbackState.add(
       playbackState.value.copyWith(

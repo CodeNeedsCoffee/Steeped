@@ -32,14 +32,14 @@ class _LoadedState<T> extends State<_Loaded<T>> {
   }
 
   Future<void> _run(Future<void> Function()? change) async {
-    final wrong = context.mounted ? context.l10n.percolateWentWrong : '';
     String? error;
     try {
       await change?.call();
     } on PercolateException catch (e) {
       error = e.message;
     } catch (_) {
-      error = wrong;
+      // not read up front: the first load runs from initState
+      if (mounted) error = context.l10n.percolateWentWrong;
     }
     try {
       final data = await widget.load();
