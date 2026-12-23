@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 part 'percolate_api_account.dart';
 part 'percolate_api_book.dart';
 part 'percolate_api_circles.dart';
+part 'percolate_api_features.dart';
 part 'percolate_api_follow.dart';
 part 'percolate_api_guardian.dart';
 part 'percolate_api_services.dart';
@@ -102,7 +103,11 @@ class PercolateBook {
     this.duration = Duration.zero,
     this.audience,
     this.spice,
+    this.narrators = '',
   });
+
+  /// Who reads the audiobook, when the library says.
+  final String narrators;
 
   /// Who it is for and how spicy, when someone has said.
   final String? audience;
@@ -166,6 +171,10 @@ class PercolateBook {
     authors: [
       for (final p in (j['book_people'] as List? ?? const []))
         if (p['role'] == 'author') (p['people'] as Map)['name'] as String,
+    ].join(', '),
+    narrators: [
+      for (final p in (j['book_people'] as List? ?? const []))
+        if (p['role'] == 'narrator') (p['people'] as Map)['name'] as String,
     ].join(', '),
   );
 
@@ -543,6 +552,34 @@ class PercolateApi {
     );
     _setSession(PercolateSession.fromAuth(body as Map<String, dynamic>));
   }
+
+  /// Which of Apple and Google this server has set up.
+  Future<Set<String>> signInProviders() async {
+    final body = await _send('GET', '${server!.authUrl}/settings', auth: false);
+    final external = body is Map ? body['external'] as Map? : null;
+    return {
+      for (final p in const ['apple', 'google'])
+        if (external?[p] == true) p,
+    };
+  }
+
+  /// Trades what Apple or Google sign-in came back with for a session.
+  Future<void> exchangeCode(String code, String verifier) async {
+    final body = await _send(
+      'POST',
+      '${server!.authUrl}/token?grant_type=pkce',
+      data: {'auth_code': code, 'code_verifier': verifier},
+      auth: false,
+    );
+    _setSession(PercolateSession.fromAuth(body as Map<String, dynamic>));
+  }
+
+  /// Whether the signed-in account was ever invited here.
+  Future<bool> isMember() async =>
+      (await _rows('profiles?select=id&id=eq.$_me')).isNotEmpty;
+
+  /// Drops a sign-in that led nowhere.
+  void forget() => _setSession(null);
 
   Future<void> redeemInvite(String invite, String username, String name) =>
       _send(

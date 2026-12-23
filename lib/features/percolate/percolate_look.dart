@@ -1371,56 +1371,57 @@ class PercolateFlow extends StatelessWidget {
     LayoutBuilder(
       builder: (context, box) => SingleChildScrollView(
         padding: MediaQuery.paddingOf(context),
-        child: ConstrainedBox(
-          constraints: BoxConstraints(
-            minHeight: (box.maxHeight - MediaQuery.paddingOf(context).vertical)
-                .clamp(0, double.infinity),
-          ),
-          child: IntrinsicHeight(
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 440),
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      const Spacer(),
+        // the width is narrowed first, so the height is measured at the width
+        // the words will really wrap at
+        child: Center(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxWidth: 440,
+              minHeight:
+                  (box.maxHeight - MediaQuery.paddingOf(context).vertical)
+                      .clamp(0, double.infinity),
+            ),
+            child: IntrinsicHeight(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Spacer(),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineSmall!
+                          .copyWith(
+                            fontSize: 22,
+                            height: 1.2,
+                            fontWeight: FontWeight.w700,
+                          ),
+                    ),
+                    if (body case final words? when words.isNotEmpty) ...[
+                      const SizedBox(height: 12),
                       Text(
-                        title,
+                        words,
                         textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.headlineSmall!
-                            .copyWith(
-                              fontSize: 22,
-                              height: 1.2,
-                              fontWeight: FontWeight.w700,
-                            ),
+                        style: percolateSoft(context).copyWith(fontSize: 15),
                       ),
-                      if (body case final words? when words.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Text(
-                          words,
-                          textAlign: TextAlign.center,
-                          style: percolateSoft(context).copyWith(fontSize: 15),
-                        ),
-                      ],
-                      const SizedBox(height: 16),
-                      ...children,
-                      if (actionLast) const Spacer(),
-                      if (action != null)
-                        PercolateMainButton(
-                          label: action!,
-                          onPressed: onAction,
-                          busy: busy,
-                        ),
-                      if (other != null) ...[
-                        const SizedBox(height: 8),
-                        TextButton(onPressed: onOther, child: Text(other!)),
-                      ],
-                      ?last,
-                      if (!actionLast) const Spacer(),
                     ],
-                  ),
+                    const SizedBox(height: 16),
+                    ...children,
+                    if (actionLast) const Spacer(),
+                    if (action != null)
+                      PercolateMainButton(
+                        label: action!,
+                        onPressed: onAction,
+                        busy: busy,
+                      ),
+                    if (other != null) ...[
+                      const SizedBox(height: 8),
+                      TextButton(onPressed: onOther, child: Text(other!)),
+                    ],
+                    ?last,
+                    if (!actionLast) const Spacer(),
+                  ],
                 ),
               ),
             ),

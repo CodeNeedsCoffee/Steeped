@@ -1772,5 +1772,26 @@
         "type": "String"
       }
     }
-  }
+  },
+  "percolateHistory": "History",
+  "percolateNoHistory": "Nothing listened to yet.",
+  "percolatePublished": "Published {year}",
+  "@percolatePublished": {"placeholders": {"year": {"type": "String"}}},
+  "percolateYearField": "Year published",
+  "percolateNewPosts": "{count, plural, =1{1 new post} other{{count} new posts}}",
+  "@percolateNewPosts": {"placeholders": {"count": {"type": "int"}}},
+  "percolateIsListening": "{name} is listening to {title}",
+  "@percolateIsListening": {"placeholders": {"name": {"type": "String"}, "title": {"type": "String"}}},
+  "percolateShareListening": "Share what I’m listening to",
+  "percolateShareListeningBody": "Friends can see the book you’re playing and join you",
+  "percolateNarrator": "Narrator",
+  "percolateChangeNarrator": "Change narrator",
+  "percolateReportProblem": "Report a problem",
+  "percolateProblemWhat": "What is wrong with this book?",
+  "percolateTellAdmin": "Tell the admin",
+  "percolateProblemSent": "Sent to the server’s admin",
+  "percolateWithApple": "Continue with Apple",
+  "percolateWithGoogle": "Continue with Google",
+  "percolateNotMember": "That account isn’t a member of this server. Sign in with your invited email, or ask the admin for an invite.",
+  "percolateSwitchServer": "Switch server or account"
 }

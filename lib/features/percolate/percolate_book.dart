@@ -53,6 +53,7 @@ class _Data {
   List<PercolateCircle> circles = const [];
   List<String> narrators = const [];
   int chapters = 0;
+  int? published;
   double percent = 0;
   bool admin = false;
   PercolateFeatures? can;
@@ -135,6 +136,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
         () async => d.narrators = (await api.bookCredits(book.id)).narrators,
       ),
       extra(() async => d.chapters = (await api.chapters(book.id)).length),
+      extra(() async => d.published = await api.publishedYear(book.id)),
       extra(() async {
         final here = (await api.myReading()).where((r) => r.book == book.id);
         if (here.firstOrNull case final r?) {
@@ -297,26 +299,22 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                   PercolateProgress(percent),
                 ],
                 const SizedBox(height: 10),
-                Text(
+                _left(
+                  context,
+                  data,
                   [
-                    [
-                      if (percent >= 100)
-                        l10n.percolateFinished
-                      else if (started)
-                        percolateLeft(l10n, book, percent)
-                      else if (book.duration > Duration.zero)
-                        formatDurationText(
-                          l10n,
-                          book.duration.inSeconds.toDouble(),
-                        ),
-                      if (data?.parts?.kept ?? false)
-                        l10n.percolateDownloaded.toLowerCase(),
-                    ].join(', '),
-                    if (data != null && data.narrators.isNotEmpty)
-                      data.narrators.join(', '),
-                  ].where((s) => s.isNotEmpty).join(' · '),
-                  textAlign: TextAlign.center,
-                  style: percolateSoft(context).copyWith(fontSize: 14),
+                    if (percent >= 100)
+                      l10n.percolateFinished
+                    else if (started)
+                      percolateLeft(l10n, book, percent)
+                    else if (book.duration > Duration.zero)
+                      formatDurationText(
+                        l10n,
+                        book.duration.inSeconds.toDouble(),
+                      ),
+                    if (data?.parts?.kept ?? false)
+                      l10n.percolateDownloaded.toLowerCase(),
+                  ].join(', '),
                 ),
                 ValueListenableBuilder(
                   valueListenable: percolateDownloading,
@@ -543,6 +541,79 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
     ];
   }
 
+  /// Other copies of the same story that can be listened to.
+  List<PercolateBook> get _recordings => [
+    for (final b in widget.books)
+      if (b.id != book.id &&
+          b.hasAudio &&
+          book.workId != null &&
+          b.workId == book.workId)
+        b,
+  ];
+
+  /// How much is left, and who reads it; with more than one recording, the
+  /// name opens the others.
+  Widget _left(BuildContext context, _Data? data, String left) {
+    final l10n = context.l10n;
+    final soft = percolateSoft(context).copyWith(fontSize: 14);
+    final loaded = data?.narrators.join(', ') ?? '';
+    final names = loaded.isEmpty ? book.narrators : loaded;
+    if (_recordings.isEmpty || !_hasAudio) {
+      return Text(
+        [left, names].where((s) => s.isNotEmpty).join(' · '),
+        textAlign: TextAlign.center,
+        style: soft,
+      );
+    }
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        if (left.isNotEmpty) Text('$left · ', style: soft),
+        TextButton(
+          onPressed: () => _pickRecording(names),
+          child: Semantics(
+            hint: l10n.percolateChangeNarrator,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Flexible(
+                  child: Text(names.isEmpty ? l10n.percolateNarrator : names),
+                ),
+                const Icon(Icons.arrow_drop_down),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _pickRecording(String names) async {
+    final l10n = context.l10n;
+    String line(String who, Duration length) => [
+      who.isEmpty ? l10n.percolateNarrator : who,
+      if (length > Duration.zero)
+        formatDurationText(l10n, length.inSeconds.toDouble()),
+    ].join(', ');
+    final pick = await percolatePick<PercolateBook>(
+      context,
+      [
+        (book, line(names, book.duration)),
+        for (final b in _recordings) (b, line(b.narrators, b.duration)),
+      ],
+      current: book,
+      title: l10n.percolateChangeNarrator,
+    );
+    if (pick == null || pick.id == book.id || !mounted) return;
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            PercolateBookScreen(api: api, book: pick, books: widget.books),
+      ),
+    );
+  }
+
   Widget _about(
     BuildContext context,
     _Data data,
@@ -571,6 +642,8 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
         Text(
           [
             if (data.chapters > 0) l10n.percolateChapterCount(data.chapters),
+            if (data.published case final year?)
+              l10n.percolatePublished('$year'),
             if (kinds.isNotEmpty) kinds.join(', '),
             if (audience != null) percolateAudience(l10n, audience),
             if (d.tags.isNotEmpty) d.tags.join(', '),
@@ -797,6 +870,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
           if (!mine) (l10n.percolateSuggest, () => _suggest(d, act)),
           if (book.workId case final work?)
             (l10n.percolateReadElsewhere, () => _onPaper(work, act)),
+          (l10n.percolateReportProblem, _reportProblem),
           if (mine || data.admin)
             (
               l10n.percolateEditDetails,
@@ -874,6 +948,22 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
     await api.setOnShelf(shelves.firstWhere((s) => s.id == id), book.id, true);
     if (mounted) percolateSay(context, l10n.percolateAddedToShelf);
   });
+
+  /// Tells the server's admin about something wrong with this book.
+  Future<void> _reportProblem() async {
+    final l10n = context.l10n;
+    final what = await percolateAsk(
+      context,
+      l10n.percolateProblemWhat,
+      action: l10n.percolateTellAdmin,
+      lines: 4,
+    );
+    if (what == null || !mounted) return;
+    await _act?.call(() async {
+      await api.report('problem', book.id, what);
+      if (mounted) percolateSay(context, l10n.percolateProblemSent);
+    });
+  }
 
   Future<void> _suggest(PercolateBookDetails d, _Act act) async {
     final l10n = context.l10n;
@@ -1076,13 +1166,31 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
   final _series = TextEditingController();
   final _number = TextEditingController();
 
+  /// The year field shows once the server has said it keeps one.
+  final _year = TextEditingController();
+  bool _keepsYear = false;
+  int? _wasYear;
+
   @override
   void initState() {
     super.initState();
     if (widget.owner) _loadCredits();
+    _loadYear();
     widget.api.features().then((can) {
       if (mounted && can.lookup) setState(() => _canLookUp = true);
     });
+  }
+
+  Future<void> _loadYear() async {
+    try {
+      final year = await widget.api.publishedYear(widget.book);
+      if (!mounted) return;
+      _wasYear = year;
+      _year.text = year?.toString() ?? '';
+      setState(() => _keepsYear = true);
+    } on PercolateException {
+      // an older server: no year to edit
+    }
   }
 
   /// Fills the fields from a match, for checking before saving.
@@ -1125,6 +1233,9 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
         if (pick.title.isNotEmpty) _title.text = pick.title;
         if (pick.subtitle.isNotEmpty) _subtitle.text = pick.subtitle;
         if (about.isNotEmpty) _description.text = about;
+        if (pick.year case final year? when _keepsYear) {
+          _year.text = '$year';
+        }
         if (_credits != null && pick.authors.isNotEmpty) {
           _authors.text = pick.authors.join('\n');
         }
@@ -1190,6 +1301,7 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
       _subtitle,
       _description,
       _language,
+      _year,
       _age,
       _tags,
       _authors,
@@ -1205,7 +1317,10 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
   Future<void> _save() async {
     final l10n = context.l10n;
     final age = int.tryParse(_age.text.trim());
+    final year = int.tryParse(_year.text.trim());
     if (_title.text.trim().isEmpty ||
+        (_year.text.trim().isNotEmpty &&
+            (year == null || year < 1 || year > 9999)) ||
         (_age.text.trim().isNotEmpty && (age == null || age < 0 || age > 18))) {
       setState(() => _error = l10n.percolateCheckDetails);
       return;
@@ -1222,6 +1337,7 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
         'subtitle': value(_subtitle),
         'description': value(_description),
         'language': value(_language),
+        if (_keepsYear && year != _wasYear) 'published_year': year,
         'audience': _audience,
         'spice': _spice,
         'min_age': age,
@@ -1334,6 +1450,12 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
                 ],
                 _field(_description, l10n.percolateDescriptionField, lines: 6),
                 _field(_language, l10n.percolateLanguageField),
+                if (_keepsYear)
+                  _field(
+                    _year,
+                    l10n.percolateYearField,
+                    keyboard: TextInputType.number,
+                  ),
                 _choice(
                   l10n.percolateAudienceField,
                   _audience == null

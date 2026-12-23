@@ -10,6 +10,7 @@ import 'percolate_book.dart';
 import 'percolate_circles.dart';
 import 'percolate_downloads.dart';
 import 'percolate_guardian.dart';
+import 'percolate_history.dart';
 import 'percolate_invites.dart';
 import 'percolate_privacy.dart';
 import 'percolate_providers.dart';
@@ -90,6 +91,7 @@ class PercolateYouScreen extends ConsumerWidget {
                     PercolateStatsScreen(api: api),
                     streak == 0 ? '' : l10n.percolateDayStreak(streak),
                   ),
+                  row(l10n.percolateHistory, PercolateHistoryScreen(api: api)),
                   row(
                     l10n.percolateDownloads,
                     const PercolateDownloadsScreen(),
@@ -139,10 +141,8 @@ class PercolateYouScreen extends ConsumerWidget {
                   PercolateRow(
                     title: l10n.percolateAccounts,
                     bold: false,
-                    onTap: () => percolateOpen(
-                      context,
-                      const PercolateAccountsScreen(),
-                    ),
+                    onTap: () =>
+                        percolateOpen(context, const PercolateAccountsScreen()),
                     trailing: Text(api.server?.name ?? ''),
                   ),
                   PercolateRow(

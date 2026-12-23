@@ -3631,4 +3631,72 @@ class AppLocalizationsEn extends AppLocalizations {
   String removePercolateMessage(String server) {
     return 'This signs you out of $server and deletes its downloads from this device.';
   }
+
+  @override
+  String get percolateHistory => 'History';
+
+  @override
+  String get percolateNoHistory => 'Nothing listened to yet.';
+
+  @override
+  String percolatePublished(String year) {
+    return 'Published $year';
+  }
+
+  @override
+  String get percolateYearField => 'Year published';
+
+  @override
+  String percolateNewPosts(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count new posts',
+      one: '1 new post',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String percolateIsListening(String name, String title) {
+    return '$name is listening to $title';
+  }
+
+  @override
+  String get percolateShareListening => 'Share what I’m listening to';
+
+  @override
+  String get percolateShareListeningBody =>
+      'Friends can see the book you’re playing and join you';
+
+  @override
+  String get percolateNarrator => 'Narrator';
+
+  @override
+  String get percolateChangeNarrator => 'Change narrator';
+
+  @override
+  String get percolateReportProblem => 'Report a problem';
+
+  @override
+  String get percolateProblemWhat => 'What is wrong with this book?';
+
+  @override
+  String get percolateTellAdmin => 'Tell the admin';
+
+  @override
+  String get percolateProblemSent => 'Sent to the server’s admin';
+
+  @override
+  String get percolateWithApple => 'Continue with Apple';
+
+  @override
+  String get percolateWithGoogle => 'Continue with Google';
+
+  @override
+  String get percolateNotMember =>
+      'That account isn’t a member of this server. Sign in with your invited email, or ask the admin for an invite.';
+
+  @override
+  String get percolateSwitchServer => 'Switch server or account';
 }

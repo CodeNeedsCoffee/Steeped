@@ -2,10 +2,12 @@ package com.codeneedscoffee.steeped
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.ConnectivityManager
 import android.content.pm.ApplicationInfo
+import android.net.ConnectivityManager
+import android.net.Uri
 import android.os.PowerManager
 import android.os.StatFs
 import android.provider.Settings
@@ -49,6 +51,22 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Apple and Google sign-in happen in the browser, which comes back
+        // through the steeped://app/percolate link.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "steeped/signin")
+            .setMethodCallHandler { call, result ->
+                val url = call.arguments as? String
+                if (call.method != "open" || url == null) {
+                    result.notImplemented()
+                    return@setMethodCallHandler
+                }
+                try {
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    result.success(null)
+                } catch (e: ActivityNotFoundException) {
+                    result.error("no_browser", "No browser to sign in with", null)
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {

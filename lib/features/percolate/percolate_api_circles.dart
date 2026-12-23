@@ -86,6 +86,7 @@ extension PercolateCircleApi on PercolateApi {
       'post': ('group_posts', 'body', 'author_id'),
       'review': ('reviews', 'body', 'user_id'),
       'bookmark': ('bookmarks', 'note', 'user_id'),
+      'problem': ('books', 'title', 'owner_id'),
     };
     final out = <PercolateReport>[];
     for (final r in await _rows(

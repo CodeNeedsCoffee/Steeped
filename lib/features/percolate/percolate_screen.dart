@@ -22,6 +22,7 @@ import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_social.dart';
 import 'percolate_stats.dart';
+import 'percolate_signin.dart';
 import 'percolate_upload.dart';
 import 'percolate_widgets.dart';
 import 'percolate_you.dart';
@@ -34,6 +35,8 @@ class PercolateScreen extends ConsumerStatefulWidget {
     this.found,
     this.server,
     this.invite,
+    this.code,
+    this.failed,
     super.key,
   });
 
@@ -46,6 +49,10 @@ class PercolateScreen extends ConsumerStatefulWidget {
   /// From an invite link: they only fill in the sign-in form.
   final String? server;
   final String? invite;
+
+  /// What Apple or Google sign-in was sent back with.
+  final String? code;
+  final String? failed;
 
   @override
   ConsumerState<PercolateScreen> createState() => _PercolateScreenState();
@@ -120,7 +127,79 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     super.dispose();
   }
 
+  /// Apple and Google, where the server offers them.
+  List<String> _providers = const [];
+
+  Future<void> _findProviders() async {
+    final api = _api;
+    var found = const <String>[];
+    try {
+      found = percolateProviders(
+        await api.signInProviders(),
+        Theme.of(context).platform,
+      );
+    } catch (_) {
+      // the email code always works
+    }
+    if (mounted && identical(api, _api)) setState(() => _providers = found);
+  }
+
+  Future<void> _withProvider(String provider) => _run(() async {
+    final browser = ref.read(percolateBrowserSignInProvider);
+    final back = await browser.start(
+      _api.server!,
+      provider,
+      invite: _invite.text.trim(),
+      username: _username.text.trim().toLowerCase(),
+    );
+    if (back == null) return;
+    final sent = Uri.parse(back).queryParameters;
+    final pending = await browser.take();
+    if (pending != null) {
+      await _finish(pending, sent['code'], sent['error_description']);
+    }
+  });
+
+  /// Finishes a sign-in that came back from the browser.
+  Future<void> _finish(
+    PercolatePending pending,
+    String? code,
+    String? failed,
+  ) async {
+    final l10n = context.l10n;
+    if (code == null) {
+      throw PercolateException(failed ?? l10n.percolateWentWrong);
+    }
+    await _api.exchangeCode(code, pending.verifier);
+    if (pending.invite.isNotEmpty) {
+      await _api.redeemInvite(
+        pending.invite,
+        pending.username,
+        pending.username,
+      );
+    } else if (await _api.pendingFactor() == null && !await _api.isMember()) {
+      _api.forget();
+      throw PercolateException(l10n.percolateNotMember);
+    }
+    await _enter();
+  }
+
   Future<void> _restore() async {
+    if (widget.code != null || widget.failed != null) {
+      final pending = await ref.read(percolateBrowserSignInProvider).take();
+      if (!mounted) return;
+      if (pending != null) {
+        _useDraft(pending.server);
+        _address.text = pending.server.url;
+        _invite.text = pending.invite;
+        _username.text = pending.username;
+        _invited = pending.invite.isNotEmpty;
+        _step = _Step.email;
+        unawaited(_findProviders());
+        await _run(() => _finish(pending, widget.code, widget.failed));
+        return;
+      }
+    }
     _invite.text = widget.invite ?? '';
     _invited = _invite.text.isNotEmpty;
     final account = widget.adding ? null : ref.read(percolateAccountProvider);
@@ -140,6 +219,13 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     final linked = widget.server;
     if (linked != null) _address.text = linked;
     _step = _api.server == null ? _Step.server : _Step.email;
+    if (_api.server != null) {
+      // after the first frame, which the theme needs
+      await Future<void>.value();
+      if (!mounted) return;
+      setState(() {});
+      unawaited(_findProviders());
+    }
     if (widget.invite != null) await _warnOfAccount(linked);
   }
 
@@ -243,6 +329,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   Future<void> _connect() => _run(() async {
     await _api.discover(_address.text);
     _step = _Step.email;
+    unawaited(_findProviders());
   });
 
   Future<void> _sendCode() => _run(() async {
@@ -591,12 +678,31 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         _sendCode,
         other: _invited ? null : l10n.percolateHaveInvite,
         onOther: () => setState(() => _invited = true),
-        last: TextButton(
-          onPressed: _busy ? null : _pair,
-          child: Text(
-            l10n.percolateUseGuardianCode,
-            textAlign: TextAlign.center,
-          ),
+        last: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // spaced by padding: Column.spacing is short-measured in a page
+            // that sizes itself to its content
+            for (final p in _providers)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: OutlinedButton(
+                  onPressed: _busy ? null : () => _withProvider(p),
+                  child: Text(
+                    p == 'apple'
+                        ? l10n.percolateWithApple
+                        : l10n.percolateWithGoogle,
+                  ),
+                ),
+              ),
+            TextButton(
+              onPressed: _busy ? null : _pair,
+              child: Text(
+                l10n.percolateUseGuardianCode,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ],
         ),
       ),
       _Step.code => _form(
@@ -704,12 +810,37 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     );
   }
 
+  /// The server's name, which opens the other servers and accounts.
+  Widget _switcher() => Semantics(
+    button: true,
+    hint: context.l10n.percolateSwitchServer,
+    child: InkWell(
+      onTap: () => _push(const PercolateAccountsScreen()),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: Text(
+                _api.server!.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
+      ),
+    ),
+  );
+
   PercolateBar _bar() {
     final l10n = context.l10n;
     return switch (_tab) {
       0 => PercolateBar(
         root: true,
-        title: _api.server!.name,
+        titleWidget: _switcher(),
         actions: [
           if (!_offline) ...[_flame(), _bell()],
           _avatar(),
@@ -717,7 +848,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       ),
       1 => PercolateBar(
         root: true,
-        title: _api.server!.name,
+        titleWidget: _switcher(),
         actions: [
           if (_books.isNotEmpty)
             IconButton(

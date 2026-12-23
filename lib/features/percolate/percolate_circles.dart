@@ -107,7 +107,8 @@ class PercolateReportsScreen extends StatelessWidget {
                             l10n.percolateHandled,
                             () => act(() => api.resolveReport(r.id)),
                           ),
-                          if (r.content != null)
+                          // a problem with a book has nothing to remove
+                          if (r.content != null && r.kind != 'problem')
                             (
                               l10n.percolateRemoveContent,
                               () async {

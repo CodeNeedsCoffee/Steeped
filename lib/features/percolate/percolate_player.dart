@@ -11,6 +11,7 @@ import '../../models/library_item_detail.dart';
 import '../player/state/playback_controller.dart';
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
+import 'percolate_jam.dart';
 import 'percolate_providers.dart';
 import 'percolate_stats.dart';
 
@@ -190,6 +191,7 @@ class PercolatePlayer {
         } else {
           unawaited(_saveSitting(stop: true));
           unawaited(save());
+          unawaited(_quiet(_api.listeningStop));
         }
       },
     );
@@ -197,9 +199,30 @@ class PercolatePlayer {
       if (_handler.player.playing) {
         unawaited(save());
         unawaited(_saveSitting());
+        unawaited(_quiet(_beat));
       }
     });
     unawaited(_handler.play());
+    unawaited(_quiet(_beat));
+  }
+
+  /// Tells friends what is playing, if I share that, and leads a session one
+  /// of them has just joined me in.
+  Future<void> _beat() async {
+    if (!isLoaded || _api.session == null) return;
+    final jam = await _api.listeningBeat(book.value!.id, position, speed);
+    final together = _ref.read(percolateJamProvider);
+    if (jam != null && together.id.value == null) await together.adopt(jam);
+  }
+
+  /// For what may fail without anyone needing to know: offline, or a server
+  /// too old to have it. The next one tries again.
+  Future<void> _quiet(Future<void> Function() send) async {
+    try {
+      await send();
+    } on PercolateException {
+      // nothing to do
+    }
   }
 
   /// Where to resume: whichever of the server and this device was later.
@@ -261,7 +284,10 @@ class PercolatePlayer {
     // sent now, while the connection is still this account's
     await _saveSitting(stop: true);
     await save();
-    if (isLoaded) await _handler.stop();
+    if (isLoaded) {
+      await _quiet(_api.listeningStop);
+      await _handler.stop();
+    }
     book.value = null;
   }
 

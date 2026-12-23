@@ -110,6 +110,8 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               : null,
           server: state.uri.queryParameters['server'],
           invite: state.uri.queryParameters['invite'],
+          code: state.uri.queryParameters['code'],
+          failed: state.uri.queryParameters['error_description'],
         ),
       ),
       GoRoute(

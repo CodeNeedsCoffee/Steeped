@@ -102,6 +102,21 @@ class PercolateJam {
     await follow(jam, hosting: true);
   }
 
+  /// Leads a session the server made when a friend joined what I'm playing.
+  Future<void> adopt(String jam) async {
+    final shared = await _api.jam(jam);
+    if (shared == null || !shared.hosting) return;
+    final player = _ref.read(audioHandlerProvider).player;
+    await _api.controlJam(
+      jam,
+      shared.version,
+      playing: player.playing,
+      position: _player.position,
+      rate: _player.speed,
+    );
+    await follow(jam, hosting: true);
+  }
+
   /// Follows a session whose book is already loaded.
   Future<void> follow(String jam, {required bool hosting}) async {
     final sent = DateTime.now();

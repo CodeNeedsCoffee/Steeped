@@ -33,6 +33,7 @@ typedef _Privacy = (
   ({bool discoverable, bool requests}),
   (int, int),
   String,
+  bool?,
 );
 
 /// Who can find me, and what I can take away or erase.
@@ -56,9 +57,14 @@ class PercolatePrivacyScreen extends StatelessWidget {
         await api.privacy(),
         await api.offeredBooks(),
         (await api.serverNotice()).contact,
+        // null when the server is too old to keep the choice
+        await api.sharesListening().then<bool?>(
+          (on) => on,
+          onError: (Object _) => null,
+        ),
       ),
       builder: (context, data, act) {
-        final (name, privacy, (books, offered), contact) = data;
+        final (name, privacy, (books, offered), contact, listening) = data;
         return [
           PercolateRows(
             children: [
@@ -85,6 +91,13 @@ class PercolatePrivacyScreen extends StatelessWidget {
                 value: privacy.requests,
                 onChanged: (v) => act(() => api.setFriendRequests(v)),
               ),
+              if (listening != null)
+                SwitchListTile(
+                  title: Text(l10n.percolateShareListening),
+                  subtitle: Text(l10n.percolateShareListeningBody),
+                  value: listening,
+                  onChanged: (v) => act(() => api.setSharesListening(v)),
+                ),
             ],
           ),
           PercolateHeading(l10n.percolateYourData),

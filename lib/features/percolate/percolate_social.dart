@@ -27,6 +27,8 @@ typedef _Together = ({
   List<(String, String, String)> invites,
   List<PercolateTandem> tandems,
   List<(String, String)> blocked,
+  Map<String, int> fresh,
+  List<PercolateListening> listening,
 });
 
 typedef _Act = Future<void> Function(Future<void> Function());
@@ -60,6 +62,15 @@ class PercolateTogetherState extends State<PercolateTogether> {
 
   Future<_Together> _load() async {
     final circles = await api.circles();
+    // an older server has neither of these
+    Future<T> extra<T>(Future<T> Function() read, T none) async {
+      try {
+        return await read();
+      } on PercolateException {
+        return none;
+      }
+    }
+
     return (
       circles: await Future.wait([
         for (final c in circles)
@@ -78,6 +89,11 @@ class PercolateTogetherState extends State<PercolateTogether> {
       invites: await api.jamInvites(),
       tandems: await api.tandems(),
       blocked: await api.blocked(),
+      fresh: await extra(api.newPosts, const <String, int>{}),
+      listening: await extra(
+        api.friendsListening,
+        const <PercolateListening>[],
+      ),
     );
   }
 
@@ -144,6 +160,15 @@ class PercolateTogetherState extends State<PercolateTogether> {
               l10n.percolateTogether,
               action: l10n.percolateAdd,
               onAction: add,
+            ),
+          for (final friend in data.listening)
+            _Live(
+              text: l10n.percolateIsListening(friend.name, friend.title),
+              action: l10n.percolateJoin,
+              onAction: () => act(() async {
+                final (jam, book) = await api.joinListener(friend.userId);
+                await widget.onJoinJam?.call(jam, book);
+              }),
             ),
           for (final (jam, book, host) in data.invites)
             _Live(
@@ -252,10 +277,15 @@ class PercolateTogetherState extends State<PercolateTogether> {
                       if (circle.joined)
                         Text(
                           book == null
-                              ? l10n.percolateNoCircleBook
+                              ? switch (data.fresh[circle.id]) {
+                                  final n? => l10n.percolateNewPosts(n),
+                                  null => l10n.percolateNoCircleBook,
+                                }
                               : [
                                   book.$2,
-                                  if (ends != null)
+                                  if (data.fresh[circle.id] case final n?)
+                                    l10n.percolateNewPosts(n)
+                                  else if (ends != null)
                                     l10n.percolateEnds(
                                       dates.formatShortMonthDay(ends),
                                     ),
@@ -656,8 +686,15 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
   Future<_Circle> _load() async {
     final id = circle.id;
     final book = await api.circleBook(id);
+    final posts = await api.posts(id);
+    // its posts are no longer new to me
+    try {
+      await api.seeCircle(id);
+    } on PercolateException {
+      // an older server doesn't count them
+    }
     return (
-      posts: await api.posts(id),
+      posts: posts,
       book: book,
       marks: book == null
           ? const <(String, String, double)>[]

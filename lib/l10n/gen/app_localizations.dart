@@ -6258,6 +6258,114 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'This signs you out of {server} and deletes its downloads from this device.'**
   String removePercolateMessage(String server);
+
+  /// No description provided for @percolateHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'History'**
+  String get percolateHistory;
+
+  /// No description provided for @percolateNoHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing listened to yet.'**
+  String get percolateNoHistory;
+
+  /// No description provided for @percolatePublished.
+  ///
+  /// In en, this message translates to:
+  /// **'Published {year}'**
+  String percolatePublished(String year);
+
+  /// No description provided for @percolateYearField.
+  ///
+  /// In en, this message translates to:
+  /// **'Year published'**
+  String get percolateYearField;
+
+  /// No description provided for @percolateNewPosts.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 new post} other{{count} new posts}}'**
+  String percolateNewPosts(int count);
+
+  /// No description provided for @percolateIsListening.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} is listening to {title}'**
+  String percolateIsListening(String name, String title);
+
+  /// No description provided for @percolateShareListening.
+  ///
+  /// In en, this message translates to:
+  /// **'Share what I’m listening to'**
+  String get percolateShareListening;
+
+  /// No description provided for @percolateShareListeningBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends can see the book you’re playing and join you'**
+  String get percolateShareListeningBody;
+
+  /// No description provided for @percolateNarrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrator'**
+  String get percolateNarrator;
+
+  /// No description provided for @percolateChangeNarrator.
+  ///
+  /// In en, this message translates to:
+  /// **'Change narrator'**
+  String get percolateChangeNarrator;
+
+  /// No description provided for @percolateReportProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Report a problem'**
+  String get percolateReportProblem;
+
+  /// No description provided for @percolateProblemWhat.
+  ///
+  /// In en, this message translates to:
+  /// **'What is wrong with this book?'**
+  String get percolateProblemWhat;
+
+  /// No description provided for @percolateTellAdmin.
+  ///
+  /// In en, this message translates to:
+  /// **'Tell the admin'**
+  String get percolateTellAdmin;
+
+  /// No description provided for @percolateProblemSent.
+  ///
+  /// In en, this message translates to:
+  /// **'Sent to the server’s admin'**
+  String get percolateProblemSent;
+
+  /// No description provided for @percolateWithApple.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Apple'**
+  String get percolateWithApple;
+
+  /// No description provided for @percolateWithGoogle.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with Google'**
+  String get percolateWithGoogle;
+
+  /// No description provided for @percolateNotMember.
+  ///
+  /// In en, this message translates to:
+  /// **'That account isn’t a member of this server. Sign in with your invited email, or ask the admin for an invite.'**
+  String get percolateNotMember;
+
+  /// No description provided for @percolateSwitchServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch server or account'**
+  String get percolateSwitchServer;
 }
 
 class _AppLocalizationsDelegate
