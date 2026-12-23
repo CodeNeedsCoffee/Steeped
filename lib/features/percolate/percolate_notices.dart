@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_widgets.dart';
 
 /// What a notice says, or null for one this version doesn't know.
 String? percolateNoticeText(AppLocalizations l10n, PercolateNotice notice) {
@@ -59,7 +60,7 @@ class _PercolateNoticesScreenState extends State<PercolateNoticesScreen> {
     final l10n = context.l10n;
     final notices = _notices;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.percolateNotices)),
+      appBar: PercolateBar(title: l10n.percolateNotices),
       body: SafeArea(
         child: ListView(
           children: [

@@ -6,6 +6,7 @@ import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
+import 'percolate_widgets.dart';
 
 /// Lets the person choose a file; null when they cancel.
 typedef PercolatePicker = Future<File?> Function();
@@ -140,7 +141,7 @@ class _PercolateUploadScreenState extends State<PercolateUploadScreen> {
     final l10n = context.l10n;
     final may = _may, storage = _storage;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.percolateUpload)),
+      appBar: PercolateBar(title: l10n.percolateUpload),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

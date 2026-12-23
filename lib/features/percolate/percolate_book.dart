@@ -1,8 +1,21 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../core/patch_icons.dart';
+import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
+import 'percolate_actions.dart';
 import 'percolate_api.dart';
+import 'percolate_controls.dart';
+import 'percolate_home.dart';
+import 'percolate_icons.dart';
+import 'percolate_library.dart';
+import 'percolate_providers.dart';
+import 'percolate_reviews.dart';
 import 'percolate_sharing.dart';
+import 'percolate_shelves.dart';
 import 'percolate_widgets.dart';
 
 /// What each spice level means.
@@ -32,315 +45,604 @@ String _sourceName(String source) => switch (source) {
 };
 
 class _Data {
-  _Data({
-    required this.details,
-    required this.reviews,
-    required this.follows,
-    required this.followable,
-    required this.notes,
-    required this.choices,
-    required this.shares,
-    required this.friends,
-    required this.circles,
-    required this.admin,
-  });
-  final PercolateBookDetails details;
-  final List<PercolateReview> reviews;
-  final List<PercolateFollow> follows;
-  final List<(String, String, bool)> followable;
-  final List<PercolateShared> notes;
-  final ({bool own, bool others}) choices;
-  final Set<String> shares;
-  final List<PercolateFriend> friends;
-  final List<PercolateCircle> circles;
-  final bool admin;
+  PercolateBookDetails? details;
+  PercolateParts? parts;
+  List<PercolateReview> reviews = const [];
+  List<PercolateShared> notes = const [];
+  ({bool own, bool others}) choices = (own: true, others: true);
+  List<PercolateCircle> circles = const [];
+  List<String> narrators = const [];
+  int chapters = 0;
+  double percent = 0;
+  bool admin = false;
+  PercolateFeatures? can;
 }
 
-/// A book's own page: what it is, what's in it, and what people shared.
-class PercolateBookScreen extends StatefulWidget {
-  const PercolateBookScreen({required this.api, required this.book, super.key});
+enum _Tab { about, notes, reviews }
+
+/// A book's own page: listen, read, what it is, and what people shared.
+class PercolateBookScreen extends ConsumerStatefulWidget {
+  const PercolateBookScreen({
+    required this.api,
+    required this.book,
+    this.books = const [],
+    super.key,
+  });
 
   final PercolateApi api;
   final PercolateBook book;
 
+  /// The rest of the library, for what else is in the series.
+  final List<PercolateBook> books;
+
   @override
-  State<PercolateBookScreen> createState() => _PercolateBookScreenState();
+  ConsumerState<PercolateBookScreen> createState() =>
+      _PercolateBookScreenState();
 }
 
-class _PercolateBookScreenState extends State<PercolateBookScreen> {
+typedef _Act = Future<void> Function(Future<void> Function());
+
+class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
   bool _warningsShown = false;
+  _Tab _tab = _Tab.about;
+
+  /// What was loaded last, and how to load it again: for the bar's buttons.
+  _Data? _data;
+  _Act? _act;
 
   PercolateApi get api => widget.api;
   PercolateBook get book => widget.book;
+  String get _title => switch (_data?.details?.text('title')) {
+    final t? when t.isNotEmpty => t,
+    _ => book.title,
+  };
 
-  Future<_Data> _load() async => _Data(
-    details: await api.bookDetails(book.id, book.workId),
-    reviews: book.workId == null ? const [] : await api.reviews(book.workId!),
-    follows: await api.follows(),
-    followable: await api.followable(book.id),
-    notes: await api.sharedNotes(book.id),
-    choices: await api.highlightChoices(),
-    shares: await api.progressShares(book.id),
-    friends: [
-      for (final f in await api.friends())
-        if (f.accepted) f,
-    ],
-    circles: [
-      for (final c in await api.circles())
-        if (c.joined) c,
-    ],
-    admin: await api.isAdmin(),
-  );
+  /// The page itself has to load; what is around it may be missing.
+  Future<_Data> _load() async {
+    final d = _Data();
+    Future<void> extra(Future<void> Function() read) async {
+      try {
+        await read();
+      } on PercolateException {
+        // that part is left out
+      }
+    }
+
+    try {
+      d.parts = await percolateParts(ref, book);
+    } catch (_) {
+      // listening asks again, and says what is wrong
+    }
+    try {
+      d.details = await api.bookDetails(book.id, book.workId);
+    } on PercolateException catch (e) {
+      // a downloaded book still opens without a connection
+      if (e.status != null || d.parts?.kept != true) rethrow;
+      return _data = d;
+    }
+    await Future.wait([
+      if (book.workId case final work?)
+        extra(() async => d.reviews = await api.reviews(work)),
+      extra(() async => d.notes = await api.sharedNotes(book.id)),
+      extra(() async => d.choices = await api.highlightChoices()),
+      extra(() async {
+        d.circles = [
+          for (final c in await api.circles())
+            if (c.joined) c,
+        ];
+      }),
+      extra(
+        () async => d.narrators = (await api.bookCredits(book.id)).narrators,
+      ),
+      extra(() async => d.chapters = (await api.chapters(book.id)).length),
+      extra(() async {
+        final here = (await api.myReading()).where((r) => r.book == book.id);
+        if (here.firstOrNull case final r?) {
+          d.percent = r.finished ? 100 : r.percent;
+        }
+      }),
+      extra(() async => d.admin = await api.isAdmin()),
+      extra(() async => d.can = await api.features()),
+    ]);
+    return _data = d;
+  }
+
+  bool get _hasAudio =>
+      _data?.parts == null ? book.hasAudio : _data!.parts!.audio.isNotEmpty;
+  bool get _hasEbook =>
+      _data?.parts == null ? book.hasEbook : _data!.parts!.ebook != null;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return PercolatePage<_Data>(
-      title: book.title,
-      load: _load,
-      builder: (context, data, act) {
-        final d = data.details;
-        final mine = d.row['owner_id'] == api.me;
-        final canEdit = mine || data.admin;
-        final ratings = [for (final r in data.reviews) r.rating];
-        return ListView(
-          children: [
-            ListTile(
-              title: Text(
-                d.text('title'),
-                style: Theme.of(context).textTheme.headlineSmall,
-              ),
-              subtitle: Text(
-                [
-                  if (d.text('subtitle').isNotEmpty) d.text('subtitle'),
-                  if (book.authors.isNotEmpty) book.authors,
-                  ?book.seriesLabel,
-                ].join('\n'),
-              ),
-            ),
-            if (d.text('description').isNotEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Text(d.text('description')),
-              ),
-            PercolateHeading(l10n.percolateRatings),
-            if (ratings.isEmpty && d.outside.isEmpty)
-              ListTile(title: Text(l10n.percolateNoRatings)),
-            if (ratings.isNotEmpty)
-              ListTile(
-                title: Text(l10n.percolateMembers),
-                subtitle: Text(
-                  l10n.percolateRatingCount(
-                    (ratings.reduce((a, b) => a + b) / ratings.length)
-                        .toStringAsFixed(1),
-                    ratings.length,
-                  ),
-                ),
-              ),
-            for (final (source, average, votes) in d.outside)
-              ListTile(
-                title: Text(_sourceName(source)),
-                subtitle: Text(
-                  l10n.percolateRatingCount(average.toStringAsFixed(1), votes),
-                ),
-              ),
-            ..._content(context, data, act, mine),
-            if (data.followable.isNotEmpty) ...[
-              PercolateHeading(l10n.percolateNewReleases),
-              for (final (id, name, series) in data.followable)
-                if (data.follows
-                        .where((f) => f.person == id || f.series == id)
-                        .firstOrNull
-                    case final follow)
-                  SwitchListTile(
-                    title: Text(l10n.percolateFollow(name)),
-                    value: follow != null,
-                    onChanged: (v) => act(
-                      () => v
-                          ? api.follow(id, series: series)
-                          : api.unfollow(follow!.id),
-                    ),
-                  ),
-            ],
-            if (data.friends.isNotEmpty || data.circles.isNotEmpty) ...[
-              PercolateHeading(l10n.percolateShareProgress),
-              for (final f in data.friends)
-                SwitchListTile(
-                  title: Text(f.name),
-                  value: data.shares.contains(f.id),
-                  onChanged: (v) => act(
-                    () => api.setProgressShare(book.id, friend: f.id, on: v),
-                  ),
-                ),
-              for (final c in data.circles)
-                SwitchListTile(
-                  title: Text(c.name),
-                  value: data.shares.contains(c.id),
-                  onChanged: (v) => act(
-                    () => api.setProgressShare(book.id, circle: c.id, on: v),
-                  ),
-                ),
-            ],
-            ..._notes(context, data, act),
-            if (canEdit) ...[
-              PercolateHeading(l10n.percolateManage),
-              ListTile(
-                leading: const Icon(Icons.edit_outlined),
-                title: Text(l10n.percolateEditDetails),
-                onTap: () async {
-                  await percolateOpen(
-                    context,
-                    PercolateEditBookScreen(
-                      api: api,
-                      book: book.id,
-                      details: d,
-                      owner: mine,
-                    ),
-                  );
-                  await act(() async {});
-                },
-              ),
-              if (mine) ...[
-                ListTile(
-                  leading: const Icon(Icons.lock_outline),
-                  title: Text(l10n.percolateWhoCanSee),
-                  onTap: () => percolateOpen(
-                    context,
-                    PercolateBookAccessScreen(api: api, book: book),
-                  ),
-                ),
-                SwitchListTile(
-                  title: Text(l10n.percolateLendable),
-                  subtitle: Text(l10n.percolateLendableBody),
-                  value: d.row['lendable'] != false,
-                  onChanged: (v) =>
-                      act(() => api.editBook(book.id, {'lendable': v})),
-                ),
-                SwitchListTile(
-                  title: Text(l10n.percolateKindleAllowed),
-                  value: d.row['kindle_allowed'] == true,
-                  onChanged: (v) =>
-                      act(() => api.editBook(book.id, {'kindle_allowed': v})),
-                ),
-              ],
-              ListTile(
-                leading: const Icon(Icons.delete_outline),
-                title: Text(l10n.percolateDeleteBook),
-                onTap: () async {
-                  if (!await percolateConfirm(
-                    context,
-                    title: l10n.percolateDeleteBook,
-                    body: l10n.percolateDeleteBookBody,
-                    action: l10n.percolateDelete,
-                  )) {
-                    return;
-                  }
-                  await act(() async {
-                    await api.trashBook(book.id);
-                    if (context.mounted) Navigator.pop(context);
-                  });
-                },
-              ),
-            ],
-          ],
-        );
-      },
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: PercolateBar(
+        actions: [
+          IconButton(
+            tooltip: l10n.percolateTogether,
+            icon: const PatchIcon(PercolateIcons.people),
+            onPressed: () => percolateTogetherMenu(context, ref, book),
+          ),
+          IconButton(
+            tooltip: l10n.percolateMore,
+            icon: const Icon(Icons.more_vert),
+            onPressed: _more,
+          ),
+        ],
+      ),
+      body: PercolateLoaded<_Data>(
+        load: _load,
+        // everything already known is there while the rest loads
+        waiting: _page(context, null, (_) async {}),
+        builder: (context, data, act) {
+          _act = act;
+          return _page(context, data, act);
+        },
+      ),
     );
   }
 
-  /// Audience, spice, warnings and readers' suggestions.
-  List<Widget> _content(
-    BuildContext context,
-    _Data data,
-    Future<void> Function(Future<void> Function()) act,
-    bool mine,
-  ) {
+  Widget _page(BuildContext context, _Data? data, _Act act) => LayoutBuilder(
+    builder: (context, box) {
+      final edges =
+          MediaQuery.paddingOf(context) +
+          const EdgeInsets.only(top: 12, bottom: 24);
+      final top = PercolateSpot(book: book.id, child: _top(context, data));
+      final rest = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: data == null ? const [] : _tabs(context, data, act),
+      );
+      if (box.maxWidth < 860 || percolateLargeText(context)) {
+        return ListView(
+          padding: edges,
+          children: [percolateMeasure(top), percolateMeasure(rest)],
+        );
+      }
+      return SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: edges + const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(width: 320, child: top),
+            const SizedBox(width: 24),
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: rest,
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  /// The cover, what it is, and the way in.
+  Widget _top(BuildContext context, _Data? data) {
     final l10n = context.l10n;
-    final d = data.details;
-    final audience = d.row['audience'] as String?;
-    String suggestion(String? warning, int? spice) => warning != null
-        ? d.warningNames[warning] ?? warning
-        : percolateSpice(l10n, spice ?? 0);
-    return [
-      PercolateHeading(l10n.percolateWhatsInIt),
-      ListTile(
-        title: Text(
-          d.age == null ? l10n.percolateUnrated : l10n.percolateAge(d.age!),
-        ),
-        subtitle: Text(
-          [
-            if (audience != null) percolateAudience(l10n, audience),
-            if (d.spice != null) percolateSpice(l10n, d.spice!),
-            ...d.tags,
-          ].join(' · '),
-        ),
-      ),
-      // warnings can spoil the story, so they wait to be asked for
-      if (!_warningsShown)
-        TextButton(
-          onPressed: () => setState(() => _warningsShown = true),
-          child: Text(l10n.percolateShowWarnings),
-        )
-      else ...[
-        if (d.warnings.isEmpty) ListTile(title: Text(l10n.percolateNoWarnings)),
-        for (final w in d.warnings)
-          ListTile(
-            leading: const Icon(Icons.warning_amber_outlined),
-            title: Text(d.warningNames[w] ?? w),
+    final d = data?.details;
+    final soft = percolateSoft(context).copyWith(fontSize: 15);
+    final percent = data?.percent ?? 0;
+    final started = percent > 0 && percent < 100;
+    return Column(
+      children: [
+        SizedBox.square(
+          dimension: MediaQuery.sizeOf(context).width >= percolateWide
+              ? 240
+              : 168,
+          child: PercolateBound(
+            child: PercolateCover(api: api, book: book),
           ),
-      ],
-      if (mine)
-        for (final (id, warning, spice) in d.suggestions)
-          ListTile(
-            title: Text(l10n.percolateSuggested(suggestion(warning, spice))),
-            trailing: Wrap(
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+          child: Column(
+            children: [
+              Semantics(
+                header: true,
+                child: Text(
+                  _title,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.titleLarge!.copyWith(
+                    fontSize: 22,
+                    height: 1.2,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (d != null && d.text('subtitle').isNotEmpty)
+                Text(
+                  d.text('subtitle'),
+                  textAlign: TextAlign.center,
+                  style: soft,
+                ),
+              Text(
+                [
+                  if (book.authors.isNotEmpty) book.authors,
+                  ?book.seriesLabel,
+                ].join(' · '),
+                textAlign: TextAlign.center,
+                style: soft,
+              ),
+              if (d != null) _facts(context, data!, d),
+              if (_warningsShown && d != null)
+                PercolateNote(
+                  d.warnings.isEmpty
+                      ? l10n.percolateNoWarnings
+                      : [
+                          for (final w in d.warnings) d.warningNames[w] ?? w,
+                        ].join(', '),
+                  margin: const EdgeInsets.only(top: 4),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        PercolatePad(
+          child: Builder(
+            builder: (context) => Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextButton(
-                  onPressed: () => act(() => api.decideSuggestion(id, true)),
-                  child: Text(l10n.percolateAccept),
+                ..._ways(context, data, started: started),
+                if (started) ...[
+                  const SizedBox(height: 12),
+                  PercolateProgress(percent),
+                ],
+                const SizedBox(height: 10),
+                Text(
+                  [
+                    [
+                      if (percent >= 100)
+                        l10n.percolateFinished
+                      else if (started)
+                        percolateLeft(l10n, book, percent)
+                      else if (book.duration > Duration.zero)
+                        formatDurationText(
+                          l10n,
+                          book.duration.inSeconds.toDouble(),
+                        ),
+                      if (data?.parts?.kept ?? false)
+                        l10n.percolateDownloaded.toLowerCase(),
+                    ].join(', '),
+                    if (data != null && data.narrators.isNotEmpty)
+                      data.narrators.join(', '),
+                  ].where((s) => s.isNotEmpty).join(' · '),
+                  textAlign: TextAlign.center,
+                  style: percolateSoft(context).copyWith(fontSize: 14),
                 ),
-                TextButton(
-                  onPressed: () => act(() => api.decideSuggestion(id, false)),
-                  child: Text(l10n.percolateDecline),
+                ValueListenableBuilder(
+                  valueListenable: percolateDownloading,
+                  builder: (context, all, _) => switch (all[book.id]) {
+                    null => const SizedBox.shrink(),
+                    final p => Padding(
+                      padding: const EdgeInsets.only(top: 10),
+                      child: Column(
+                        spacing: 6,
+                        children: [
+                          PercolateProgress(p * 100),
+                          Text(
+                            l10n.percolateDownloading((p * 100).round()),
+                            style: percolateSoft(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                  },
                 ),
+                if (data?.parts?.lent ?? false)
+                  PercolateNote(
+                    l10n.percolateLent,
+                    margin: const EdgeInsets.only(top: 10),
+                  ),
               ],
             ),
-          )
-      else
-        TextButton(
-          onPressed: () async {
-            final choice = await percolatePick<String>(context, [
-              for (final MapEntry(:key, :value) in d.warningNames.entries)
-                if (!d.warnings.contains(key)) (key, value),
-              for (var i = 0; i <= 5; i++) ('$i', percolateSpice(l10n, i)),
-            ]);
-            if (choice == null) return;
-            final level = int.tryParse(choice);
-            await act(() async {
-              await api.suggestRating(
-                book.id,
-                warning: level == null ? choice : null,
-                spice: level,
-              );
+          ),
+        ),
+        const SizedBox(height: 16),
+      ],
+    );
+  }
+
+  /// Listen and read, or whichever there is.
+  List<Widget> _ways(
+    BuildContext context,
+    _Data? data, {
+    required bool started,
+  }) {
+    final l10n = context.l10n;
+    final parts = data?.parts;
+    void read() => percolateRead(context, ref, book, parts: parts);
+    final packed = parts?.packed;
+    final listen = _hasAudio
+        ? PercolatePlayButton(book: book, started: started, parts: parts)
+        : null;
+    final Widget? open = _hasEbook || (book.isComic && parts == null)
+        ? (listen == null
+              ? PercolateMainButton(
+                  icon: Icons.menu_book,
+                  label: l10n.percolateRead,
+                  onPressed: read,
+                )
+              : PercolateSideButton(
+                  icon: Icons.menu_book,
+                  label: l10n.percolateRead,
+                  onPressed: read,
+                ))
+        : packed != null && (data?.can?.convert ?? false)
+        ? PercolateMainButton(
+            icon: Icons.menu_book,
+            label: l10n.percolateConvert,
+            onPressed: () => percolateTry(context, () async {
+              final ready = await api.convertFile(packed.id);
               if (context.mounted) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text(l10n.percolateSuggestionSent)),
+                percolateSay(
+                  context,
+                  ready ? l10n.percolateConverted : l10n.percolateConverting,
                 );
               }
-            });
+            }),
+          )
+        : null;
+    if (listen == null && open == null) {
+      return [
+        if (data != null)
+          Text(l10n.percolateNothingToOpen, textAlign: TextAlign.center),
+      ];
+    }
+    if (listen == null || open == null) return [listen ?? open!];
+    return percolateLargeText(context)
+        ? [listen, const SizedBox(height: 10), open]
+        : [
+            Row(
+              spacing: 10,
+              children: [
+                Expanded(child: listen),
+                open,
+              ],
+            ),
+          ];
+  }
+
+  /// "★ 4.5 · 16+ · Spice 2 · Warnings". Warnings can spoil the story, so
+  /// they wait to be asked for.
+  Widget _facts(BuildContext context, _Data data, PercolateBookDetails d) {
+    final l10n = context.l10n;
+    final soft = percolateSoft(context).copyWith(fontSize: 14.5);
+    final stars = data.reviews.isNotEmpty
+        ? _average(data.reviews)
+        : d.outside.firstOrNull?.$2;
+    Widget link(String text, VoidCallback onTap, {bool? open, String? say}) =>
+        Semantics(
+          button: true,
+          expanded: open,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 44, minWidth: 44),
+              child: Center(
+                widthFactor: 1,
+                heightFactor: 1,
+                child: Text(
+                  text,
+                  semanticsLabel: say,
+                  style: soft.copyWith(
+                    decoration: TextDecoration.underline,
+                    decorationColor: soft.color,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+    final facts = [
+      if (stars != null)
+        link(
+          '★ ${stars.toStringAsFixed(1)}',
+          () => setState(() => _tab = _Tab.reviews),
+          say: l10n.percolateRating(stars.toStringAsFixed(1)),
+        ),
+      if (d.age case final age?)
+        Text(
+          l10n.percolateAgeShort(age),
+          semanticsLabel: l10n.percolateAge(age),
+          style: soft,
+        ),
+      if (d.spice case final spice?)
+        Text(
+          l10n.percolateSpiceLevel(spice),
+          semanticsLabel: percolateSpice(l10n, spice),
+          style: soft,
+        ),
+      link(
+        l10n.percolateWarningsShort,
+        () => setState(() => _warningsShown = !_warningsShown),
+        open: _warningsShown,
+      ),
+    ];
+    return Wrap(
+      alignment: WrapAlignment.center,
+      crossAxisAlignment: WrapCrossAlignment.center,
+      children: [
+        for (final (i, f) in facts.indexed) ...[
+          if (i > 0) ExcludeSemantics(child: Text('  ·  ', style: soft)),
+          f,
+        ],
+      ],
+    );
+  }
+
+  static double _average(List<PercolateReview> reviews) =>
+      reviews.fold(0.0, (sum, r) => sum + r.rating) / reviews.length;
+
+  List<Widget> _tabs(BuildContext context, _Data data, _Act act) {
+    final l10n = context.l10n;
+    final d = data.details;
+    if (d == null) {
+      return [PercolateNote(l10n.percolateOfflineBook)];
+    }
+    final tab = book.workId == null && _tab == _Tab.reviews ? _Tab.about : _tab;
+    final others = [
+      for (final b in widget.books)
+        if (b.series != null && b.series == book.series && b.id != book.id) b,
+    ];
+    return [
+      PercolateSeg(
+        values: [
+          (_Tab.about, l10n.percolateAbout),
+          (_Tab.notes, l10n.percolateNotes),
+          if (book.workId != null) (_Tab.reviews, l10n.percolateReviews),
+        ],
+        selected: tab,
+        onSelected: (t) => setState(() => _tab = t),
+      ),
+      PercolatePad(
+        child: Builder(
+          builder: (context) => switch (tab) {
+            _Tab.about => _about(context, data, d, act),
+            _Tab.notes => _notes(context, data, act),
+            _Tab.reviews => _reviews(context, data, d, act),
           },
-          child: Text(l10n.percolateSuggest),
+        ),
+      ),
+      if (tab == _Tab.about && others.isNotEmpty) ...[
+        PercolateHeading(l10n.percolateMoreIn(book.series!)),
+        PercolateShelfRow(
+          children: [
+            for (final b in others)
+              PercolateTile(
+                api: api,
+                book: b,
+                caption: b.sequence == null
+                    ? b.title
+                    : l10n.percolateBookNumber(b.seriesLabel!.split('#').last),
+                onTap: () => percolateOpen(
+                  context,
+                  PercolateBookScreen(api: api, book: b, books: widget.books),
+                ),
+              ),
+          ],
+        ),
+      ],
+      if (tab == _Tab.about && book.series != null)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+          child: PercolateFollowButton(
+            api: api,
+            book: book.id,
+            name: book.series!,
+          ),
         ),
     ];
   }
 
-  List<Widget> _notes(
+  Widget _about(
     BuildContext context,
     _Data data,
-    Future<void> Function(Future<void> Function()) act,
+    PercolateBookDetails d,
+    _Act act,
   ) {
     final l10n = context.l10n;
-    if (data.notes.isEmpty) return const [];
+    final audience = d.row['audience'] as String?;
+    final kinds = [
+      if (_hasAudio) l10n.percolateAudiobook,
+      if (_hasEbook) l10n.percolateEbook,
+      if (book.isComic) l10n.percolateComic,
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (d.text('description').isNotEmpty) ...[
+          Text(
+            d.text('description'),
+            style: Theme.of(
+              context,
+            ).textTheme.bodyLarge!.copyWith(fontSize: 15, height: 1.45),
+          ),
+          const SizedBox(height: 10),
+        ],
+        Text(
+          [
+            if (data.chapters > 0) l10n.percolateChapterCount(data.chapters),
+            if (kinds.isNotEmpty) kinds.join(', '),
+            if (audience != null) percolateAudience(l10n, audience),
+            if (d.tags.isNotEmpty) d.tags.join(', '),
+          ].join('. '),
+          style: percolateSoft(context).copyWith(fontSize: 14.5),
+        ),
+        const SizedBox(height: 10),
+        if (d.row['owner_id'] == api.me)
+          for (final (id, warning, spice) in d.suggestions)
+            PercolateQuote(
+              children: [
+                Text(
+                  l10n.percolateSuggested(
+                    warning != null
+                        ? d.warningNames[warning] ?? warning
+                        : percolateSpice(l10n, spice ?? 0),
+                  ),
+                ),
+                Wrap(
+                  children: [
+                    TextButton(
+                      onPressed: () =>
+                          act(() => api.decideSuggestion(id, true)),
+                      child: Text(l10n.percolateAccept),
+                    ),
+                    TextButton(
+                      onPressed: () =>
+                          act(() => api.decideSuggestion(id, false)),
+                      child: Text(l10n.percolateDecline),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+      ],
+    );
+  }
+
+  Widget _reviews(
+    BuildContext context,
+    _Data data,
+    PercolateBookDetails d,
+    _Act act,
+  ) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          [
+            if (data.reviews.isNotEmpty)
+              l10n.percolateFromHere(
+                _average(data.reviews).toStringAsFixed(1),
+                data.reviews.length,
+              ),
+            for (final (source, average, votes) in d.outside)
+              l10n.percolateFromSource(
+                _sourceName(source),
+                average.toStringAsFixed(1),
+                votes,
+              ),
+            if (data.reviews.isEmpty && d.outside.isEmpty)
+              l10n.percolateNoRatings,
+          ].join(' '),
+          style: percolateSoft(context).copyWith(fontSize: 14.5),
+        ),
+        PercolateReviews(
+          api: api,
+          work: book.workId!,
+          reviews: data.reviews,
+          act: act,
+        ),
+      ],
+    );
+  }
+
+  Widget _notes(BuildContext context, _Data data, _Act act) {
+    final l10n = context.l10n;
     String scope(PercolateShared n) => switch (n.scope) {
       'friends' => l10n.percolateScopeFriends,
       'public' => l10n.percolateScopeEveryone,
@@ -353,57 +655,360 @@ class _PercolateBookScreenState extends State<PercolateBookScreen> {
       for (final n in data.notes)
         if (n.mine ? data.choices.own : data.choices.others) n,
     ];
-    return [
-      PercolateHeading(l10n.percolateHighlightsNotes),
-      SwitchListTile(
-        title: Text(l10n.percolateShowMine),
-        value: data.choices.own,
-        onChanged: (v) =>
-            act(() => api.setPreference('show_own_highlights', v)),
-      ),
-      SwitchListTile(
-        title: Text(l10n.percolateShowOthers),
-        value: data.choices.others,
-        onChanged: (v) =>
-            act(() => api.setPreference('show_others_highlights', v)),
-      ),
-      for (final n in shown)
-        ListTile(
-          title: Text(n.quote.isNotEmpty ? n.quote : n.note),
-          subtitle: Text(
-            [
-              if (n.quote.isNotEmpty && n.note.isNotEmpty) n.note,
-              n.mine ? scope(n) : n.who,
-            ].join('\n'),
-          ),
-          trailing: !n.mine
-              ? null
-              : TextButton(
-                  onPressed: () async {
-                    final choice = await percolatePick<(String, String?)>(
-                      context,
-                      [
-                        (('private', null), l10n.percolateScopeMe),
-                        (('friends', null), l10n.percolateScopeFriends),
-                        for (final c in data.circles) (('group', c.id), c.name),
-                        (('public', null), l10n.percolateScopeEveryone),
-                      ],
-                      current: (n.scope, n.group),
-                    );
-                    if (choice == null) return;
-                    await act(
-                      () => api.shareNote(
-                        n.table,
-                        n.id,
-                        scope: choice.$1,
-                        circle: choice.$2,
-                      ),
-                    );
-                  },
-                  child: Text(l10n.percolateShare),
-                ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          children: [
+            FilterChip(
+              label: Text(l10n.percolateMine),
+              selected: data.choices.own,
+              onSelected: (v) =>
+                  act(() => api.setPreference('show_own_highlights', v)),
+            ),
+            FilterChip(
+              label: Text(l10n.percolateOthers),
+              selected: data.choices.others,
+              onSelected: (v) =>
+                  act(() => api.setPreference('show_others_highlights', v)),
+            ),
+          ],
         ),
-    ];
+        const SizedBox(height: 10),
+        if (shown.isEmpty)
+          Text(
+            data.choices.own || data.choices.others
+                ? l10n.percolateNoNotes
+                : l10n.percolateBothHidden,
+            style: percolateSoft(context).copyWith(fontSize: 14.5),
+          ),
+        for (final n in shown)
+          PercolateQuote(
+            trailing: !n.mine
+                ? null
+                : TextButton(
+                    onPressed: () => _share(context, data, n, act),
+                    child: Text(l10n.percolateShare),
+                  ),
+            children: [
+              if (n.quote.isNotEmpty)
+                Text.rich(
+                  TextSpan(text: '“${n.quote}”'),
+                  style: const TextStyle(fontStyle: FontStyle.italic),
+                ),
+              if (n.note.isNotEmpty) Text(n.note),
+              Text(
+                n.mine ? l10n.percolateYours(scope(n)) : n.who,
+                style: percolateSoft(context),
+              ),
+            ],
+          ),
+      ],
+    );
+  }
+
+  Future<void> _share(
+    BuildContext context,
+    _Data data,
+    PercolateShared n,
+    _Act act,
+  ) async {
+    final l10n = context.l10n;
+    final choice = await percolatePick<(String, String?)>(
+      context,
+      [
+        (('private', null), l10n.percolateScopeMe),
+        (('friends', null), l10n.percolateScopeFriends),
+        for (final c in data.circles) (('group', c.id), c.name),
+        (('public', null), l10n.percolateScopeEveryone),
+      ],
+      current: (n.scope, n.group),
+      title: l10n.percolateWhoCanSee,
+    );
+    if (choice == null) return;
+    await act(
+      () => api.shareNote(n.table, n.id, scope: choice.$1, circle: choice.$2),
+    );
+  }
+
+  /// Everything else that can be done with this book.
+  void _more() {
+    final l10n = context.l10n;
+    final data = _data, act = _act;
+    final d = data?.details, parts = data?.parts;
+    if (data == null || act == null) return;
+    final mine = d?.row['owner_id'] == api.me && d != null;
+    final audio = parts?.audio ?? const [], ebook = parts?.ebook;
+    final lent = parts?.lent ?? false, kept = parts?.kept ?? false;
+    final kindleFrom = const ['epub', 'pdf'].contains(ebook?.ebookFormat)
+        ? data.can?.kindleFrom
+        : null;
+    String onOff(String what, bool on) =>
+        '$what: ${on ? l10n.percolateOn : l10n.percolateOff}';
+    unawaited(
+      percolateMenu(context, l10n.percolateThisBook, [
+        if (audio.isNotEmpty && !kept && !lent)
+          (
+            l10n.percolateDownload,
+            () async {
+              await percolateDownload(context, ref, book, parts!);
+              await act(() async {});
+            },
+          ),
+        if (kept)
+          (
+            l10n.percolateRemoveDownload,
+            () =>
+                act(() => ref.read(percolateDownloadsProvider).remove(book.id)),
+          ),
+        if (audio.isNotEmpty) (l10n.bookmarks, _bookmarks),
+        if (d != null) (l10n.percolateAddToShelf, _shelve),
+        if (d != null && ebook != null && ebook.ebookFormat != 'cbz' && !lent)
+          (
+            kindleFrom != null
+                ? l10n.percolateKindleEmail
+                : l10n.percolateKindle,
+            () => percolateToKindle(context, ref, book, ebook, kindleFrom),
+          ),
+        if (d != null) ...[
+          (
+            l10n.percolateShareMyProgress,
+            () => percolateOpen(
+              context,
+              PercolateProgressSharesScreen(api: api, book: book),
+            ),
+          ),
+          (
+            l10n.percolateNewReleases,
+            () => percolateOpen(
+              context,
+              PercolateFollowScreen(api: api, book: book),
+            ),
+          ),
+          if (!mine) (l10n.percolateSuggest, () => _suggest(d, act)),
+          if (book.workId case final work?)
+            (l10n.percolateReadElsewhere, () => _onPaper(work, act)),
+          if (mine || data.admin)
+            (
+              l10n.percolateEditDetails,
+              () async {
+                await percolateOpen(
+                  context,
+                  PercolateEditBookScreen(
+                    api: api,
+                    book: book.id,
+                    details: d,
+                    owner: mine,
+                  ),
+                );
+                await act(() async {});
+              },
+            ),
+          if (mine) ...[
+            (
+              l10n.percolateWhoCanSee,
+              () => percolateOpen(
+                context,
+                PercolateBookAccessScreen(api: api, book: book),
+              ),
+            ),
+            (
+              onOff(l10n.percolateLending, d.row['lendable'] != false),
+              () => act(
+                () => api.editBook(book.id, {
+                  'lendable': d.row['lendable'] == false,
+                }),
+              ),
+            ),
+            (
+              onOff(
+                l10n.percolateKindleAllowed,
+                d.row['kindle_allowed'] == true,
+              ),
+              () => act(
+                () => api.editBook(book.id, {
+                  'kindle_allowed': d.row['kindle_allowed'] != true,
+                }),
+              ),
+            ),
+          ],
+          if (mine || data.admin) (l10n.percolateDeleteBook, _delete),
+        ],
+      ]),
+    );
+  }
+
+  Future<void> _bookmarks() async {
+    final at = await Navigator.of(context).push(
+      MaterialPageRoute<Duration>(
+        builder: (_) => PercolateBookmarksScreen(api: api, book: book),
+      ),
+    );
+    if (at != null && mounted) {
+      await percolateListen(context, ref, book, parts: _data?.parts, from: at);
+    }
+  }
+
+  Future<void> _shelve() => percolateTry(context, () async {
+    final l10n = context.l10n;
+    final shelves = await api.shelves();
+    if (!mounted) return;
+    if (shelves.isEmpty) {
+      await percolateOpen(context, PercolateShelvesScreen(api: api));
+      return;
+    }
+    final id = await percolatePick<String>(context, [
+      for (final s in shelves)
+        if (!s.books.contains(book.id)) (s.id, s.name),
+    ], title: l10n.percolateAddToShelf);
+    if (id == null) return;
+    await api.setOnShelf(shelves.firstWhere((s) => s.id == id), book.id, true);
+    if (mounted) percolateSay(context, l10n.percolateAddedToShelf);
+  });
+
+  Future<void> _suggest(PercolateBookDetails d, _Act act) async {
+    final l10n = context.l10n;
+    final choice = await percolatePick<String>(context, [
+      for (final MapEntry(:key, :value) in d.warningNames.entries)
+        if (!d.warnings.contains(key)) (key, value),
+      for (var i = 0; i <= 5; i++) ('$i', percolateSpice(l10n, i)),
+    ], title: l10n.percolateSuggest);
+    if (choice == null) return;
+    final level = int.tryParse(choice);
+    await act(() async {
+      await api.suggestRating(
+        book.id,
+        warning: level == null ? choice : null,
+        spice: level,
+      );
+      if (mounted) percolateSay(context, l10n.percolateSuggestionSent);
+    });
+  }
+
+  Future<void> _onPaper(String work, _Act act) async {
+    final percent = double.tryParse(
+      await percolateAsk(
+            context,
+            context.l10n.percolateCheckpointAt,
+            keyboard: TextInputType.number,
+          ) ??
+          '',
+    );
+    if (percent == null) return;
+    await act(() => api.setManualProgress(work, percent.clamp(0, 100)));
+  }
+
+  Future<void> _delete() async {
+    final l10n = context.l10n;
+    if (!await percolateConfirm(
+          context,
+          title: l10n.percolateDeleteBook,
+          body: l10n.percolateDeleteBookBody,
+          action: l10n.percolateDelete,
+        ) ||
+        !mounted) {
+      return;
+    }
+    final gone = await percolateTry(context, () => api.trashBook(book.id));
+    if (gone && mounted) Navigator.pop(context);
+  }
+}
+
+/// Who may see how far I am in a book.
+class PercolateProgressSharesScreen extends StatelessWidget {
+  const PercolateProgressSharesScreen({
+    required this.api,
+    required this.book,
+    super.key,
+  });
+
+  final PercolateApi api;
+  final PercolateBook book;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PercolatePage<
+      (Set<String>, List<PercolateFriend>, List<PercolateCircle>)
+    >(
+      title: l10n.percolateShareProgress,
+      load: () async => (
+        await api.progressShares(book.id),
+        [
+          for (final f in await api.friends())
+            if (f.accepted) f,
+        ],
+        [
+          for (final c in await api.circles())
+            if (c.joined) c,
+        ],
+      ),
+      builder: (context, data, act) {
+        final (shares, friends, circles) = data;
+        return ListView(
+          children: [
+            if (friends.isEmpty && circles.isEmpty)
+              ListTile(title: Text(l10n.percolateNoFriends)),
+            for (final f in friends)
+              SwitchListTile(
+                title: Text(f.name),
+                value: shares.contains(f.id),
+                onChanged: (v) => act(
+                  () => api.setProgressShare(book.id, friend: f.id, on: v),
+                ),
+              ),
+            for (final c in circles)
+              SwitchListTile(
+                title: Text(c.name),
+                value: shares.contains(c.id),
+                onChanged: (v) => act(
+                  () => api.setProgressShare(book.id, circle: c.id, on: v),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+/// Follows a book's authors and series, to hear about new books.
+class PercolateFollowScreen extends StatelessWidget {
+  const PercolateFollowScreen({
+    required this.api,
+    required this.book,
+    super.key,
+  });
+
+  final PercolateApi api;
+  final PercolateBook book;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PercolatePage<(List<(String, String, bool)>, List<PercolateFollow>)>(
+      title: l10n.percolateNewReleases,
+      load: () async => (await api.followable(book.id), await api.follows()),
+      builder: (context, data, act) => ListView(
+        children: [
+          for (final (id, name, series) in data.$1)
+            if (data.$2
+                    .where((f) => f.person == id || f.series == id)
+                    .firstOrNull
+                case final follow)
+              SwitchListTile(
+                title: Text(l10n.percolateFollow(name)),
+                value: follow != null,
+                onChanged: (v) => act(
+                  () => v
+                      ? api.follow(id, series: series)
+                      : api.unfollow(follow!.id),
+                ),
+              ),
+        ],
+      ),
+    );
   }
 }
 
@@ -659,7 +1264,7 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.percolateEditDetails)),
+      appBar: PercolateBar(title: l10n.percolateEditDetails),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),

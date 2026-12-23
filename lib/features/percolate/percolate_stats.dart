@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_widgets.dart';
 
 /// Counts time spent playing, as one record per sitting.
 class ListeningClock {
@@ -147,7 +148,7 @@ class _PercolateStatsScreenState extends State<PercolateStatsScreen> {
     Widget row(String label, String value) =>
         ListTile(title: Text(label), trailing: Text(value));
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.percolateStats)),
+      appBar: PercolateBar(title: l10n.percolateStats),
       body: SafeArea(
         child: ListView(
           children: [

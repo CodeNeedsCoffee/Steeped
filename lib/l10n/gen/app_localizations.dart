@@ -3355,12 +3355,6 @@ abstract class AppLocalizations {
   /// **'Use a Percolate server'**
   String get percolateUse;
 
-  /// No description provided for @percolateTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Percolate'**
-  String get percolateTitle;
-
   /// No description provided for @percolateWhere.
   ///
   /// In en, this message translates to:
@@ -3384,18 +3378,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Email'**
   String get percolateEmail;
-
-  /// No description provided for @percolateInvite.
-  ///
-  /// In en, this message translates to:
-  /// **'Invite code (only if you are new)'**
-  String get percolateInvite;
-
-  /// No description provided for @percolateUsername.
-  ///
-  /// In en, this message translates to:
-  /// **'Username (only if you are new)'**
-  String get percolateUsername;
 
   /// No description provided for @percolateEmailCode.
   ///
@@ -3631,12 +3613,6 @@ abstract class AppLocalizations {
   /// **'Let others find me by username'**
   String get percolateDiscoverable;
 
-  /// No description provided for @percolateNoCircles.
-  ///
-  /// In en, this message translates to:
-  /// **'No circles yet.'**
-  String get percolateNoCircles;
-
   /// No description provided for @percolateNewCircle.
   ///
   /// In en, this message translates to:
@@ -3691,12 +3667,6 @@ abstract class AppLocalizations {
   /// **'Write a post'**
   String get percolatePost;
 
-  /// No description provided for @percolateSend.
-  ///
-  /// In en, this message translates to:
-  /// **'Send'**
-  String get percolateSend;
-
   /// No description provided for @percolateNoPosts.
   ///
   /// In en, this message translates to:
@@ -3715,12 +3685,6 @@ abstract class AppLocalizations {
   /// **'No reviews yet.'**
   String get percolateNoReviews;
 
-  /// No description provided for @percolateYourReview.
-  ///
-  /// In en, this message translates to:
-  /// **'Your review'**
-  String get percolateYourReview;
-
   /// No description provided for @percolateRating.
   ///
   /// In en, this message translates to:
@@ -3738,12 +3702,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contains spoilers'**
   String get percolateSpoiler;
-
-  /// No description provided for @percolateShowSpoiler.
-  ///
-  /// In en, this message translates to:
-  /// **'Spoiler. Tap to show.'**
-  String get percolateShowSpoiler;
 
   /// No description provided for @percolateFriendsOnly.
   ///
@@ -3895,12 +3853,6 @@ abstract class AppLocalizations {
   /// **'Invited you to read together'**
   String get percolateReadInvite;
 
-  /// No description provided for @percolateReadingTogether.
-  ///
-  /// In en, this message translates to:
-  /// **'Reading together'**
-  String get percolateReadingTogether;
-
   /// No description provided for @percolatePercent.
   ///
   /// In en, this message translates to:
@@ -3912,12 +3864,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose a book for this circle'**
   String get percolatePickBook;
-
-  /// No description provided for @percolateAddCheckpoint.
-  ///
-  /// In en, this message translates to:
-  /// **'Add a checkpoint'**
-  String get percolateAddCheckpoint;
 
   /// No description provided for @percolateCheckpointName.
   ///
@@ -3936,12 +3882,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Hide until readers reach my place'**
   String get percolateHideUntil;
-
-  /// No description provided for @percolateHiddenPost.
-  ///
-  /// In en, this message translates to:
-  /// **'Hidden until you reach {percent}%. Tap to show.'**
-  String percolateHiddenPost(int percent);
 
   /// No description provided for @percolateNotices.
   ///
@@ -4651,12 +4591,6 @@ abstract class AppLocalizations {
   /// **'About this book'**
   String get percolateAboutBook;
 
-  /// No description provided for @percolateRatings.
-  ///
-  /// In en, this message translates to:
-  /// **'Ratings'**
-  String get percolateRatings;
-
   /// No description provided for @percolateNoRatings.
   ///
   /// In en, this message translates to:
@@ -4668,12 +4602,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Members'**
   String get percolateMembers;
-
-  /// No description provided for @percolateRatingCount.
-  ///
-  /// In en, this message translates to:
-  /// **'{average} from {count} ratings'**
-  String percolateRatingCount(String average, int count);
 
   /// No description provided for @percolateNewReleases.
   ///
@@ -4693,29 +4621,11 @@ abstract class AppLocalizations {
   /// **'Show my place to'**
   String get percolateShareProgress;
 
-  /// No description provided for @percolateManage.
-  ///
-  /// In en, this message translates to:
-  /// **'Manage'**
-  String get percolateManage;
-
   /// No description provided for @percolateEditDetails.
   ///
   /// In en, this message translates to:
   /// **'Edit details'**
   String get percolateEditDetails;
-
-  /// No description provided for @percolateLendable.
-  ///
-  /// In en, this message translates to:
-  /// **'Can be lent'**
-  String get percolateLendable;
-
-  /// No description provided for @percolateLendableBody.
-  ///
-  /// In en, this message translates to:
-  /// **'Friends can hear it while listening together, even without access.'**
-  String get percolateLendableBody;
 
   /// No description provided for @percolateKindleAllowed.
   ///
@@ -4759,29 +4669,11 @@ abstract class AppLocalizations {
   /// **'Restore'**
   String get percolateRestore;
 
-  /// No description provided for @percolateWhatsInIt.
-  ///
-  /// In en, this message translates to:
-  /// **'Age and content'**
-  String get percolateWhatsInIt;
-
-  /// No description provided for @percolateUnrated.
-  ///
-  /// In en, this message translates to:
-  /// **'Not rated yet'**
-  String get percolateUnrated;
-
   /// No description provided for @percolateAge.
   ///
   /// In en, this message translates to:
   /// **'Ages {age} and up'**
   String percolateAge(int age);
-
-  /// No description provided for @percolateShowWarnings.
-  ///
-  /// In en, this message translates to:
-  /// **'Show content warnings'**
-  String get percolateShowWarnings;
 
   /// No description provided for @percolateNoWarnings.
   ///
@@ -4806,24 +4698,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sent to the book\'s owner.'**
   String get percolateSuggestionSent;
-
-  /// No description provided for @percolateHighlightsNotes.
-  ///
-  /// In en, this message translates to:
-  /// **'Highlights and notes'**
-  String get percolateHighlightsNotes;
-
-  /// No description provided for @percolateShowMine.
-  ///
-  /// In en, this message translates to:
-  /// **'Show mine'**
-  String get percolateShowMine;
-
-  /// No description provided for @percolateShowOthers.
-  ///
-  /// In en, this message translates to:
-  /// **'Show other people\'s'**
-  String get percolateShowOthers;
 
   /// No description provided for @percolateScopeMe.
   ///
@@ -4987,29 +4861,11 @@ abstract class AppLocalizations {
   /// **'Home'**
   String get percolateHome;
 
-  /// No description provided for @percolateAll.
-  ///
-  /// In en, this message translates to:
-  /// **'All'**
-  String get percolateAll;
-
   /// No description provided for @percolateDownloaded.
   ///
   /// In en, this message translates to:
   /// **'Downloaded'**
   String get percolateDownloaded;
-
-  /// No description provided for @percolateGrid.
-  ///
-  /// In en, this message translates to:
-  /// **'Covers'**
-  String get percolateGrid;
-
-  /// No description provided for @percolateList.
-  ///
-  /// In en, this message translates to:
-  /// **'List'**
-  String get percolateList;
 
   /// No description provided for @percolateSeries.
   ///
@@ -5023,16 +4879,10 @@ abstract class AppLocalizations {
   /// **'Authors'**
   String get percolateAuthors;
 
-  /// No description provided for @percolateViewAs.
-  ///
-  /// In en, this message translates to:
-  /// **'View as'**
-  String get percolateViewAs;
-
   /// No description provided for @percolateContinue.
   ///
   /// In en, this message translates to:
-  /// **'Carry on'**
+  /// **'Also in progress'**
   String get percolateContinue;
 
   /// No description provided for @percolateNewForYou.
@@ -5053,16 +4903,10 @@ abstract class AppLocalizations {
   /// **'Friends are reading'**
   String get percolateFriendsReading;
 
-  /// No description provided for @percolateIsReading.
-  ///
-  /// In en, this message translates to:
-  /// **'{name}: {title}'**
-  String percolateIsReading(String name, String title);
-
   /// No description provided for @percolateArrange.
   ///
   /// In en, this message translates to:
-  /// **'Arrange Home'**
+  /// **'Edit Home'**
   String get percolateArrange;
 
   /// No description provided for @percolateMoveUp.
@@ -5586,6 +5430,768 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dyslexia-friendly font'**
   String get dyslexiaFont;
+
+  /// No description provided for @percolateUnreachable.
+  ///
+  /// In en, this message translates to:
+  /// **'Can\'t reach your library'**
+  String get percolateUnreachable;
+
+  /// No description provided for @percolateUnreachableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The server isn\'t answering. Books you downloaded still play.'**
+  String get percolateUnreachableBody;
+
+  /// No description provided for @percolateDidntLoad.
+  ///
+  /// In en, this message translates to:
+  /// **'This didn\'t load'**
+  String get percolateDidntLoad;
+
+  /// No description provided for @percolateTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get percolateTryAgain;
+
+  /// No description provided for @percolateResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get percolateResume;
+
+  /// No description provided for @percolateTimeLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left'**
+  String percolateTimeLeft(String time);
+
+  /// No description provided for @percolateLeftInBook.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} left in book'**
+  String percolateLeftInBook(String time);
+
+  /// No description provided for @percolateChapterOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter {now} of {all}'**
+  String percolateChapterOf(int now, int all);
+
+  /// No description provided for @percolateOfflineHome.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing what\'s downloaded.'**
+  String get percolateOfflineHome;
+
+  /// No description provided for @percolateOfflineLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. Showing downloads.'**
+  String get percolateOfflineLibrary;
+
+  /// No description provided for @percolateOfflineBook.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re offline. The rest of this page needs your server.'**
+  String get percolateOfflineBook;
+
+  /// No description provided for @percolateOfflinePlaying.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing your download. Your place is saved to the server when you\'re back online.'**
+  String get percolateOfflinePlaying;
+
+  /// No description provided for @percolateDownloadedHeading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloaded'**
+  String get percolateDownloadedHeading;
+
+  /// No description provided for @percolateDownloadDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} is downloaded.'**
+  String percolateDownloadDone(String title);
+
+  /// No description provided for @percolateDownloading.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading, {percent}%'**
+  String percolateDownloading(int percent);
+
+  /// No description provided for @percolateSharedWithYou.
+  ///
+  /// In en, this message translates to:
+  /// **'shared with you'**
+  String get percolateSharedWithYou;
+
+  /// No description provided for @percolateReadingAt.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {percent}%'**
+  String percolateReadingAt(String title, int percent);
+
+  /// No description provided for @percolateSeeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'See all'**
+  String get percolateSeeAll;
+
+  /// No description provided for @percolateNoBooksYet.
+  ///
+  /// In en, this message translates to:
+  /// **'No books yet'**
+  String get percolateNoBooksYet;
+
+  /// No description provided for @percolateNoBooksBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Books shared with you, and your own uploads, show up here.'**
+  String get percolateNoBooksBody;
+
+  /// No description provided for @percolatePickFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick your first book'**
+  String get percolatePickFirst;
+
+  /// No description provided for @percolatePickFirstBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Once you start one, it waits here for you.'**
+  String get percolatePickFirstBody;
+
+  /// No description provided for @percolateBrowse.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse the library'**
+  String get percolateBrowse;
+
+  /// No description provided for @percolateArrangeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The book you\'re in stays on top.'**
+  String get percolateArrangeBody;
+
+  /// No description provided for @percolateAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get percolateAudio;
+
+  /// No description provided for @percolateShow.
+  ///
+  /// In en, this message translates to:
+  /// **'Show'**
+  String get percolateShow;
+
+  /// No description provided for @percolateHide.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide'**
+  String get percolateHide;
+
+  /// No description provided for @percolateFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter'**
+  String get percolateFilter;
+
+  /// No description provided for @percolateFilterOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter ({count})'**
+  String percolateFilterOn(int count);
+
+  /// No description provided for @percolateSort.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort'**
+  String get percolateSort;
+
+  /// No description provided for @percolateClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get percolateClear;
+
+  /// No description provided for @percolateShowBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Show books'**
+  String get percolateShowBooks;
+
+  /// No description provided for @percolateInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'In progress'**
+  String get percolateInProgress;
+
+  /// No description provided for @percolateNotStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Not started'**
+  String get percolateNotStarted;
+
+  /// No description provided for @percolateFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished'**
+  String get percolateFinished;
+
+  /// No description provided for @percolateFinishedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} finished'**
+  String percolateFinishedCount(int count);
+
+  /// No description provided for @percolateAudiobooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Audiobooks'**
+  String get percolateAudiobooks;
+
+  /// No description provided for @percolateEbooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Ebooks'**
+  String get percolateEbooks;
+
+  /// No description provided for @percolateComics.
+  ///
+  /// In en, this message translates to:
+  /// **'Comics'**
+  String get percolateComics;
+
+  /// No description provided for @percolateYoungAndUnder.
+  ///
+  /// In en, this message translates to:
+  /// **'Young adult and under'**
+  String get percolateYoungAndUnder;
+
+  /// No description provided for @percolateSpiceOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice 1 or less'**
+  String get percolateSpiceOne;
+
+  /// No description provided for @percolateDateAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'Date added'**
+  String get percolateDateAdded;
+
+  /// No description provided for @percolateLength.
+  ///
+  /// In en, this message translates to:
+  /// **'Length'**
+  String get percolateLength;
+
+  /// No description provided for @percolateShowList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as a list'**
+  String get percolateShowList;
+
+  /// No description provided for @percolateShowCovers.
+  ///
+  /// In en, this message translates to:
+  /// **'Show as covers'**
+  String get percolateShowCovers;
+
+  /// No description provided for @percolateSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Title, author or series'**
+  String get percolateSearchHint;
+
+  /// No description provided for @percolateCloseSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Close search'**
+  String get percolateCloseSearch;
+
+  /// No description provided for @percolateNoMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing matches. Remove a filter or try fewer words.'**
+  String get percolateNoMatches;
+
+  /// No description provided for @percolateNoCollections.
+  ///
+  /// In en, this message translates to:
+  /// **'No collections yet.'**
+  String get percolateNoCollections;
+
+  /// No description provided for @percolateOpenPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Opens the player'**
+  String get percolateOpenPlayer;
+
+  /// No description provided for @percolateMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More'**
+  String get percolateMore;
+
+  /// No description provided for @percolateSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Speed'**
+  String get percolateSpeed;
+
+  /// No description provided for @percolateSleep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sleep'**
+  String get percolateSleep;
+
+  /// No description provided for @percolateBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark'**
+  String get percolateBookmark;
+
+  /// No description provided for @percolateChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat'**
+  String get percolateChat;
+
+  /// No description provided for @percolateFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Everyone\'s listening'**
+  String get percolateFull;
+
+  /// No description provided for @percolateFullBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server is at its limit. Try again soon, or download the book first.'**
+  String get percolateFullBody;
+
+  /// No description provided for @percolateStopped.
+  ///
+  /// In en, this message translates to:
+  /// **'The sound stopped'**
+  String get percolateStopped;
+
+  /// No description provided for @percolateStoppedBody.
+  ///
+  /// In en, this message translates to:
+  /// **'The book didn\'t load. Check your connection and try again.'**
+  String get percolateStoppedBody;
+
+  /// No description provided for @percolateHostEnded.
+  ///
+  /// In en, this message translates to:
+  /// **'The host ended the session. Your place is saved.'**
+  String get percolateHostEnded;
+
+  /// No description provided for @percolateWriteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Write a review'**
+  String get percolateWriteReview;
+
+  /// No description provided for @percolateChangeReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your review'**
+  String get percolateChangeReview;
+
+  /// No description provided for @percolateRevealSpoiler.
+  ///
+  /// In en, this message translates to:
+  /// **'Show spoiler'**
+  String get percolateRevealSpoiler;
+
+  /// No description provided for @percolateYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get percolateYou;
+
+  /// No description provided for @percolateAgeShort.
+  ///
+  /// In en, this message translates to:
+  /// **'{age}+'**
+  String percolateAgeShort(int age);
+
+  /// No description provided for @percolateSpiceLevel.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice {level}'**
+  String percolateSpiceLevel(int level);
+
+  /// No description provided for @percolateWarningsShort.
+  ///
+  /// In en, this message translates to:
+  /// **'Warnings'**
+  String get percolateWarningsShort;
+
+  /// No description provided for @percolateAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'About'**
+  String get percolateAbout;
+
+  /// No description provided for @percolateNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Notes'**
+  String get percolateNotes;
+
+  /// No description provided for @percolateMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Mine'**
+  String get percolateMine;
+
+  /// No description provided for @percolateOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'Others'**
+  String get percolateOthers;
+
+  /// No description provided for @percolateNoNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'No highlights or notes yet.'**
+  String get percolateNoNotes;
+
+  /// No description provided for @percolateBothHidden.
+  ///
+  /// In en, this message translates to:
+  /// **'Both are hidden.'**
+  String get percolateBothHidden;
+
+  /// No description provided for @percolateYours.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours. {scope}'**
+  String percolateYours(String scope);
+
+  /// No description provided for @percolateMoreIn.
+  ///
+  /// In en, this message translates to:
+  /// **'More in {series}'**
+  String percolateMoreIn(String series);
+
+  /// No description provided for @percolateBookNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Book {number}'**
+  String percolateBookNumber(String number);
+
+  /// No description provided for @percolateFromHere.
+  ///
+  /// In en, this message translates to:
+  /// **'{average} from {count} here.'**
+  String percolateFromHere(String average, int count);
+
+  /// No description provided for @percolateFromSource.
+  ///
+  /// In en, this message translates to:
+  /// **'{source}: {average} from {count}.'**
+  String percolateFromSource(String source, String average, int count);
+
+  /// No description provided for @percolateThisBook.
+  ///
+  /// In en, this message translates to:
+  /// **'This book'**
+  String get percolateThisBook;
+
+  /// No description provided for @percolateOn.
+  ///
+  /// In en, this message translates to:
+  /// **'on'**
+  String get percolateOn;
+
+  /// No description provided for @percolateOff.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get percolateOff;
+
+  /// No description provided for @percolateAddToShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to a shelf'**
+  String get percolateAddToShelf;
+
+  /// No description provided for @percolateAddedToShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Added.'**
+  String get percolateAddedToShelf;
+
+  /// No description provided for @percolateShareMyProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Share my progress'**
+  String get percolateShareMyProgress;
+
+  /// No description provided for @percolateLending.
+  ///
+  /// In en, this message translates to:
+  /// **'Lending in listen together'**
+  String get percolateLending;
+
+  /// No description provided for @percolateInviteAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite code'**
+  String get percolateInviteAsk;
+
+  /// No description provided for @percolateUsernameAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a username'**
+  String get percolateUsernameAsk;
+
+  /// No description provided for @percolateHaveInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'I have an invite code'**
+  String get percolateHaveInvite;
+
+  /// No description provided for @percolateAddFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a friend'**
+  String get percolateAddFriend;
+
+  /// No description provided for @percolateRefuse.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get percolateRefuse;
+
+  /// No description provided for @percolateReadWithSomeone.
+  ///
+  /// In en, this message translates to:
+  /// **'Read with someone'**
+  String get percolateReadWithSomeone;
+
+  /// No description provided for @percolateReadWithSomeoneBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Start a circle for a few people, or add a friend.'**
+  String get percolateReadWithSomeoneBody;
+
+  /// No description provided for @percolateNoFriendsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Friends can share books and see how far you\'ve each read.'**
+  String get percolateNoFriendsBody;
+
+  /// No description provided for @percolateNoCircleBook.
+  ///
+  /// In en, this message translates to:
+  /// **'No book chosen yet'**
+  String get percolateNoCircleBook;
+
+  /// No description provided for @percolateOwnerPicks.
+  ///
+  /// In en, this message translates to:
+  /// **'The circle\'s owner chooses what to read.'**
+  String get percolateOwnerPicks;
+
+  /// No description provided for @percolatePick.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a book'**
+  String get percolatePick;
+
+  /// No description provided for @percolateEnds.
+  ///
+  /// In en, this message translates to:
+  /// **'ends {date}'**
+  String percolateEnds(String date);
+
+  /// No description provided for @percolateDates.
+  ///
+  /// In en, this message translates to:
+  /// **'{from} to {to}'**
+  String percolateDates(String from, String to);
+
+  /// No description provided for @percolateWishesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Yours, and what friends hope for'**
+  String get percolateWishesBody;
+
+  /// No description provided for @percolateWherePeopleAre.
+  ///
+  /// In en, this message translates to:
+  /// **'Where people are'**
+  String get percolateWherePeopleAre;
+
+  /// No description provided for @percolateNotShared.
+  ///
+  /// In en, this message translates to:
+  /// **'Hasn\'t shared their place'**
+  String get percolateNotShared;
+
+  /// No description provided for @percolateDiscussion.
+  ///
+  /// In en, this message translates to:
+  /// **'Discussion'**
+  String get percolateDiscussion;
+
+  /// No description provided for @percolatePostAction.
+  ///
+  /// In en, this message translates to:
+  /// **'Post'**
+  String get percolatePostAction;
+
+  /// No description provided for @percolateNextCheckpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Next checkpoint'**
+  String get percolateNextCheckpoint;
+
+  /// No description provided for @percolateCheckpoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Checkpoints'**
+  String get percolateCheckpoints;
+
+  /// No description provided for @percolateNoCheckpoints.
+  ///
+  /// In en, this message translates to:
+  /// **'No checkpoints yet.'**
+  String get percolateNoCheckpoints;
+
+  /// No description provided for @percolateReached.
+  ///
+  /// In en, this message translates to:
+  /// **'At {percent}%. You\'ve passed it.'**
+  String percolateReached(int percent);
+
+  /// No description provided for @percolateYouAreAt.
+  ///
+  /// In en, this message translates to:
+  /// **'At {percent}%. You\'re at {mine}%.'**
+  String percolateYouAreAt(int percent, int mine);
+
+  /// No description provided for @percolateAheadOfYou.
+  ///
+  /// In en, this message translates to:
+  /// **'About {percent}% in. You\'re at {mine}%.'**
+  String percolateAheadOfYou(int percent, int mine);
+
+  /// No description provided for @percolateShowAnyway.
+  ///
+  /// In en, this message translates to:
+  /// **'Show anyway'**
+  String get percolateShowAnyway;
+
+  /// No description provided for @percolateDeleteCircleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Its posts and checkpoints are removed for everyone.'**
+  String get percolateDeleteCircleBody;
+
+  /// No description provided for @percolateViewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'View your profile'**
+  String get percolateViewProfile;
+
+  /// No description provided for @percolateDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloads'**
+  String get percolateDownloads;
+
+  /// No description provided for @percolateNoDownloads.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing is downloaded yet.'**
+  String get percolateNoDownloads;
+
+  /// No description provided for @percolateOnThisDevice.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} on this device'**
+  String percolateOnThisDevice(String size);
+
+  /// No description provided for @percolateServer.
+  ///
+  /// In en, this message translates to:
+  /// **'Server'**
+  String get percolateServer;
+
+  /// No description provided for @percolateNoStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'No streak yet'**
+  String get percolateNoStreak;
+
+  /// No description provided for @percolateStreakNotToday.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} day streak, nothing yet today'**
+  String percolateStreakNotToday(int days);
+
+  /// No description provided for @percolateNoticesNew.
+  ///
+  /// In en, this message translates to:
+  /// **'Notifications, {count} new'**
+  String percolateNoticesNew(int count);
+
+  /// No description provided for @percolateWhereBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter your server\'s address.'**
+  String get percolateWhereBody;
+
+  /// No description provided for @percolateSignInBody.
+  ///
+  /// In en, this message translates to:
+  /// **'No password. We\'ll email you a code.'**
+  String get percolateSignInBody;
+
+  /// No description provided for @percolateCheckEmailBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We sent a code to {email}.'**
+  String percolateCheckEmailBody(String email);
+
+  /// No description provided for @percolateOtherEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'Use another email'**
+  String get percolateOtherEmail;
+
+  /// No description provided for @percolateMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 match} other{{count} match}}'**
+  String percolateMatches(int count);
+
+  /// No description provided for @percolateBookCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 book} other{{count} books}}'**
+  String percolateBookCount(int count);
+
+  /// No description provided for @percolateChapterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{1 chapter} other{{count} chapters}}'**
+  String percolateChapterCount(int count);
+
+  /// No description provided for @percolateDayStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'{days} day streak'**
+  String percolateDayStreak(int days);
 }
 
 class _AppLocalizationsDelegate

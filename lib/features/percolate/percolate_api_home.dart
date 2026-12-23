@@ -29,6 +29,20 @@ extension PercolateHomeApi on PercolateApi {
       _reading(r, ''),
   ];
 
+  /// Which chapter of an audiobook I'm in, and how many there are; null when
+  /// the server can't say.
+  Future<(int, int)?> chapterNow(String book) async {
+    try {
+      final all = await chapters(book);
+      final place = await savedPlace(book);
+      if (all.isEmpty || place == null) return null;
+      final now = all.lastIndexWhere((c) => c.$2 <= place.$1);
+      return (now < 0 ? 1 : now + 1, all.length);
+    } on PercolateException {
+      return null;
+    }
+  }
+
   /// What people who share their place with me are reading.
   Future<List<PercolateReading>> friendsReading({String? person}) async {
     final rows = await _rows(

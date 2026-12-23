@@ -78,7 +78,8 @@ Future<void> openPercolateReader(
     // offline: the reader opens at its own place
   }
   if (!context.mounted) return;
-  await Navigator.of(context).push(
+  // over the tabs: reading takes the whole screen
+  await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
       builder: (_) => ProviderScope(
         overrides: [

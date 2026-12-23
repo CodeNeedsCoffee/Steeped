@@ -8,6 +8,7 @@ import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
+import 'percolate_widgets.dart';
 
 /// What this device is doing at one moment.
 typedef JamLocal = ({
@@ -211,6 +212,14 @@ class PercolateJam {
     }
   }
 
+  /// Says something, or reacts, to everyone listening.
+  Future<void> say({String? body, String? reaction}) => _api.sendJamMessage(
+    id.value!,
+    body: body,
+    reaction: reaction,
+    position: _player.position,
+  );
+
   void _clear() {
     _timer?.cancel();
     people.value = const [];
@@ -230,51 +239,16 @@ final percolateJamProvider = Provider<PercolateJam>((ref) {
   return jam;
 });
 
-/// The line in the player while listening together.
-class PercolateJamBar extends ConsumerWidget {
-  const PercolateJamBar({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final jam = ref.watch(percolateJamProvider);
-    return ValueListenableBuilder(
-      valueListenable: jam.id,
-      builder: (context, id, _) {
-        if (id == null) return const SizedBox.shrink();
-        return ValueListenableBuilder(
-          valueListenable: jam.people,
-          builder: (context, people, _) => ListTile(
-            dense: true,
-            leading: const Icon(Icons.podcasts),
-            title: Text(context.l10n.percolateTogetherNow),
-            subtitle: Text(
-              [
-                for (final (name, joined) in people)
-                  joined ? name : context.l10n.percolateInvited(name),
-              ].join(', '),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap: () => showPercolateJamSheet(context, ref),
-          ),
-        );
-      },
-    );
-  }
-}
+const percolateReactions = ['❤️', '😮', '😂', '😢', '👏'];
 
 /// Invite friends, react, chat, leave.
 Future<void> showPercolateJamSheet(BuildContext context, WidgetRef ref) =>
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true,
       isScrollControlled: true,
       useSafeArea: true,
-      builder: (context) => Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: const _JamSheet(),
-      ),
+      builder: (context) => const _JamSheet(),
     );
 
 class _JamSheet extends ConsumerStatefulWidget {
@@ -285,8 +259,6 @@ class _JamSheet extends ConsumerStatefulWidget {
 }
 
 class _JamSheetState extends ConsumerState<_JamSheet> {
-  static const _reactions = ['😂', '😮', '😢', '❤️', '👏'];
-
   final _words = TextEditingController();
   List<(String, String?, String?)> _messages = const [];
   List<PercolateFriend> _friends = const [];
@@ -329,74 +301,68 @@ class _JamSheetState extends ConsumerState<_JamSheet> {
     if (mounted) setState(() => _error = error);
   }
 
-  Future<void> _send({String? body, String? reaction}) => _run(
-    () => _api.sendJamMessage(
-      _jam.id.value!,
-      body: body,
-      reaction: reaction,
-      position: ref.read(percolatePlayerProvider).position,
-    ),
-  );
+  Future<void> _send({String? body, String? reaction}) =>
+      _run(() => _jam.say(body: body, reaction: reaction));
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ListView(
-      shrinkWrap: true,
-      children: [
-        ListTile(title: Text(l10n.percolateTogetherNow)),
-        if (_error != null) ListTile(title: Text(_error!)),
-        if (_jam.hosting)
-          for (final f in _friends)
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: Text(f.name),
-              trailing: TextButton(
-                onPressed: () =>
-                    _run(() => _api.inviteToJam(_jam.id.value!, f.id)),
-                child: Text(l10n.percolateInviteListen),
-              ),
-            ),
-        Wrap(
-          alignment: WrapAlignment.center,
-          children: [
-            for (final r in _reactions)
-              TextButton(
-                onPressed: () => _send(reaction: r),
-                child: Text(r, style: const TextStyle(fontSize: 24)),
-              ),
-          ],
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: TextField(
+    return PercolateSheet(
+      title: l10n.percolateTogetherNow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_error != null)
+            PercolateNote(_error!, error: true, margin: EdgeInsets.zero),
+          for (final (who, body, reaction) in _messages)
+            PercolateRow(title: who, subtitle: body ?? reaction),
+          TextField(
             controller: _words,
             maxLength: 500,
-            decoration: InputDecoration(labelText: l10n.percolateMessage),
+            decoration: InputDecoration(
+              labelText: l10n.percolateMessage,
+              counterText: '',
+            ),
             onSubmitted: (v) {
               if (v.trim().isEmpty) return;
               _words.clear();
               _send(body: v.trim());
             },
           ),
-        ),
-        for (final (who, body, reaction) in _messages)
-          ListTile(
-            dense: true,
-            title: Text(body ?? reaction ?? ''),
-            subtitle: Text(who),
+          Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              for (final r in percolateReactions)
+                TextButton(
+                  onPressed: () => _send(reaction: r),
+                  child: Text(r, style: const TextStyle(fontSize: 24)),
+                ),
+            ],
           ),
-        ListTile(
-          leading: const Icon(Icons.logout),
-          title: Text(
-            _jam.hosting ? l10n.percolateEndTogether : l10n.percolateLeave,
+          if (_jam.hosting)
+            for (final f in _friends)
+              PercolateRow(
+                leading: PercolateAvatar(f.name),
+                title: f.name,
+                trailing: TextButton(
+                  onPressed: () =>
+                      _run(() => _api.inviteToJam(_jam.id.value!, f.id)),
+                  child: Text(l10n.percolateInviteListen),
+                ),
+              ),
+          PercolateRow(
+            title: _jam.hosting
+                ? l10n.percolateEndTogether
+                : l10n.percolateLeave,
+            bold: false,
+            danger: _jam.hosting,
+            onTap: () {
+              _jam.leave();
+              Navigator.pop(context);
+            },
           ),
-          onTap: () {
-            _jam.leave();
-            Navigator.pop(context);
-          },
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

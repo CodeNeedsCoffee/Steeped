@@ -1,9 +1,19 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:audio_service/audio_service.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:just_audio/just_audio.dart' show AudioPlayer;
+import 'package:rxdart/rxdart.dart';
+import 'package:steeped/core/audio/audio_handler_provider.dart';
+import 'package:steeped/core/audio/steeped_audio_handler.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
+import 'package:steeped/features/percolate/percolate_downloads.dart';
+import 'package:steeped/features/percolate/percolate_player.dart';
+import 'package:steeped/features/percolate/percolate_providers.dart';
 import 'package:steeped/l10n/l10n.dart';
 
 /// One request the app made.
@@ -82,8 +92,112 @@ PercolateApi fakeApi(FakeServer server, {String aal = 'aal1'}) {
   return api;
 }
 
-Widget app(Widget home) => MaterialApp(
-  localizationsDelegates: AppLocalizations.localizationsDelegates,
-  supportedLocales: AppLocalizations.supportedLocales,
-  home: home,
+/// Silent sound, which can be told what it is doing.
+class FakeAudio extends Fake implements SteepedAudioHandler {
+  FakeAudio({bool playing = false})
+    : playbackState = BehaviorSubject.seeded(PlaybackState(playing: playing));
+
+  @override
+  final BehaviorSubject<PlaybackState> playbackState;
+
+  @override
+  final mediaItem = BehaviorSubject<MediaItem?>.seeded(null);
+
+  @override
+  Stream<double> get globalPositionStream => const Stream.empty();
+
+  @override
+  AudioPlayer get player => _FakePlayerCore();
+
+  @override
+  Future<void> play() async =>
+      playbackState.add(playbackState.value.copyWith(playing: true));
+
+  @override
+  Future<void> pause() async =>
+      playbackState.add(playbackState.value.copyWith(playing: false));
+
+  @override
+  Future<void> setSpeed(double speed) async {}
+}
+
+class _FakePlayerCore extends Fake implements AudioPlayer {
+  @override
+  bool get playing => false;
+
+  @override
+  double get speed => 1;
+
+  @override
+  Stream<double> get speedStream => const Stream.empty();
+}
+
+/// Nothing is downloaded: real file access never finishes in a widget test.
+class FakeDownloads extends Fake implements PercolateDownloads {
+  FakeDownloads([this.kept = const []]);
+
+  final List<PercolateDownload> kept;
+
+  @override
+  Future<List<PercolateDownload>> all() async => kept;
+
+  @override
+  Future<PercolateDownload?> find(String bookId) async =>
+      kept.where((d) => d.book.id == bookId).firstOrNull;
+
+  @override
+  Future<void> removeAll() async {}
+}
+
+/// A player stopped at one place in [now].
+class FakePlayer extends PercolatePlayer {
+  FakePlayer(
+    super.ref, {
+    PercolateBook? now,
+    this.position = Duration.zero,
+    this.total,
+    List<(String, Duration)> chapters = const [],
+  }) {
+    book.value = now;
+    this.chapters = chapters;
+  }
+
+  @override
+  final Duration position;
+
+  @override
+  final Duration? total;
+
+  @override
+  bool get isLoaded => book.value != null;
+}
+
+Widget app(
+  Widget home, {
+  PercolateApi? api,
+  ThemeData? theme,
+  double scale = 1,
+  FakeAudio? audio,
+  FakeDownloads? downloads,
+  PercolatePlayer Function(Ref)? player,
+}) => ProviderScope(
+  overrides: [
+    if (api != null) percolateApiProvider.overrideWithValue(api),
+    if (player != null) percolatePlayerProvider.overrideWith(player),
+    audioHandlerProvider.overrideWithValue(audio ?? FakeAudio()),
+    percolateDownloadsProvider.overrideWithValue(downloads ?? FakeDownloads()),
+  ],
+  child: MaterialApp(
+    debugShowCheckedModeBanner: false,
+    theme: theme,
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
+    builder: (context, child) => MediaQuery(
+      data: MediaQuery.of(
+        context,
+      ).copyWith(textScaler: TextScaler.linear(scale)),
+      child: child!,
+    ),
+    home: home,
+  ),
 );

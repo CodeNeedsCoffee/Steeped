@@ -31,6 +31,31 @@ extension PercolateCircleApi on PercolateApi {
     ];
   }
 
+  /// When a circle started its book and hopes to finish it.
+  Future<(DateTime?, DateTime?)> circleDates(String circle) async {
+    final r = (await _rows(
+      'group_books?select=starts_on,ends_on&group_id=eq.$circle'
+      '&order=starts_on.desc.nullslast&limit=1',
+    )).firstOrNull;
+    DateTime? day(String column) =>
+        DateTime.tryParse((r?[column] as String?) ?? '');
+    return (day('starts_on'), day('ends_on'));
+  }
+
+  /// How far each person who lets me see it has got in a story, by id.
+  Future<Map<String, double>> placesIn(String work) async {
+    final out = <String, double>{};
+    for (final r in await _rows(
+      'progress?select=user_id,percent&work_id=eq.$work',
+    )) {
+      final who = r['user_id'] as String;
+      final percent = (r['percent'] as num).toDouble();
+      // listening and reading are kept apart: the further one counts
+      if (percent > (out[who] ?? -1)) out[who] = percent;
+    }
+    return out;
+  }
+
   Future<void> removeMember(String circle, String person) =>
       _write('DELETE', 'group_members?group_id=eq.$circle&user_id=eq.$person');
 

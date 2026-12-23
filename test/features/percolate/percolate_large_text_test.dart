@@ -19,7 +19,7 @@ import 'package:steeped/features/percolate/percolate_shelves.dart';
 import 'package:steeped/features/percolate/percolate_social.dart';
 import 'package:steeped/features/percolate/percolate_stats.dart';
 import 'package:steeped/features/percolate/percolate_upload.dart';
-import 'package:steeped/l10n/l10n.dart';
+import 'package:steeped/features/percolate/percolate_you.dart';
 
 import 'fake_server.dart';
 
@@ -58,7 +58,13 @@ FakeServer _server() => FakeServer({
     {'id': 'b', 'title': _long, 'owner_id': 'me', 'spice': 3},
   ],
   '/rest/v1/progress': [
-    {'user_id': 'me', 'book_id': 'b', 'percent': 40, 'finished_at': null},
+    {
+      'user_id': 'me',
+      'book_id': 'b',
+      'percent': 40,
+      'finished_at': null,
+      'recorded_at': '2026-12-01T00:00:00Z',
+    },
   ],
 });
 
@@ -76,6 +82,27 @@ void main() {
         onOpen: (_) {},
       ),
     ),
+    'you': () => PercolateYouScreen(
+      api: api,
+      name: _long,
+      streak: 12,
+      downloads: 3,
+      reports: true,
+      onSignOut: () {},
+      onDelete: () {},
+    ),
+    'downloads': () => const PercolateDownloadsScreen(),
+    'circle': () => PercolateCircleScreen(
+      api: api,
+      circle: const PercolateCircle(
+        id: 'g',
+        name: _long,
+        open: false,
+        owned: true,
+        joined: true,
+      ),
+    ),
+    'wishes': () => PercolateWishesScreen(api: api),
     'together': () => Scaffold(body: PercolateTogether(api: api)),
     'book': () => PercolateBookScreen(api: api, book: _book),
     'access': () => PercolateBookAccessScreen(api: api, book: _book),
@@ -104,17 +131,11 @@ void main() {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(
+        app(
+          screen(),
+          api: api,
+          scale: 2,
           theme: const BookshelfSkin().buildTheme(ThemeVariant.dark),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(
-              context,
-            ).copyWith(textScaler: const TextScaler.linear(2)),
-            child: child!,
-          ),
-          home: screen(),
         ),
       );
       await tester.pumpAndSettle();

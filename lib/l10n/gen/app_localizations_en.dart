@@ -1979,9 +1979,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateUse => 'Use a Percolate server';
 
   @override
-  String get percolateTitle => 'Percolate';
-
-  @override
   String get percolateWhere => 'Where is your library?';
 
   @override
@@ -1992,12 +1989,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateEmail => 'Email';
-
-  @override
-  String get percolateInvite => 'Invite code (only if you are new)';
-
-  @override
-  String get percolateUsername => 'Username (only if you are new)';
 
   @override
   String get percolateEmailCode => 'Email me a code';
@@ -2120,9 +2111,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateDiscoverable => 'Let others find me by username';
 
   @override
-  String get percolateNoCircles => 'No circles yet.';
-
-  @override
   String get percolateNewCircle => 'New circle';
 
   @override
@@ -2150,9 +2138,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolatePost => 'Write a post';
 
   @override
-  String get percolateSend => 'Send';
-
-  @override
   String get percolateNoPosts => 'No posts yet.';
 
   @override
@@ -2160,9 +2145,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateNoReviews => 'No reviews yet.';
-
-  @override
-  String get percolateYourReview => 'Your review';
 
   @override
   String percolateRating(String stars) {
@@ -2174,9 +2156,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateSpoiler => 'Contains spoilers';
-
-  @override
-  String get percolateShowSpoiler => 'Spoiler. Tap to show.';
 
   @override
   String get percolateFriendsOnly => 'Friends only';
@@ -2258,18 +2237,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateReadInvite => 'Invited you to read together';
 
   @override
-  String get percolateReadingTogether => 'Reading together';
-
-  @override
   String percolatePercent(int percent) {
     return '$percent%';
   }
 
   @override
   String get percolatePickBook => 'Choose a book for this circle';
-
-  @override
-  String get percolateAddCheckpoint => 'Add a checkpoint';
 
   @override
   String get percolateCheckpointName => 'Checkpoint name';
@@ -2279,11 +2252,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateHideUntil => 'Hide until readers reach my place';
-
-  @override
-  String percolateHiddenPost(int percent) {
-    return 'Hidden until you reach $percent%. Tap to show.';
-  }
 
   @override
   String get percolateNotices => 'Notifications';
@@ -2691,18 +2659,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateAboutBook => 'About this book';
 
   @override
-  String get percolateRatings => 'Ratings';
-
-  @override
   String get percolateNoRatings => 'No ratings yet.';
 
   @override
   String get percolateMembers => 'Members';
-
-  @override
-  String percolateRatingCount(String average, int count) {
-    return '$average from $count ratings';
-  }
 
   @override
   String get percolateNewReleases => 'Tell me about new releases';
@@ -2716,17 +2676,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateShareProgress => 'Show my place to';
 
   @override
-  String get percolateManage => 'Manage';
-
-  @override
   String get percolateEditDetails => 'Edit details';
-
-  @override
-  String get percolateLendable => 'Can be lent';
-
-  @override
-  String get percolateLendableBody =>
-      'Friends can hear it while listening together, even without access.';
 
   @override
   String get percolateKindleAllowed => 'Others may send it to Kindle';
@@ -2751,18 +2701,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateRestore => 'Restore';
 
   @override
-  String get percolateWhatsInIt => 'Age and content';
-
-  @override
-  String get percolateUnrated => 'Not rated yet';
-
-  @override
   String percolateAge(int age) {
     return 'Ages $age and up';
   }
-
-  @override
-  String get percolateShowWarnings => 'Show content warnings';
 
   @override
   String get percolateNoWarnings => 'No content warnings added.';
@@ -2777,15 +2718,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateSuggestionSent => 'Sent to the book\'s owner.';
-
-  @override
-  String get percolateHighlightsNotes => 'Highlights and notes';
-
-  @override
-  String get percolateShowMine => 'Show mine';
-
-  @override
-  String get percolateShowOthers => 'Show other people\'s';
 
   @override
   String get percolateScopeMe => 'Only me';
@@ -2870,16 +2802,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateHome => 'Home';
 
   @override
-  String get percolateAll => 'All';
-
-  @override
   String get percolateDownloaded => 'Downloaded';
-
-  @override
-  String get percolateGrid => 'Covers';
-
-  @override
-  String get percolateList => 'List';
 
   @override
   String get percolateSeries => 'Series';
@@ -2888,10 +2811,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateAuthors => 'Authors';
 
   @override
-  String get percolateViewAs => 'View as';
-
-  @override
-  String get percolateContinue => 'Carry on';
+  String get percolateContinue => 'Also in progress';
 
   @override
   String get percolateNewForYou => 'New for you';
@@ -2903,12 +2823,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateFriendsReading => 'Friends are reading';
 
   @override
-  String percolateIsReading(String name, String title) {
-    return '$name: $title';
-  }
-
-  @override
-  String get percolateArrange => 'Arrange Home';
+  String get percolateArrange => 'Edit Home';
 
   @override
   String get percolateMoveUp => 'Move up';
@@ -3210,4 +3125,472 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get dyslexiaFont => 'Dyslexia-friendly font';
+
+  @override
+  String get percolateUnreachable => 'Can\'t reach your library';
+
+  @override
+  String get percolateUnreachableBody =>
+      'The server isn\'t answering. Books you downloaded still play.';
+
+  @override
+  String get percolateDidntLoad => 'This didn\'t load';
+
+  @override
+  String get percolateTryAgain => 'Try again';
+
+  @override
+  String get percolateResume => 'Resume';
+
+  @override
+  String percolateTimeLeft(String time) {
+    return '$time left';
+  }
+
+  @override
+  String percolateLeftInBook(String time) {
+    return '$time left in book';
+  }
+
+  @override
+  String percolateChapterOf(int now, int all) {
+    return 'Chapter $now of $all';
+  }
+
+  @override
+  String get percolateOfflineHome =>
+      'You\'re offline. Showing what\'s downloaded.';
+
+  @override
+  String get percolateOfflineLibrary => 'You\'re offline. Showing downloads.';
+
+  @override
+  String get percolateOfflineBook =>
+      'You\'re offline. The rest of this page needs your server.';
+
+  @override
+  String get percolateOfflinePlaying =>
+      'Playing your download. Your place is saved to the server when you\'re back online.';
+
+  @override
+  String get percolateDownloadedHeading => 'Downloaded';
+
+  @override
+  String percolateDownloadDone(String title) {
+    return '$title is downloaded.';
+  }
+
+  @override
+  String percolateDownloading(int percent) {
+    return 'Downloading, $percent%';
+  }
+
+  @override
+  String get percolateSharedWithYou => 'shared with you';
+
+  @override
+  String percolateReadingAt(String title, int percent) {
+    return '$title, $percent%';
+  }
+
+  @override
+  String get percolateSeeAll => 'See all';
+
+  @override
+  String get percolateNoBooksYet => 'No books yet';
+
+  @override
+  String get percolateNoBooksBody =>
+      'Books shared with you, and your own uploads, show up here.';
+
+  @override
+  String get percolatePickFirst => 'Pick your first book';
+
+  @override
+  String get percolatePickFirstBody =>
+      'Once you start one, it waits here for you.';
+
+  @override
+  String get percolateBrowse => 'Browse the library';
+
+  @override
+  String get percolateArrangeBody => 'The book you\'re in stays on top.';
+
+  @override
+  String get percolateAudio => 'Audio';
+
+  @override
+  String get percolateShow => 'Show';
+
+  @override
+  String get percolateHide => 'Hide';
+
+  @override
+  String get percolateFilter => 'Filter';
+
+  @override
+  String percolateFilterOn(int count) {
+    return 'Filter ($count)';
+  }
+
+  @override
+  String get percolateSort => 'Sort';
+
+  @override
+  String get percolateClear => 'Clear';
+
+  @override
+  String get percolateShowBooks => 'Show books';
+
+  @override
+  String get percolateInProgress => 'In progress';
+
+  @override
+  String get percolateNotStarted => 'Not started';
+
+  @override
+  String get percolateFinished => 'Finished';
+
+  @override
+  String percolateFinishedCount(int count) {
+    return '$count finished';
+  }
+
+  @override
+  String get percolateAudiobooks => 'Audiobooks';
+
+  @override
+  String get percolateEbooks => 'Ebooks';
+
+  @override
+  String get percolateComics => 'Comics';
+
+  @override
+  String get percolateYoungAndUnder => 'Young adult and under';
+
+  @override
+  String get percolateSpiceOne => 'Spice 1 or less';
+
+  @override
+  String get percolateDateAdded => 'Date added';
+
+  @override
+  String get percolateLength => 'Length';
+
+  @override
+  String get percolateShowList => 'Show as a list';
+
+  @override
+  String get percolateShowCovers => 'Show as covers';
+
+  @override
+  String get percolateSearchHint => 'Title, author or series';
+
+  @override
+  String get percolateCloseSearch => 'Close search';
+
+  @override
+  String get percolateNoMatches =>
+      'Nothing matches. Remove a filter or try fewer words.';
+
+  @override
+  String get percolateNoCollections => 'No collections yet.';
+
+  @override
+  String get percolateOpenPlayer => 'Opens the player';
+
+  @override
+  String get percolateMore => 'More';
+
+  @override
+  String get percolateSpeed => 'Speed';
+
+  @override
+  String get percolateSleep => 'Sleep';
+
+  @override
+  String get percolateBookmark => 'Bookmark';
+
+  @override
+  String get percolateChat => 'Chat';
+
+  @override
+  String get percolateFull => 'Everyone\'s listening';
+
+  @override
+  String get percolateFullBody =>
+      'Your server is at its limit. Try again soon, or download the book first.';
+
+  @override
+  String get percolateStopped => 'The sound stopped';
+
+  @override
+  String get percolateStoppedBody =>
+      'The book didn\'t load. Check your connection and try again.';
+
+  @override
+  String get percolateHostEnded =>
+      'The host ended the session. Your place is saved.';
+
+  @override
+  String get percolateWriteReview => 'Write a review';
+
+  @override
+  String get percolateChangeReview => 'Change your review';
+
+  @override
+  String get percolateRevealSpoiler => 'Show spoiler';
+
+  @override
+  String get percolateYou => 'You';
+
+  @override
+  String percolateAgeShort(int age) {
+    return '$age+';
+  }
+
+  @override
+  String percolateSpiceLevel(int level) {
+    return 'Spice $level';
+  }
+
+  @override
+  String get percolateWarningsShort => 'Warnings';
+
+  @override
+  String get percolateAbout => 'About';
+
+  @override
+  String get percolateNotes => 'Notes';
+
+  @override
+  String get percolateMine => 'Mine';
+
+  @override
+  String get percolateOthers => 'Others';
+
+  @override
+  String get percolateNoNotes => 'No highlights or notes yet.';
+
+  @override
+  String get percolateBothHidden => 'Both are hidden.';
+
+  @override
+  String percolateYours(String scope) {
+    return 'Yours. $scope';
+  }
+
+  @override
+  String percolateMoreIn(String series) {
+    return 'More in $series';
+  }
+
+  @override
+  String percolateBookNumber(String number) {
+    return 'Book $number';
+  }
+
+  @override
+  String percolateFromHere(String average, int count) {
+    return '$average from $count here.';
+  }
+
+  @override
+  String percolateFromSource(String source, String average, int count) {
+    return '$source: $average from $count.';
+  }
+
+  @override
+  String get percolateThisBook => 'This book';
+
+  @override
+  String get percolateOn => 'on';
+
+  @override
+  String get percolateOff => 'off';
+
+  @override
+  String get percolateAddToShelf => 'Add to a shelf';
+
+  @override
+  String get percolateAddedToShelf => 'Added.';
+
+  @override
+  String get percolateShareMyProgress => 'Share my progress';
+
+  @override
+  String get percolateLending => 'Lending in listen together';
+
+  @override
+  String get percolateInviteAsk => 'Invite code';
+
+  @override
+  String get percolateUsernameAsk => 'Choose a username';
+
+  @override
+  String get percolateHaveInvite => 'I have an invite code';
+
+  @override
+  String get percolateAddFriend => 'Add a friend';
+
+  @override
+  String get percolateRefuse => 'Decline';
+
+  @override
+  String get percolateReadWithSomeone => 'Read with someone';
+
+  @override
+  String get percolateReadWithSomeoneBody =>
+      'Start a circle for a few people, or add a friend.';
+
+  @override
+  String get percolateNoFriendsBody =>
+      'Friends can share books and see how far you\'ve each read.';
+
+  @override
+  String get percolateNoCircleBook => 'No book chosen yet';
+
+  @override
+  String get percolateOwnerPicks => 'The circle\'s owner chooses what to read.';
+
+  @override
+  String get percolatePick => 'Choose a book';
+
+  @override
+  String percolateEnds(String date) {
+    return 'ends $date';
+  }
+
+  @override
+  String percolateDates(String from, String to) {
+    return '$from to $to';
+  }
+
+  @override
+  String get percolateWishesBody => 'Yours, and what friends hope for';
+
+  @override
+  String get percolateWherePeopleAre => 'Where people are';
+
+  @override
+  String get percolateNotShared => 'Hasn\'t shared their place';
+
+  @override
+  String get percolateDiscussion => 'Discussion';
+
+  @override
+  String get percolatePostAction => 'Post';
+
+  @override
+  String get percolateNextCheckpoint => 'Next checkpoint';
+
+  @override
+  String get percolateCheckpoints => 'Checkpoints';
+
+  @override
+  String get percolateNoCheckpoints => 'No checkpoints yet.';
+
+  @override
+  String percolateReached(int percent) {
+    return 'At $percent%. You\'ve passed it.';
+  }
+
+  @override
+  String percolateYouAreAt(int percent, int mine) {
+    return 'At $percent%. You\'re at $mine%.';
+  }
+
+  @override
+  String percolateAheadOfYou(int percent, int mine) {
+    return 'About $percent% in. You\'re at $mine%.';
+  }
+
+  @override
+  String get percolateShowAnyway => 'Show anyway';
+
+  @override
+  String get percolateDeleteCircleBody =>
+      'Its posts and checkpoints are removed for everyone.';
+
+  @override
+  String get percolateViewProfile => 'View your profile';
+
+  @override
+  String get percolateDownloads => 'Downloads';
+
+  @override
+  String get percolateNoDownloads => 'Nothing is downloaded yet.';
+
+  @override
+  String percolateOnThisDevice(String size) {
+    return '$size on this device';
+  }
+
+  @override
+  String get percolateServer => 'Server';
+
+  @override
+  String get percolateNoStreak => 'No streak yet';
+
+  @override
+  String percolateStreakNotToday(int days) {
+    return '$days day streak, nothing yet today';
+  }
+
+  @override
+  String percolateNoticesNew(int count) {
+    return 'Notifications, $count new';
+  }
+
+  @override
+  String get percolateWhereBody => 'Enter your server\'s address.';
+
+  @override
+  String get percolateSignInBody => 'No password. We\'ll email you a code.';
+
+  @override
+  String percolateCheckEmailBody(String email) {
+    return 'We sent a code to $email.';
+  }
+
+  @override
+  String get percolateOtherEmail => 'Use another email';
+
+  @override
+  String percolateMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count match',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String percolateBookCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books',
+      one: '1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String percolateChapterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters',
+      one: '1 chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String percolateDayStreak(int days) {
+    return '$days day streak';
+  }
 }

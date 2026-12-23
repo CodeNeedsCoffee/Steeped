@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:just_audio/just_audio.dart' show PlayerException;
 
 import '../../core/audio/audio_handler_provider.dart';
 import '../../core/audio/steeped_audio_handler.dart';
@@ -13,6 +14,9 @@ import 'percolate_downloads.dart';
 import 'percolate_providers.dart';
 import 'percolate_stats.dart';
 
+/// Why a book stopped playing by itself.
+enum PercolateTrouble { full, stopped }
+
 /// Plays a Percolate book through the app's background player, so it has the
 /// lock-screen and notification controls. Progress is saved to Percolate only.
 class PercolatePlayer {
@@ -22,6 +26,16 @@ class PercolatePlayer {
 
   /// The book loaded now, for the screen to watch.
   final book = ValueNotifier<PercolateBook?>(null);
+
+  /// Set when the sound stopped because of a problem, until it plays again.
+  final trouble = ValueNotifier<PercolateTrouble?>(null);
+
+  /// Whether this book is lent for a session, or playing from its download
+  /// with the server out of reach.
+  bool lent = false;
+  bool offline = false;
+
+  List<PercolateFile> _files = const [];
 
   /// Minutes the sleep timer was set for, or null when it is off.
   final sleepMinutes = ValueNotifier<int?>(null);
@@ -36,6 +50,23 @@ class PercolatePlayer {
   int get chapter {
     final at = position;
     return chapters.lastIndexWhere((c) => c.$2 <= at);
+  }
+
+  /// The chapter playing now, or the whole book without chapters: where it
+  /// starts and ends. Null while the length is unknown.
+  (Duration, Duration)? get stretch {
+    final end = total, i = chapter;
+    if (end == null) return null;
+    if (i < 0) return (Duration.zero, end);
+    final from = chapters[i].$2;
+    final to = i + 1 < chapters.length ? chapters[i + 1].$2 : end;
+    return to > from ? (from, to) : (Duration.zero, end);
+  }
+
+  /// Loads the book again where it stopped.
+  Future<void> retry() async {
+    final again = book.value;
+    if (again != null) await play(again, _files, from: position);
   }
 
   Timer? _sleeper;
@@ -105,7 +136,16 @@ class PercolatePlayer {
     // reported to that server.
     await _ref.read(playbackControllerProvider.notifier).closePlayer();
     _handler.onItemFinished = save;
-    _handler.onPlayerError = (_) {};
+    _handler.onPlayerError = (PlayerException e) {
+      // the server answers 503 while as many people listen as it allows
+      trouble.value = '${e.message}'.contains('503')
+          ? PercolateTrouble.full
+          : PercolateTrouble.stopped;
+    };
+    trouble.value = null;
+    offline = false;
+    lent = files.any((f) => f.lent);
+    _files = files;
 
     final local = await _downloads.find(next.id);
     final sources = local != null
@@ -173,6 +213,7 @@ class PercolatePlayer {
       }
     } catch (_) {
       if (local == null) rethrow;
+      offline = true;
     }
     return local?.position ?? Duration.zero;
   }
@@ -226,6 +267,7 @@ class PercolatePlayer {
     _saver?.cancel();
     _sleeper?.cancel();
     sleepMinutes.dispose();
+    trouble.dispose();
     _playing?.cancel();
     book.dispose();
   }

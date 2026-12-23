@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show PointMode;
 
 import 'package:flutter/material.dart';
 
@@ -24,7 +25,23 @@ abstract final class Bookcase {
   static const brass = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
-    colors: [brassLight, Color(0xFFD9B566), brassDark],
+    // the middle stops are the line where polished metal catches the light
+    stops: [0, 0.45, 0.55, 1],
+    colors: [
+      brassLight,
+      Color(0xFFCFA251),
+      Color(0xFFB98A3E),
+      Color(0xFFD9B266),
+    ],
+  );
+  static const brassEdge = Color(0xFF6B4A17);
+
+  /// The cream of a page, darker where it curls to the spine and the edge.
+  static const page = LinearGradient(
+    begin: Alignment(-1, -0.2),
+    end: Alignment(1, 0.2),
+    stops: [0, 0.08, 0.92, 1],
+    colors: [Color(0xFFE9D5A9), Color(0xFFF8ECCE), paper, Color(0xFFE6D0A0)],
   );
 }
 
@@ -36,8 +53,44 @@ class BookcaseWall extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      CustomPaint(painter: _PlankPainter(color), child: child);
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _PlankPainter(color),
+    isComplex: true,
+    // so scrolling a page never paints the planks again
+    child: RepaintBoundary(child: child),
+  );
+}
+
+/// Streaks of darker and lighter wood along [length], in a box [across] wide.
+/// [line] turns a place across and along the grain into a point.
+void _grain(
+  Canvas canvas,
+  math.Random random,
+  double across,
+  double length,
+  Offset Function(double across, double along) line, {
+  double density = 0.42,
+}) {
+  final streak = Paint()..style = PaintingStyle.stroke;
+  for (var i = 0; i < across * density; i++) {
+    final at = random.nextDouble() * across;
+    final from = (random.nextDouble() * 1.3 - 0.3) * length;
+    final to = from + (0.15 + random.nextDouble() * 0.6) * length;
+    final sway = random.nextDouble() * 6 - 3;
+    final dark = random.nextDouble() < 0.78;
+    streak
+      ..strokeWidth = 0.6 + random.nextDouble() * 1.8
+      ..color = (dark ? const Color(0xFF140800) : const Color(0xFFFFDCAA))
+          .withValues(alpha: (dark ? 0.26 : 0.05) * random.nextDouble());
+    final a = line(at, from), z = line(at, to);
+    final m = line(at + sway, (from + to) / 2);
+    canvas.drawPath(
+      Path()
+        ..moveTo(a.dx, a.dy)
+        ..quadraticBezierTo(m.dx, m.dy, z.dx, z.dy),
+      streak,
+    );
+  }
 }
 
 class _PlankPainter extends CustomPainter {
@@ -45,47 +98,224 @@ class _PlankPainter extends CustomPainter {
 
   final Color color;
 
-  static const _plank = 92.0;
+  static const _plank = 96.0;
 
   @override
   void paint(Canvas canvas, Size size) {
+    canvas.clipRect(Offset.zero & size);
     canvas.drawRect(Offset.zero & size, Paint()..color = color);
     // the same seed each time, so the grain doesn't shimmer on repaint
     final random = math.Random(7);
-    final grain = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
     for (var x = 0.0; x < size.width; x += _plank) {
-      for (var i = 0; i < 6; i++) {
-        final at = x + 8 + random.nextDouble() * (_plank - 16);
-        final sway = random.nextDouble() * 10 - 5;
-        grain.color = (i.isEven ? Colors.black : Colors.white).withValues(
-          alpha: i.isEven ? 0.12 : 0.035,
-        );
-        canvas.drawPath(
-          Path()
-            ..moveTo(at, 0)
-            ..cubicTo(
-              at + sway,
-              size.height * 0.33,
-              at - sway,
-              size.height * 0.66,
-              at + sway / 2,
-              size.height,
-            ),
-          grain,
-        );
-      }
-      // the seam between two planks
+      _grain(
+        canvas,
+        random,
+        _plank,
+        size.height,
+        (across, along) => Offset(x + across, along),
+      );
+      if (x == 0) continue;
+      // the seam between two planks, and the lit edge of the next
       canvas.drawRect(
         Rect.fromLTWH(x, 0, 2, size.height),
-        Paint()..color = Colors.black.withValues(alpha: 0.35),
+        Paint()..color = Colors.black.withValues(alpha: 0.5),
+      );
+      canvas.drawRect(
+        Rect.fromLTWH(x + 2, 0, 1, size.height),
+        Paint()..color = const Color(0x24FFDCAA),
       );
     }
   }
 
   @override
   bool shouldRepaint(_PlankPainter old) => old.color != color;
+}
+
+/// A thick board with its grain running across: the top bar and the shelves.
+class BookcaseBoard extends StatelessWidget {
+  const BookcaseBoard({this.rail = 0, this.child, super.key});
+
+  /// The height of the brass rail along the bottom.
+  final double rail;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(painter: _BoardPainter(rail), isComplex: true, child: child);
+}
+
+class _BoardPainter extends CustomPainter {
+  const _BoardPainter(this.rail);
+
+  final double rail;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Offset.zero & size;
+    canvas.save();
+    canvas.clipRect(box);
+    canvas.drawRect(
+      box,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF7A4A26), Color(0xFF4D2B15)],
+        ).createShader(box),
+    );
+    _grain(
+      canvas,
+      math.Random(19),
+      size.height,
+      size.width,
+      (across, along) => Offset(along, across),
+      density: 1.1,
+    );
+    if (rail == 0) {
+      // the lit front edge of a shelf
+      canvas.drawRect(
+        Rect.fromLTWH(0, 0, size.width, 3),
+        Paint()..color = const Color(0xFFC2915A),
+      );
+    } else {
+      final at = Rect.fromLTWH(0, size.height - rail, size.width, rail);
+      canvas.drawRect(at, Paint()..color = const Color(0xFFB88A3F));
+      canvas.drawRect(
+        Rect.fromLTWH(0, at.top, size.width, 1),
+        Paint()..color = const Color(0x66FFF0C8),
+      );
+    }
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(_BoardPainter old) => old.rail != rail;
+}
+
+/// Dark red leather with a line of stitching just inside its edge.
+class BookcaseLeather extends StatelessWidget {
+  const BookcaseLeather({this.stitched = true, this.child, super.key});
+
+  final bool stitched;
+  final Widget? child;
+
+  @override
+  Widget build(BuildContext context) => CustomPaint(
+    painter: _LeatherPainter(stitched: stitched),
+    isComplex: true,
+    child: child,
+  );
+}
+
+class _LeatherPainter extends CustomPainter {
+  const _LeatherPainter({required this.stitched});
+
+  final bool stitched;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final box = Offset.zero & size;
+    canvas.drawRect(
+      box,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Bookcase.leather, Color(0xFF3A120F)],
+        ).createShader(box),
+    );
+    // pores
+    final random = math.Random(5);
+    final pores = [
+      for (var i = 0; i < size.width * size.height / 26; i++)
+        Offset(
+          random.nextDouble() * size.width,
+          random.nextDouble() * size.height,
+        ),
+    ];
+    canvas.drawPoints(
+      PointMode.points,
+      pores,
+      Paint()
+        ..color = const Color(0x40000000)
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 1.6,
+    );
+    if (!stitched) return;
+    final thread = Paint()
+      ..color = const Color(0x73FFD696)
+      ..strokeWidth = 1;
+    final seam = box.deflate(5);
+    void stitch(Offset from, Offset to) {
+      final length = (to - from).distance;
+      final step = (to - from) / length;
+      for (var d = 0.0; d < length; d += 6) {
+        canvas.drawLine(
+          from + step * d,
+          from + step * math.min(d + 3.5, length),
+          thread,
+        );
+      }
+    }
+
+    stitch(seam.topLeft, seam.topRight);
+    stitch(seam.bottomLeft, seam.bottomRight);
+    stitch(seam.topLeft, seam.bottomLeft);
+    stitch(seam.topRight, seam.bottomRight);
+  }
+
+  @override
+  bool shouldRepaint(_LeatherPainter old) => old.stitched != stitched;
+}
+
+/// A brass nameplate held by two screws.
+class BookcasePlate extends StatelessWidget {
+  const BookcasePlate({required this.child, super.key});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: Bookcase.brass,
+      borderRadius: BorderRadius.circular(4),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x80000000),
+          offset: Offset(0, 3),
+          blurRadius: 6,
+        ),
+      ],
+    ),
+    child: CustomPaint(
+      painter: const _ScrewPainter(),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+        child: DefaultTextStyle.merge(
+          style: const TextStyle(color: Bookcase.onBrass),
+          child: IconTheme.merge(
+            data: const IconThemeData(color: Bookcase.onBrass),
+            child: child,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+class _ScrewPainter extends CustomPainter {
+  const _ScrewPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final screw = Paint()..color = Bookcase.brassEdge;
+    canvas
+      ..drawCircle(Offset(8, size.height / 2), 2, screw)
+      ..drawCircle(Offset(size.width - 8, size.height / 2), 2, screw);
+  }
+
+  @override
+  bool shouldRepaint(_ScrewPainter old) => false;
 }
 
 /// Gives every page its own wall, so one never shows through another while
@@ -114,9 +344,20 @@ class BookcaseTransitions extends PageTransitionsBuilder {
 
 /// A sheet of cream paper with its own dark ink, for lists and text.
 class BookcasePaper extends StatelessWidget {
-  const BookcasePaper({required this.child, super.key});
+  const BookcasePaper({
+    required this.child,
+    this.margin = const EdgeInsets.all(8),
+    super.key,
+  });
 
   final Widget child;
+  final EdgeInsets margin;
+
+  /// Tight at the spine, rounder at the edge that is turned.
+  static const shape = BorderRadius.horizontal(
+    left: Radius.circular(3),
+    right: Radius.circular(8),
+  );
 
   static ThemeData ink(ThemeData around) {
     final scheme = ColorScheme.fromSeed(seedColor: Bookcase.brassDark).copyWith(
@@ -132,29 +373,34 @@ class BookcasePaper extends StatelessWidget {
       useMaterial3: true,
       colorScheme: scheme,
       fontFamily: around.textTheme.bodyMedium?.fontFamily,
+      fontFamilyFallback: around.textTheme.bodyMedium?.fontFamilyFallback,
       extensions: around.extensions.values,
+      filledButtonTheme: around.filledButtonTheme,
+      dividerTheme: const DividerThemeData(color: Color(0x4D5A3410)),
     );
   }
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(8),
+    padding: margin,
     child: Theme(
       data: ink(Theme.of(context)),
-      child: Material(
-        color: Bookcase.paper,
-        elevation: 4,
-        borderRadius: BorderRadius.circular(4),
-        clipBehavior: Clip.antiAlias,
-        child: DecoratedBox(
-          // the shadow by the spine
-          position: DecorationPosition.foreground,
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              stops: [0, 0.04],
-              colors: [Color(0x332B1A09), Color(0x002B1A09)],
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: Bookcase.page,
+          borderRadius: shape,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x8C000000),
+              offset: Offset(0, 6),
+              blurRadius: 12,
             ),
-          ),
+          ],
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          borderRadius: shape,
+          clipBehavior: Clip.antiAlias,
           child: child,
         ),
       ),

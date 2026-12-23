@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_invites.dart';
@@ -63,7 +62,7 @@ void main() {
     await tester.tap(find.text('Ana'));
     await tester.pumpAndSettle();
     expect(find.text('Allowed'), findsNothing);
-    await tester.tap(find.widgetWithText(ListTile, 'Blocked').last);
+    await tester.tap(find.text('Blocked').last);
     await tester.pumpAndSettle();
     expect(server.last('POST', '/rest/v1/book_rules').body, {
       'book_id': 'b',

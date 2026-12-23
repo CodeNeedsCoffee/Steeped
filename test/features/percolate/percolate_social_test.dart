@@ -1,39 +1,53 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_social.dart';
-import 'package:steeped/l10n/l10n.dart';
+
+import 'fake_server.dart';
 
 void main() {
-  testWidgets('friends, circles and the wish list open', (tester) async {
+  testWidgets('with nobody yet, Together says how to start', (tester) async {
+    final api = fakeApi(FakeServer());
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: Scaffold(body: PercolateTogether(api: _Empty())),
+      app(
+        Scaffold(body: PercolateTogether(api: api)),
+        api: api,
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('No friends yet.'), findsOneWidget);
-
-    await tester.tap(find.text('Circles'));
-    await tester.pumpAndSettle();
+    expect(find.text('Read with someone'), findsOneWidget);
     expect(find.text('New circle'), findsOneWidget);
+
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    expect(find.text('No friends yet.'), findsOneWidget);
 
     await tester.tap(find.text('Wish list'));
     await tester.pumpAndSettle();
+    expect(find.byType(PercolateWishesScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('a circle hides posts past my place until tapped', (
     tester,
   ) async {
+    final server = FakeServer({
+      '/rest/v1/group_books': [
+        {
+          'work_id': 'w',
+          'works': {'title': 'Dune'},
+        },
+      ],
+      '/rest/v1/checkpoints': [
+        {'id': 'c', 'label': 'Part one', 'percent': 30},
+      ],
+    });
+    final api = fakeApi(server);
     await tester.pumpWidget(
-      MaterialApp(
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
-        supportedLocales: AppLocalizations.supportedLocales,
-        home: PercolateCircleScreen(
-          api: _Circle(),
+      app(
+        PercolateCircleScreen(
+          api: _Circle(server),
           circle: const PercolateCircle(
             id: 'g',
             name: 'Club',
@@ -42,45 +56,28 @@ void main() {
             joined: true,
           ),
         ),
+        api: api,
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Dune'), findsOneWidget);
+    expect(find.text('Dune'), findsWidgets);
     expect(find.text('Part one'), findsOneWidget);
     expect(find.text('the ending!'), findsNothing);
-    await tester.tap(find.textContaining('Hidden until you reach 80%'));
+    expect(find.text("About 80% in. You're at 40%."), findsOneWidget);
+    await tester.ensureVisible(find.text('Show anyway'));
+    await tester.tap(find.text('Show anyway'));
     await tester.pump();
     expect(find.text('the ending!'), findsOneWidget);
   });
 }
 
-class _Empty extends PercolateApi {
-  @override
-  Future<List<PercolateFriend>> friends() async => const [];
-
-  @override
-  Future<bool> discoverable() async => false;
-
-  @override
-  Future<Set<String>> sharingWith() async => const {};
-
-  @override
-  Future<List<(String, String, String)>> jamInvites() async => const [];
-
-  @override
-  Future<List<PercolateTandem>> tandems() async => const [];
-
-  @override
-  Future<List<(String, String)>> blocked() async => const [];
-
-  @override
-  Future<List<PercolateCircle>> circles() async => const [];
-
-  @override
-  Future<List<PercolateWish>> wishes() async => const [];
-}
-
 class _Circle extends PercolateApi {
+  _Circle(FakeServer fake) : super(dio: Dio()..httpClientAdapter = fake) {
+    final like = fakeApi(fake);
+    server = like.server;
+    session = like.session;
+  }
+
   @override
   Future<bool> moderates(String circle) async => false;
 

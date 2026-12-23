@@ -2,6 +2,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
+import 'package:steeped/features/percolate/percolate_covers.dart';
 import 'package:steeped/features/percolate/percolate_home.dart';
 import 'package:steeped/features/percolate/percolate_library.dart';
 
@@ -30,8 +31,24 @@ final _books = [
 void main() {
   test('filters and gathers the library', () {
     expect(
-      percolateFiltered(_books, filter: PercolateFilter.audio).single.id,
+      percolateFiltered(_books, filters: {PercolateFilter.audio}).single.id,
       'b',
+    );
+    // kinds widen, and groups narrow
+    expect(
+      percolateFiltered(
+        _books,
+        filters: {PercolateFilter.audio, PercolateFilter.ebook},
+      ),
+      hasLength(2),
+    );
+    expect(
+      percolateFiltered(
+        _books,
+        filters: {PercolateFilter.audio, PercolateFilter.started},
+        percents: {'a': 40},
+      ),
+      isEmpty,
     );
     expect(percolateFiltered(_books, search: 'aus').single.id, 'a');
     expect(percolateGathered(_books, series: false).keys, [
@@ -82,10 +99,11 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Carry on'), findsOneWidget);
+    expect(find.text('Read'), findsOneWidget);
     expect(find.text('New for you'), findsOneWidget);
     expect(find.text('Recently added'), findsNothing);
-    await tester.tap(find.text('Emma'));
+    await tester.tap(find.text('Emma').first);
+    await tester.pumpAndSettle();
     expect(opened?.id, 'a');
   });
 
@@ -130,11 +148,9 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.byType(GridView), findsOneWidget);
-    await tester.tap(find.byTooltip('View as'));
-    await tester.pumpAndSettle();
+    expect(find.byType(PercolateCell), findsNWidgets(2));
     await tester.tap(find.text('Series'));
     await tester.pumpAndSettle();
-    expect(find.text('Books: 1'), findsOneWidget);
+    expect(find.text('Dune, 1'), findsOneWidget);
   });
 }

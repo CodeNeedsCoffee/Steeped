@@ -29,8 +29,12 @@ const _book = PercolateBook(id: 'b', title: 'Dune', authors: 'Herbert');
 Future<void> _open(WidgetTester tester, FakeServer server) async {
   tester.view.physicalSize = const Size(900, 6000);
   addTearDown(tester.view.reset);
+  final api = fakeApi(server);
   await tester.pumpWidget(
-    app(PercolateBookScreen(api: fakeApi(server), book: _book)),
+    app(
+      PercolateBookScreen(api: api, book: _book),
+      api: api,
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -41,13 +45,15 @@ void main() {
   ) async {
     final server = _server('someone');
     await _open(tester, server);
-    expect(find.text('Ages 12 and up'), findsOneWidget);
+    expect(find.text('12+'), findsOneWidget);
     expect(find.text('Violence'), findsNothing);
     expect(find.text('Edit details'), findsNothing);
-    await tester.tap(find.text('Show content warnings'));
+    await tester.tap(find.text('Warnings'));
     await tester.pumpAndSettle();
     expect(find.text('Violence'), findsOneWidget);
 
+    await tester.tap(find.byTooltip('More').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Suggest a warning or spice level'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Death and grief'));
@@ -71,6 +77,8 @@ void main() {
       'p_approve': true,
     });
 
+    await tester.tap(find.byTooltip('More').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Edit details'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Dune 2');
@@ -92,6 +100,8 @@ void main() {
   ) async {
     final server = _server('me');
     await _open(tester, server);
+    await tester.tap(find.byTooltip('More').first);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Edit details'));
     await tester.pumpAndSettle();
     await tester.enterText(
@@ -104,5 +114,30 @@ void main() {
       'p_book': 'b',
       'p_authors': ['Frank Herbert', 'Martin Luther King, Jr.'],
     });
+  });
+
+  test('credits are asked for by the columns the server has', () async {
+    final server = FakeServer({
+      '/rest/v1/books': [
+        {
+          'book_people': [
+            {
+              'role': 'narrator',
+              'ordinal': 1,
+              'people': {'name': 'Second'},
+            },
+            {
+              'role': 'narrator',
+              'ordinal': 0,
+              'people': {'name': 'First'},
+            },
+          ],
+          'book_series': <Object>[],
+        },
+      ],
+    });
+    final credits = await fakeApi(server).bookCredits('b');
+    expect(credits.narrators, ['First', 'Second']);
+    expect(server.sent.last.query['select'], contains('ordinal'));
   });
 }

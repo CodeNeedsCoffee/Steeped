@@ -1,8 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
+import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
+import 'percolate_actions.dart';
 import 'percolate_api.dart';
-import 'percolate_library.dart';
+import 'percolate_hero.dart';
+import 'percolate_releases.dart';
+import 'percolate_social.dart';
 import 'percolate_widgets.dart';
 
 /// Home's sections, in their usual order.
@@ -23,12 +29,28 @@ String _sectionName(AppLocalizations l10n, String section) => switch (section) {
   _ => l10n.percolateFriendsReading,
 };
 
-typedef _Home = (
-  ({List<String> order, Set<String> hidden}),
-  List<PercolateReading>,
-  List<PercolateReading>,
-  List<PercolateWish>,
-);
+/// How much of a book is left, or how far in when its length isn't known.
+String percolateLeft(
+  AppLocalizations l10n,
+  PercolateBook book,
+  double percent,
+) => book.duration == Duration.zero
+    ? l10n.percolatePercent(percent.round())
+    : l10n.percolateTimeLeft(
+        formatDurationText(
+          l10n,
+          book.duration.inSeconds * (1 - percent / 100).clamp(0.0, 1.0),
+        ),
+      );
+
+typedef _Home = ({
+  ({List<String> order, Set<String> hidden}) choices,
+  List<PercolateReading> mine,
+  List<PercolateReading> friends,
+  List<PercolateWish> wishes,
+  List<PercolateRelease> releases,
+  (int, int)? chapter,
+});
 
 /// What to carry on with, and what's new.
 class PercolateHome extends StatelessWidget {
@@ -37,183 +59,454 @@ class PercolateHome extends StatelessWidget {
     required this.books,
     required this.onOpen,
     this.onRefresh,
+    this.onBrowse,
+    this.above = const [],
+    this.offline = false,
     super.key,
   });
 
   final PercolateApi api;
   final List<PercolateBook> books;
-  final void Function(PercolateBook) onOpen;
+
+  /// Opens a book's page, and ends when it closes.
+  final FutureOr<void> Function(PercolateBook) onOpen;
 
   /// Reads the books again when Home is pulled down.
   final Future<void> Function()? onRefresh;
 
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return PercolateLoaded<_Home>(
-      onPull: onRefresh,
-      load: () async => (
-        await api.homeChoices(),
-        await api.myReading(),
-        await api.friendsReading(),
-        await api.wishes(),
-      ),
-      builder: (context, data, act) {
-        final (choices, mine, friends, wishes) = data;
-        final byId = {for (final b in books) b.id: b};
-        final started = {for (final r in mine) r.book};
-        final newest = [...books]
-          ..sort(
-            (a, b) =>
-                (b.addedAt ?? DateTime(0)).compareTo(a.addedAt ?? DateTime(0)),
-          );
+  /// Goes to the library.
+  final VoidCallback? onBrowse;
 
-        Widget book(PercolateBook b, {double? percent}) => ListTile(
-          leading: SizedBox.square(
-            dimension: 56,
-            child: PercolateCover(api: api, book: b),
-          ),
-          title: Text(b.title),
-          subtitle: percent == null
-              ? (b.authors.isEmpty ? null : Text(b.authors))
-              : LinearProgressIndicator(
-                  value: percent / 100,
-                  semanticsLabel: l10n.percolatePercent(percent.round()),
-                ),
-          onTap: () => onOpen(b),
+  /// Notes shown before anything else.
+  final List<Widget> above;
+
+  /// Only downloaded books are there, and nothing can be asked of the server.
+  final bool offline;
+
+  Future<_Home> _load() async {
+    final mine = <PercolateReading>[];
+    for (final r in await api.myReading()) {
+      // listening and reading are kept apart: the latest is where I am
+      if (!mine.any((m) => m.book == r.book)) mine.add(r);
+    }
+    final byId = {for (final b in books) b.id: b};
+    final top = _going(mine, byId).firstOrNull;
+    final follows = await api.follows();
+    return (
+      choices: await api.homeChoices(),
+      mine: mine,
+      friends: await api.friendsReading(),
+      wishes: await api.wishes(),
+      releases: await api.releases(follows),
+      chapter: top != null && byId[top.book]!.hasAudio
+          ? await api.chapterNow(top.book)
+          : null,
+    );
+  }
+
+  static Iterable<PercolateReading> _going(
+    List<PercolateReading> mine,
+    Map<String, PercolateBook> books,
+  ) => mine.where(
+    (r) => !r.finished && r.percent > 0 && books.containsKey(r.book),
+  );
+
+  List<PercolateBook> get _newest => [...books]
+    ..sort(
+      (a, b) => (b.addedAt ?? DateTime(0)).compareTo(a.addedAt ?? DateTime(0)),
+    );
+
+  @override
+  Widget build(BuildContext context) => offline
+      ? RefreshIndicator(
+          edgeOffset: MediaQuery.paddingOf(context).top,
+          onRefresh: onRefresh ?? () async {},
+          child: _offline(context),
+        )
+      : PercolateLoaded<_Home>(
+          onPull: onRefresh,
+          load: _load,
+          waiting: const PercolateSkeleton(shelves: true),
+          builder: _page,
         );
 
-        List<Widget> rows(String section) => switch (section) {
-          'continue' => [
-            for (final r
-                in mine.where((r) => !r.finished && r.percent > 0).take(5))
-              if (byId[r.book] case final b?) book(b, percent: r.percent),
-          ],
-          // shared with me and not yet opened
-          'new' => [
-            for (final b
-                in newest
-                    .where(
-                      (b) =>
-                          b.ownerId != null &&
-                          b.ownerId != api.me &&
-                          !started.contains(b.id),
-                    )
-                    .take(5))
-              book(b),
-          ],
-          'recent' => [for (final b in newest.take(5)) book(b)],
-          'wishes' => [
-            for (final w
-                in wishes.where((w) => w.owner == null && !w.got).take(5))
-              ListTile(
-                title: Text(w.title),
-                subtitle: w.author.isEmpty ? null : Text(w.author),
+  EdgeInsets _padding(BuildContext context) =>
+      MediaQuery.paddingOf(context) +
+      const EdgeInsets.only(top: 12, bottom: 24);
+
+  Widget _offline(BuildContext context) {
+    final l10n = context.l10n;
+    return ListView(
+      padding: _padding(context),
+      children: [
+        PercolateNote(l10n.percolateOfflineHome),
+        PercolateHeading(l10n.percolateDownloadedHeading),
+        PercolateShelfRow(
+          children: [
+            for (final b in books)
+              PercolateTile(
+                api: api,
+                book: b,
+                caption: b.duration == Duration.zero
+                    ? b.title
+                    : formatDurationText(l10n, b.duration.inSeconds.toDouble()),
+                onTap: () => onOpen(b),
               ),
           ],
-          _ => [
-            for (final r in friends.where((r) => !r.finished).take(8))
-              ListTile(
-                title: Text(
-                  l10n.percolateIsReading(
-                    r.who,
+        ),
+      ],
+    );
+  }
+
+  Widget _page(
+    BuildContext context,
+    _Home data,
+    Future<void> Function(Future<void> Function()) act,
+  ) {
+    final l10n = context.l10n;
+    final byId = {for (final b in books) b.id: b};
+    final started = {for (final r in data.mine) r.book};
+    final going = _going(data.mine, byId).toList();
+    final top = going.firstOrNull;
+    final dates = MaterialLocalizations.of(context);
+    final wide = MediaQuery.sizeOf(context).width >= percolateWide;
+
+    Future<void> open(PercolateBook b) async {
+      await onOpen(b);
+      // it may have been read on, renamed or deleted there
+      if (context.mounted) await act(() async {});
+    }
+
+    Widget thumb(PercolateBook? b, [String title = '']) => PercolateThumb(
+      child: b == null
+          ? PercolateNoCover(title: title, label: false)
+          : PercolateCover(api: api, book: b, label: false),
+    );
+
+    Widget? section(String name) {
+      switch (name) {
+        case 'continue':
+          if (going.length < 2) return null;
+          return PercolateShelfRow(
+            children: [
+              for (final r in going.skip(1).take(10))
+                PercolateTile(
+                  api: api,
+                  book: byId[r.book]!,
+                  caption: percolateLeft(l10n, byId[r.book]!, r.percent),
+                  onTap: () => open(byId[r.book]!),
+                ),
+            ],
+          );
+        case 'new':
+          // shared with me and not yet opened, then what I follow
+          final shared = _newest.where(
+            (b) =>
+                b.ownerId != null &&
+                b.ownerId != api.me &&
+                !started.contains(b.id),
+          );
+          final rows = [
+            for (final b in shared.take(3))
+              PercolateRow(
+                leading: thumb(b),
+                title: b.title,
+                subtitle: [
+                  if (b.authors.isNotEmpty) b.authors,
+                  l10n.percolateSharedWithYou,
+                ].join(', '),
+                onTap: () => open(b),
+              ),
+            for (final r in data.releases.take(3))
+              PercolateRow(
+                leading: thumb(null, r.title),
+                title: r.title,
+                subtitle: [
+                  percolateFormat(l10n, r.format),
+                  r.date == null
+                      ? l10n.percolateDateUnknown
+                      : dates.formatMediumDate(r.date!),
+                ].join(', '),
+                onTap: () =>
+                    percolateOpen(context, PercolateReleasesScreen(api: api)),
+              ),
+          ];
+          return rows.isEmpty ? null : PercolateRows(children: rows);
+        case 'recent':
+          if (books.isEmpty) return null;
+          return PercolateShelfRow(
+            children: [
+              for (final b in _newest.take(10))
+                PercolateTile(
+                  api: api,
+                  book: b,
+                  caption: b.hasAudio
+                      ? [
+                          l10n.percolateAudio,
+                          if (b.duration > Duration.zero)
+                            formatDurationText(
+                              l10n,
+                              b.duration.inSeconds.toDouble(),
+                            ),
+                        ].join(', ')
+                      : b.isComic
+                      ? l10n.percolateComic
+                      : b.hasEbook
+                      ? l10n.percolateEbook
+                      : b.title,
+                  onTap: () => open(b),
+                ),
+            ],
+          );
+        case 'wishes':
+          final wanted = data.wishes.where((w) => w.owner == null && !w.got);
+          if (wanted.isEmpty) return null;
+          return PercolateRows(
+            children: [
+              for (final w in wanted.take(5))
+                PercolateRow(
+                  leading: thumb(null, w.title),
+                  title: w.title,
+                  subtitle: w.author,
+                ),
+            ],
+          );
+        default:
+          final others = data.friends.where((r) => !r.finished).take(8);
+          if (others.isEmpty) return null;
+          return PercolateRows(
+            children: [
+              for (final r in others)
+                PercolateRow(
+                  leading: PercolateAvatar(r.who),
+                  title: r.who,
+                  subtitle: l10n.percolateReadingAt(
                     byId[r.book]?.title ?? r.title,
+                    r.percent.round(),
                   ),
                 ),
-                subtitle: LinearProgressIndicator(
-                  value: r.percent / 100,
-                  semanticsLabel: l10n.percolatePercent(r.percent.round()),
-                ),
-              ),
-          ],
-        };
-
-        final shown = [
-          for (final s in percolateSectionOrder(choices.order))
-            if (!choices.hidden.contains(s))
-              if (rows(s) case final items when items.isNotEmpty) (s, items),
-        ];
-        return ListView(
-          children: [
-            if (shown.isEmpty) ListTile(title: Text(l10n.percolateNoBooks)),
-            for (final (section, items) in shown) ...[
-              PercolateHeading(_sectionName(l10n, section)),
-              ...items,
             ],
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: TextButton(
-                onPressed: () async {
-                  await percolateOpen(
-                    context,
-                    PercolateArrangeScreen(api: api),
-                  );
-                  await act(() async {});
-                },
-                child: Text(l10n.percolateArrange),
+          );
+      }
+    }
+
+    void seeAll(String name) => switch (name) {
+      'new' => percolateOpen(context, PercolateReleasesScreen(api: api)),
+      'recent' => onBrowse?.call(),
+      _ => percolateOpen(context, PercolateWishesScreen(api: api)),
+    };
+
+    final shown = <Column>[
+      for (final s in percolateSectionOrder(data.choices.order))
+        if (!data.choices.hidden.contains(s))
+          if (section(s) case final body?)
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PercolateHeading(
+                  _sectionName(l10n, s),
+                  action: switch (s) {
+                    'new' || 'wishes' => l10n.percolateSeeAll,
+                    'recent' when onBrowse != null => l10n.percolateSeeAll,
+                    _ => null,
+                  },
+                  onAction: () => seeAll(s),
+                ),
+                body,
+              ],
+            ),
+    ];
+    // lists sit side by side where there is room
+    final lists = <Widget>[], shelves = <Widget>[];
+    if (wide) {
+      for (final s in shown) {
+        final body = s.children.last;
+        (body is PercolateRows ? lists : shelves).add(s);
+      }
+    }
+    return ListView(
+      padding: _padding(context),
+      children: [
+        if (wide) PercolatePageTitle(l10n.percolateHome),
+        ...above,
+        if (top != null)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 672),
+              child: PercolateHero(
+                api: api,
+                book: byId[top.book]!,
+                percent: top.percent,
+                chapter: data.chapter,
+                left: percolateLeft(l10n, byId[top.book]!, top.percent),
+                onOpen: () => open(byId[top.book]!),
               ),
             ),
-          ],
-        );
-      },
+          )
+        else
+          PercolateWelcome(
+            title: books.isEmpty
+                ? l10n.percolateNoBooksYet
+                : l10n.percolatePickFirst,
+            body: books.isEmpty
+                ? l10n.percolateNoBooksBody
+                : l10n.percolatePickFirstBody,
+            action: books.isEmpty || onBrowse == null
+                ? null
+                : l10n.percolateBrowse,
+            onAction: onBrowse,
+          ),
+        if (wide) ...[
+          ...shelves,
+          for (var i = 0; i < lists.length; i += 2)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: lists[i]),
+                Expanded(
+                  child: i + 1 < lists.length
+                      ? lists[i + 1]
+                      : const SizedBox.shrink(),
+                ),
+              ],
+            ),
+        ] else
+          ...shown,
+        const SizedBox(height: 20),
+        Center(
+          child: PercolateSideButton(
+            label: l10n.percolateArrange,
+            onPressed: () async {
+              await showPercolateArrange(context, api);
+              await act(() async {});
+            },
+          ),
+        ),
+      ],
     );
   }
 }
 
 /// Puts Home's sections in order and hides the ones not wanted.
-class PercolateArrangeScreen extends StatelessWidget {
-  const PercolateArrangeScreen({required this.api, super.key});
+Future<void> showPercolateArrange(BuildContext context, PercolateApi api) =>
+    showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (context) => PercolateSheet(
+        title: context.l10n.percolateArrange,
+        body: context.l10n.percolateArrangeBody,
+        child: PercolateArrange(api: api),
+      ),
+    );
+
+class PercolateArrange extends StatefulWidget {
+  const PercolateArrange({required this.api, super.key});
 
   final PercolateApi api;
 
   @override
+  State<PercolateArrange> createState() => _PercolateArrangeState();
+}
+
+class _PercolateArrangeState extends State<PercolateArrange> {
+  List<String>? _order;
+  Set<String> _hidden = const {};
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      percolateTry(context, () async {
+        final choices = await widget.api.homeChoices();
+        if (!mounted) return;
+        setState(() {
+          _order = percolateSectionOrder(choices.order);
+          _hidden = choices.hidden;
+        });
+      }),
+    );
+  }
+
+  /// Shows the change at once, and puts it back if it can't be saved.
+  Future<void> _save(List<String> order, Set<String> hidden) async {
+    final before = (_order, _hidden);
+    setState(() {
+      _order = order;
+      _hidden = hidden;
+    });
+    final saved = await percolateTry(
+      context,
+      () => widget.api.saveHomeChoices(order, hidden),
+    );
+    if (!saved && mounted) {
+      setState(() {
+        _order = before.$1;
+        _hidden = before.$2;
+      });
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return PercolatePage<({List<String> order, Set<String> hidden})>(
-      title: l10n.percolateArrange,
-      load: api.homeChoices,
-      builder: (context, choices, act) {
-        final order = percolateSectionOrder(choices.order);
-        Future<void> move(int i, int by) => act(() {
-          final next = [...order];
-          next.insert(i + by, next.removeAt(i));
-          return api.saveHomeChoices(next, choices.hidden);
-        });
-        return ListView(
-          children: [
-            for (final (i, s) in order.indexed)
-              CheckboxListTile(
-                title: Text(_sectionName(l10n, s)),
-                value: !choices.hidden.contains(s),
-                onChanged: (v) => act(
-                  () => api.saveHomeChoices(
+    final order = _order;
+    if (order == null) {
+      return Padding(
+        padding: const EdgeInsets.all(24),
+        child: Center(
+          child: CircularProgressIndicator(
+            semanticsLabel: l10n.percolateLoading,
+          ),
+        ),
+      );
+    }
+    void move(int i, int by) {
+      final next = [...order];
+      next.insert(i + by, next.removeAt(i));
+      _save(next, _hidden);
+    }
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (i, s) in order.indexed)
+          PercolateRow(
+            title: _sectionName(l10n, s),
+            bold: false,
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: l10n.percolateMoveUp,
+                  icon: const Icon(Icons.keyboard_arrow_up),
+                  onPressed: i == 0 ? null : () => move(i, -1),
+                ),
+                IconButton(
+                  tooltip: l10n.percolateMoveDown,
+                  icon: const Icon(Icons.keyboard_arrow_down),
+                  onPressed: i == order.length - 1 ? null : () => move(i, 1),
+                ),
+                TextButton(
+                  onPressed: () => _save(
                     order,
-                    v == true
-                        ? ({...choices.hidden}..remove(s))
-                        : {...choices.hidden, s},
+                    _hidden.contains(s)
+                        ? ({..._hidden}..remove(s))
+                        : {..._hidden, s},
+                  ),
+                  child: Text(
+                    _hidden.contains(s)
+                        ? l10n.percolateShow
+                        : l10n.percolateHide,
                   ),
                 ),
-                secondary: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: l10n.percolateMoveUp,
-                      icon: const Icon(Icons.keyboard_arrow_up),
-                      onPressed: i == 0 ? null : () => move(i, -1),
-                    ),
-                    IconButton(
-                      tooltip: l10n.percolateMoveDown,
-                      icon: const Icon(Icons.keyboard_arrow_down),
-                      onPressed: i == order.length - 1
-                          ? null
-                          : () => move(i, 1),
-                    ),
-                  ],
-                ),
-              ),
-          ],
-        );
-      },
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

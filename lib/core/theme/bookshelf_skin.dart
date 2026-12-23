@@ -23,6 +23,7 @@ class BookshelfSkin extends Skin {
       ThemeVariant.black => Bookcase.wallBlack,
       _ => Bookcase.wallDark,
     };
+    const board = Color(0xFF2A170B);
     final colorScheme =
         ColorScheme.fromSeed(
           seedColor: Bookcase.brassDark,
@@ -33,6 +34,10 @@ class BookshelfSkin extends Skin {
           surface: wall,
           onSurface: Bookcase.onWall,
           onSurfaceVariant: Bookcase.onWallSecondary,
+          // sheets, menus and dialogs
+          surfaceContainerLow: board,
+          surfaceContainer: board,
+          surfaceContainerHigh: board,
           surfaceContainerHighest: Color.alphaBlend(
             Colors.black.withValues(alpha: 0.28),
             wall,
@@ -40,7 +45,6 @@ class BookshelfSkin extends Skin {
           secondaryContainer: Bookcase.brassDark,
           onSecondaryContainer: Bookcase.onBrass,
         );
-    const board = Color(0xFF2A170B);
     final brassButton = ButtonStyle(
       backgroundBuilder: (context, states, child) => DecoratedBox(
         decoration: BoxDecoration(
@@ -55,9 +59,17 @@ class BookshelfSkin extends Skin {
             ? Bookcase.onWallSecondary
             : Bookcase.onBrass,
       ),
-      shape: WidgetStatePropertyAll(
-        RoundedRectangleBorder(borderRadius: BorderRadius.circular(4)),
+      shape: WidgetStateProperty.resolveWith(
+        (states) => RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(5),
+          side: states.contains(WidgetState.disabled)
+              ? BorderSide.none
+              : const BorderSide(color: Bookcase.brassEdge),
+        ),
       ),
+      // raised off the page
+      elevation: const WidgetStatePropertyAll(4),
+      shadowColor: const WidgetStatePropertyAll(Colors.black),
     );
 
     return ThemeData(

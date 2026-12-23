@@ -99,7 +99,17 @@ class PercolateBook {
     this.hasEbook = false,
     this.isComic = false,
     this.addedAt,
+    this.duration = Duration.zero,
+    this.audience,
+    this.spice,
   });
+
+  /// Who it is for and how spicy, when someone has said.
+  final String? audience;
+  final int? spice;
+
+  /// How long the audiobook is; zero when that isn't known.
+  final Duration duration;
 
   /// Which kinds of file it has, and when it arrived.
   final bool hasAudio;
@@ -146,6 +156,9 @@ class PercolateBook {
     workId: j['work_id'] as String?,
     ownerId: j['owner_id'] as String?,
     addedAt: DateTime.tryParse((j['created_at'] as String?) ?? ''),
+    duration: Duration(milliseconds: (j['duration_ms'] as num?)?.toInt() ?? 0),
+    audience: j['audience'] as String?,
+    spice: (j['spice'] as num?)?.toInt(),
     hasAudio: _mimes(j, 'audio').isNotEmpty,
     // comics are ebook files too, listed apart
     isComic: _mimes(j, 'ebook').any((m) => m.contains('comicbook')),
@@ -475,7 +488,13 @@ class PercolateApi {
     onSession?.call(s);
   }
 
-  Future<void> _freshen() async {
+  Future<void>? _refresh;
+
+  /// Requests made together wait for one renewal instead of each asking.
+  Future<void> _freshen() =>
+      _refresh ??= _renew().whenComplete(() => _refresh = null);
+
+  Future<void> _renew() async {
     final s = session;
     if (s == null ||
         s.expiresAt.difference(DateTime.now()) > const Duration(minutes: 1)) {
@@ -536,7 +555,7 @@ class PercolateApi {
     final body = await _send(
       'GET',
       '${server!.supabaseUrl}/rest/v1/books'
-          '?select=id,work_id,owner_id,title,duration_ms,book_people(role,people(name)),'
+          '?select=id,work_id,owner_id,title,duration_ms,audience,spice,book_people(role,people(name)),'
           'book_series(sequence,series(name)),created_at,media_files(kind,mime_type)'
           '&deleted_at=is.null&order=title',
     );

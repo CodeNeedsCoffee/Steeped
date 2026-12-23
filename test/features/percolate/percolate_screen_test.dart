@@ -6,12 +6,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:steeped/core/audio/audio_handler_provider.dart';
 import 'package:steeped/core/audio/steeped_audio_handler.dart';
+import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_downloads.dart';
 import 'package:steeped/features/percolate/percolate_providers.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_screen.dart';
 import 'package:steeped/l10n/l10n.dart';
+
+import 'fake_server.dart';
 
 void main() {
   testWidgets('starts by asking where the library is', (tester) async {
@@ -88,10 +91,14 @@ void main() {
     await tester.pumpAndSettle();
 
     Future<void> ask() async {
-      await tester.tap(find.byType(PopupMenuButton<void>));
+      await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
-      // the menu is longer than the window
-      await tester.ensureVisible(find.text('Delete account'));
+      // the page is longer than the window
+      await tester.scrollUntilVisible(
+        find.text('Delete account'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete account'));
       await tester.pumpAndSettle();
@@ -114,6 +121,64 @@ void main() {
     );
     expect(tester.takeException(), isNull);
   });
+
+  Future<void> start(WidgetTester tester, {List<PercolateDownload>? kept}) {
+    final api = fakeApi(
+      FakeServer({'/auth/v1/user': (_) => throw Exception('no connection')}),
+    );
+    FlutterSecureStorage.setMockInitialValues({
+      'percolate_server': jsonEncode(api.server!.toJson()),
+      'percolate_session': jsonEncode(api.session!.toJson()),
+    });
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    return tester.pumpWidget(
+      app(
+        const PercolateScreen(),
+        api: api,
+        downloads: FakeDownloads(kept ?? const []),
+      ),
+    );
+  }
+
+  testWidgets('out of reach with nothing kept, it offers to try again', (
+    tester,
+  ) async {
+    await start(tester);
+    await tester.pumpAndSettle();
+    expect(find.text("Can't reach your library"), findsOneWidget);
+    expect(find.text('Try again'), findsOneWidget);
+
+    // still offered after looking at something else
+    await tester.tap(find.byTooltip('You'));
+    await tester.pumpAndSettle();
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Try again'), findsOneWidget);
+  });
+
+  testWidgets('out of reach, downloads still open in every tab', (
+    tester,
+  ) async {
+    await start(
+      tester,
+      kept: const [
+        PercolateDownload(
+          book: PercolateBook(id: 'b', title: 'Emma', authors: 'Austen'),
+          files: [],
+          paths: [],
+        ),
+      ],
+    );
+    await tester.pumpAndSettle();
+    expect(find.text("You're offline. Showing what's downloaded."), findsOne);
+    await tester.tap(find.text('Library'));
+    await tester.pumpAndSettle();
+    expect(find.text("You're offline. Showing downloads."), findsOne);
+    expect(find.text('Emma'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
 }
 
 /// A guardian of one child, on a server with no books.
@@ -129,6 +194,7 @@ class _Fake implements HttpClientAdapter {
     final path = options.uri.path;
     if (options.method == 'DELETE') deleted = true;
     final body = switch (path) {
+      '/auth/v1/user' => {'factors': <Object>[]},
       '/rest/v1/account_limits' => [
         {'user_id': 'c1'},
       ],

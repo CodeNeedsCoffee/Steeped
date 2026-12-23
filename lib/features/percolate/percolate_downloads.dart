@@ -134,6 +134,8 @@ class PercolateDownloads {
           workId: j['work_id'] as String?,
           series: j['series'] as String?,
           sequence: j['sequence'] as num?,
+          hasAudio: true,
+          duration: files.fold(Duration.zero, (sum, f) => sum + f.duration),
         ),
         chapters: [
           for (final c in j['chapters'] as List? ?? const [])

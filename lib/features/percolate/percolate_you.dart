@@ -1,0 +1,209 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../l10n/l10n.dart';
+import '../settings/appearance_screen.dart';
+import 'percolate_alerts.dart';
+import 'percolate_api.dart';
+import 'percolate_book.dart';
+import 'percolate_circles.dart';
+import 'percolate_downloads.dart';
+import 'percolate_guardian.dart';
+import 'percolate_invites.dart';
+import 'percolate_privacy.dart';
+import 'percolate_providers.dart';
+import 'percolate_push.dart';
+import 'percolate_readers.dart';
+import 'percolate_releases.dart';
+import 'percolate_security.dart';
+import 'percolate_sharing.dart';
+import 'percolate_shelves.dart';
+import 'percolate_stats.dart';
+import 'percolate_sync.dart';
+import 'percolate_upload.dart';
+import 'percolate_widgets.dart';
+
+/// Everything that is mine: stats, downloads, sharing and settings.
+class PercolateYouScreen extends ConsumerWidget {
+  const PercolateYouScreen({
+    required this.api,
+    required this.name,
+    required this.streak,
+    required this.downloads,
+    required this.reports,
+    required this.onSignOut,
+    required this.onDelete,
+    super.key,
+  });
+
+  final PercolateApi api;
+  final String name;
+
+  /// Days in a row with listening.
+  final int streak;
+
+  /// How many books are downloaded.
+  final int downloads;
+
+  /// Whether there are reports to handle.
+  final bool reports;
+  final VoidCallback onSignOut;
+  final VoidCallback onDelete;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    Widget row(String title, Widget page, [String detail = '']) => PercolateRow(
+      title: title,
+      bold: false,
+      trailing: detail.isEmpty ? null : Text(detail),
+      onTap: () => percolateOpen(context, page),
+    );
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: PercolateBar(title: l10n.percolateYou),
+      body: Builder(
+        builder: (context) => percolateMeasure(
+          ListView(
+            padding:
+                MediaQuery.paddingOf(context) +
+                const EdgeInsets.only(top: 12, bottom: 24),
+            children: [
+              PercolateRows(
+                children: [
+                  PercolateRow(
+                    leading: PercolateAvatar(name, size: 32),
+                    title: name.isEmpty ? l10n.percolateYou : name,
+                    subtitle: l10n.percolateViewProfile,
+                    onTap: () => percolateOpen(
+                      context,
+                      PercolateProfileScreen(
+                        api: api,
+                        person: api.session!.userId,
+                        name: name,
+                      ),
+                    ),
+                  ),
+                  row(
+                    l10n.percolateStats,
+                    PercolateStatsScreen(api: api),
+                    streak == 0 ? '' : l10n.percolateDayStreak(streak),
+                  ),
+                  row(
+                    l10n.percolateDownloads,
+                    const PercolateDownloadsScreen(),
+                    downloads == 0 ? '' : l10n.percolateBookCount(downloads),
+                  ),
+                  row(l10n.percolateShelves, PercolateShelvesScreen(api: api)),
+                  row(
+                    l10n.percolateReleases,
+                    PercolateReleasesScreen(api: api),
+                  ),
+                  row(l10n.percolateSharing, PercolateSharingScreen(api: api)),
+                  row(l10n.percolateInvites, PercolateInvitesScreen(api: api)),
+                  row(
+                    l10n.percolateGuardian,
+                    PercolateGuardianScreen(api: api),
+                  ),
+                  if (reports)
+                    row(
+                      l10n.percolateReports,
+                      PercolateReportsScreen(api: api),
+                    ),
+                  row(l10n.percolateUpload, PercolateUploadScreen(api: api)),
+                  row(
+                    l10n.percolateDeletedBooks,
+                    PercolateDeletedScreen(api: api),
+                  ),
+                ],
+              ),
+              PercolateHeading(l10n.settings),
+              PercolateRows(
+                children: [
+                  row(l10n.appearance, const AppearanceScreen()),
+                  row(l10n.percolateSync, const PercolateSyncScreen()),
+                  row(
+                    l10n.percolateAlerts,
+                    PercolateAlertsScreen(
+                      api: api,
+                      push: ref.read(percolatePushProvider),
+                    ),
+                  ),
+                  row(l10n.percolateEreaders, PercolateReadersScreen(api: api)),
+                  row(l10n.percolatePrivacy, PercolatePrivacyScreen(api: api)),
+                  row(
+                    l10n.percolateSecurity,
+                    PercolateSecurityScreen(api: api),
+                  ),
+                  PercolateRow(
+                    title: l10n.percolateServer,
+                    bold: false,
+                    trailing: Text(api.server?.name ?? ''),
+                  ),
+                  PercolateRow(
+                    title: l10n.percolateSignOut,
+                    bold: false,
+                    onTap: () {
+                      Navigator.pop(context);
+                      onSignOut();
+                    },
+                  ),
+                  PercolateRow(
+                    title: l10n.percolateDeleteAccount,
+                    bold: false,
+                    danger: true,
+                    onTap: () {
+                      Navigator.pop(context);
+                      onDelete();
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The books kept on this device.
+class PercolateDownloadsScreen extends ConsumerWidget {
+  const PercolateDownloadsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final downloads = ref.read(percolateDownloadsProvider);
+    int size(PercolateDownload d) => d.files.fold(0, (sum, f) => sum + f.size);
+    return PercolatePage<List<PercolateDownload>>(
+      title: l10n.percolateDownloads,
+      load: downloads.all,
+      builder: (context, kept, act) => ListView(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+            child: Text(
+              kept.isEmpty
+                  ? l10n.percolateNoDownloads
+                  : l10n.percolateOnThisDevice(
+                      percolateSize(kept.fold(0, (sum, d) => sum + size(d))),
+                    ),
+              style: percolateSoft(context).copyWith(fontSize: 15),
+            ),
+          ),
+          for (final d in kept)
+            ListTile(
+              title: Text(d.book.title),
+              subtitle: Text(percolateSize(size(d))),
+              trailing: TextButton(
+                onPressed: () => act(() => downloads.remove(d.book.id)),
+                child: Text(l10n.percolateTakeOut),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}

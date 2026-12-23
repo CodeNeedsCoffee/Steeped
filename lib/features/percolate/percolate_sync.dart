@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../settings/settings_screen.dart';
 import '../settings/state/settings_providers.dart';
+import 'percolate_widgets.dart';
 
 /// How switching between listening and reading finds the spot. The same
 /// choices as Steeped's settings, which only an Audiobookshelf sign-in opens.
@@ -16,7 +17,7 @@ class PercolateSyncScreen extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider).valueOrNull;
     final controller = ref.read(appSettingsProvider.notifier);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.percolateSync)),
+      appBar: PercolateBar(title: l10n.percolateSync),
       body: settings == null
           ? const Center(child: CircularProgressIndicator())
           : ListView(
