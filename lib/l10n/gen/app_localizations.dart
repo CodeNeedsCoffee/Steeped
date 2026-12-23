@@ -6256,7 +6256,7 @@ abstract class AppLocalizations {
   /// No description provided for @removePercolateMessage.
   ///
   /// In en, this message translates to:
-  /// **'This signs you out of {server} and deletes its downloads from this device.'**
+  /// **'This signs you out of {server} on this device. Kept downloads are there again once you sign back in.'**
   String removePercolateMessage(String server);
 
   /// No description provided for @percolateHistory.
@@ -6366,6 +6366,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switch server or account'**
   String get percolateSwitchServer;
+
+  /// No description provided for @percolateSignOutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out of {server}?'**
+  String percolateSignOutTitle(String server);
+
+  /// No description provided for @percolateSignOutBody.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll need a new code to sign in again.'**
+  String get percolateSignOutBody;
+
+  /// No description provided for @percolateSignOutBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One book is} other{{count} books are}} downloaded here. Kept downloads are there again once you sign back in.'**
+  String percolateSignOutBooks(int count);
+
+  /// No description provided for @percolateSignOutKeep.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out, keep downloads'**
+  String get percolateSignOutKeep;
+
+  /// No description provided for @percolateSignOutDelete.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign out and delete downloads'**
+  String get percolateSignOutDelete;
 }
 
 class _AppLocalizationsDelegate

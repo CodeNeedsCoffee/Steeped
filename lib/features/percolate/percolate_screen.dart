@@ -18,6 +18,7 @@ import 'percolate_icons.dart';
 import 'percolate_jam.dart';
 import 'percolate_library.dart';
 import 'percolate_notices.dart';
+import 'percolate_outbox.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_social.dart';
@@ -273,8 +274,11 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     try {
       await _enterOnline();
     } on PercolateException catch (e) {
-      if (e.status != null) rethrow;
+      // refused, rather than out of reach or broken
+      if (e.status != null && e.status! < 500) rethrow;
       final kept = await _downloads.all();
+      // still sends what is kept, once the server is back
+      ref.read(percolateSenderProvider);
       if (kept.isEmpty) rethrow;
       _books = [for (final d in kept) d.book];
       _downloaded = {for (final d in kept) d.book.id};
@@ -372,6 +376,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   }
 
   Future<void> _loadBooks() async {
+    // whatever happened here while out of reach
+    unawaited(ref.read(percolateSenderProvider).send());
     _books = await _api.books();
     _downloaded = {for (final d in await _downloads.all()) d.book.id};
     _loaded = true;
@@ -470,7 +476,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         streak: _streak,
         downloads: _downloaded.length,
         reports: _hasReports,
-        onSignOut: _signOut,
+        onSignOut: _askSignOut,
         onDelete: _deleteAccount,
       ),
       over: true,
@@ -501,11 +507,56 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
 
   String get _notYours => context.l10n.percolateNotYourBook;
 
+  /// Asks before signing out, and what to do with the books kept here.
+  Future<void> _askSignOut() async {
+    final books = _downloaded.length;
+    // true = keep them, false = delete them
+    final keep = await percolateDialog<bool>(context, (context) {
+      final l10n = context.l10n;
+      return AlertDialog(
+        title: PercolateSheetTitle(
+          l10n.percolateSignOutTitle(_api.server?.name ?? ''),
+        ),
+        content: SingleChildScrollView(
+          child: Text(
+            [
+              if (books > 0) l10n.percolateSignOutBooks(books),
+              l10n.percolateSignOutBody,
+            ].join('\n\n'),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
+          ),
+          if (books > 0)
+            TextButton(
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(l10n.percolateSignOutDelete),
+            ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(
+              books > 0 ? l10n.percolateSignOutKeep : l10n.percolateSignOut,
+            ),
+          ),
+        ],
+      );
+    });
+    if (keep != null && mounted) await _signOut(keepDownloads: keep);
+  }
+
   /// Forgets this account; the app moves on to another saved one, if any.
-  Future<void> _signOut() async {
+  Future<void> _signOut({bool keepDownloads = false}) async {
     final account = ref.read(percolateAccountProvider);
     if (account == null) return;
-    await ref.read(profileSwitcherProvider).removePercolate(account.profileId);
+    await ref
+        .read(profileSwitcherProvider)
+        .removePercolate(account.profileId, keepDownloads: keepDownloads);
   }
 
   Future<void> _deleteAccount() async {
@@ -560,6 +611,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     });
     if (!deleted || !mounted) return;
     messenger.showSnackBar(SnackBar(content: Text(l10n.percolateDeleted)));
+    await ref.read(percolateOutboxProvider).forget();
+    if (!mounted) return;
     await _signOut();
   }
 
@@ -934,7 +987,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         action: l10n.percolateTryAgain,
         onAction: _busy ? null : () => _run(_enter),
         other: l10n.percolateSignOut,
-        onOther: _signOut,
+        onOther: _askSignOut,
       );
     }
     return Scaffold(

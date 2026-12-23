@@ -76,6 +76,29 @@ Future<Directory> percolateDownloadRoot(
   String profileId,
 ) async => Directory('${(await documents()).path}/percolate_audio/$profileId');
 
+/// Where the downloads of a person who signed out wait for them to come back.
+String percolateKeptFolder(String userId) => 'kept_$userId';
+
+/// Gives [profileId] the downloads kept when this person last signed out.
+Future<void> percolateReclaimDownloads(
+  Future<Directory> Function() documents,
+  String userId,
+  String profileId,
+) async {
+  try {
+    final kept = await percolateDownloadRoot(
+      documents,
+      percolateKeptFolder(userId),
+    );
+    if (!await kept.exists()) return;
+    final own = await percolateDownloadRoot(documents, profileId);
+    if (await own.exists()) return;
+    await kept.rename(own.path);
+  } catch (_) {
+    // they can be downloaded again
+  }
+}
+
 final percolateDownloadsProvider = Provider<PercolateDownloads>((ref) {
   final id = ref.watch(percolateAccountProvider)?.profileId ?? 'none';
   final documents = ref.watch(percolateDocumentsProvider);

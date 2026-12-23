@@ -127,6 +127,27 @@ class FakeAudio extends Fake implements SteepedAudioHandler {
   Stream<double> get globalPositionStream => const Stream.empty();
 
   @override
+  double get globalPositionSeconds => 0;
+
+  @override
+  int jumpBackSeconds = 30;
+
+  @override
+  int jumpForwardSeconds = 30;
+
+  @override
+  bool allowSeekOnMediaControls = true;
+
+  @override
+  double playbackSpeed = 1;
+
+  /// What the sleep timer turned the sound down to.
+  double volume = 1;
+
+  @override
+  Future<void> setVolume(double volume) async => this.volume = volume;
+
+  @override
   AudioPlayer get player => _FakePlayerCore();
 
   @override

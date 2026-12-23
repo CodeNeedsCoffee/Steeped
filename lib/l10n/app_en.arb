@@ -1765,7 +1765,7 @@
   "enterYourServerAddress": "Enter the address of your Audiobookshelf or Percolate server",
   "notAKnownServer": "There's no Audiobookshelf or Percolate server at that address.",
   "percolateAccounts": "Servers and accounts",
-  "removePercolateMessage": "This signs you out of {server} and deletes its downloads from this device.",
+  "removePercolateMessage": "This signs you out of {server} on this device. Kept downloads are there again once you sign back in.",
   "@removePercolateMessage": {
     "placeholders": {
       "server": {
@@ -1793,5 +1793,24 @@
   "percolateWithApple": "Continue with Apple",
   "percolateWithGoogle": "Continue with Google",
   "percolateNotMember": "That account isn’t a member of this server. Sign in with your invited email, or ask the admin for an invite.",
-  "percolateSwitchServer": "Switch server or account"
+  "percolateSwitchServer": "Switch server or account",
+  "percolateSignOutTitle": "Sign out of {server}?",
+  "@percolateSignOutTitle": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateSignOutBody": "You'll need a new code to sign in again.",
+  "percolateSignOutBooks": "{count, plural, =1{One book is} other{{count} books are}} downloaded here. Kept downloads are there again once you sign back in.",
+  "@percolateSignOutBooks": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "percolateSignOutKeep": "Sign out, keep downloads",
+  "percolateSignOutDelete": "Sign out and delete downloads"
 }

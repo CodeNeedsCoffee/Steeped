@@ -61,7 +61,7 @@ class ProfileSwitcher {
         .read(serverProfileRepositoryProvider)
         .find(profileId);
     if (profile?.type == percolateType) {
-      await removePercolate(profileId);
+      await removePercolate(profileId, keepDownloads: !deleteDownloads);
       return;
     }
     final active = _ref.read(activeProfileIdProvider);
@@ -74,9 +74,13 @@ class ProfileSwitcher {
     await _ref.read(sessionControllerProvider.notifier).removeProfile(profileId);
   }
 
-  /// Signs a Percolate account out and forgets it. Its downloads go too: only
-  /// that account's screens can show them. Other accounts are untouched.
-  Future<void> removePercolate(String profileId) async {
+  /// Signs a Percolate account out and forgets it. Its downloads go too, or
+  /// are put aside for when the same person signs in again: only that
+  /// account's screens can show them. Other accounts are untouched.
+  Future<void> removePercolate(
+    String profileId, {
+    bool keepDownloads = false,
+  }) async {
     final open = _ref.read(percolateAccountProvider)?.profileId == profileId;
     if (open) await prepareForChange();
     final api = open ? _ref.read(percolateApiProvider) : await _api(profileId);
@@ -85,14 +89,21 @@ class ProfileSwitcher {
       (p) => p.type == percolateType && p.id != profileId,
     );
     final documents = _ref.read(percolateDocumentsProvider);
+    final userId = (await profiles.find(profileId))?.userId ?? '';
     try {
-      final downloads = open
-          ? _ref.read(percolateDownloadsProvider)
-          : PercolateDownloads(
-              api,
-              root: () => percolateDownloadRoot(documents, profileId),
-            );
-      await downloads.removeAll();
+      final own = await percolateDownloadRoot(documents, profileId);
+      if (keepDownloads && userId.isNotEmpty) {
+        if (await own.exists()) {
+          final kept = await percolateDownloadRoot(
+            documents,
+            percolateKeptFolder(userId),
+          );
+          if (await kept.exists()) await kept.delete(recursive: true);
+          await own.rename(kept.path);
+        }
+      } else {
+        await PercolateDownloads(api, root: () async => own).removeAll();
+      }
     } catch (_) {
       // a leftover file does no harm
     }
@@ -201,21 +212,14 @@ Future<bool> confirmAndRemoveProfile(
           onPressed: () => Navigator.pop(ctx),
           child: Text(ctx.l10n.cancel),
         ),
-        if (profile.type == percolateType)
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(ctx.l10n.remove),
-          )
-        else ...[
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: Text(ctx.l10n.removeAndDeleteDownloads),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: Text(ctx.l10n.removeKeepDownloads),
-          ),
-        ],
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          child: Text(ctx.l10n.removeAndDeleteDownloads),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: Text(ctx.l10n.removeKeepDownloads),
+        ),
       ],
     ),
   );

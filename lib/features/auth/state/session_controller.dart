@@ -248,6 +248,11 @@ class SessionController extends Notifier<SessionState> {
       userId: session.userId,
       displayName: server.name,
     );
+    await percolateReclaimDownloads(
+      ref.read(percolateDocumentsProvider),
+      session.userId,
+      id,
+    );
     await _storage.setActiveProfileId(id);
     await _openPercolate((await _profiles.find(id))!);
   }

@@ -447,7 +447,16 @@ class PercolateException implements Exception {
 /// Talks to Supabase for sign-in and data, and to the Percolate server for
 /// files, as the server's API describes.
 class PercolateApi {
-  PercolateApi({Dio? dio, this.onSession}) : _dio = dio ?? Dio();
+  PercolateApi({Dio? dio, this.onSession})
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
+              connectTimeout: const Duration(seconds: 15),
+              // between two pieces of an answer, so a long download is fine
+              receiveTimeout: const Duration(seconds: 30),
+            ),
+          );
 
   final Dio _dio;
 
@@ -642,9 +651,13 @@ class PercolateApi {
     );
   }
 
-  /// The newest device time wins on the server.
-  Future<void> saveProgress(String bookId, Duration position, Duration total) =>
-      _send(
+  /// [at] is when the place was reached; the newest wins on the server.
+  Future<void> saveProgress(
+    String bookId,
+    Duration position,
+    Duration total, {
+    DateTime? at,
+  }) => _send(
         'POST',
         '${server!.supabaseUrl}/rest/v1/rpc/save_progress',
         data: {
@@ -656,7 +669,7 @@ class PercolateApi {
                   0,
                   100,
                 ),
-          'p_recorded_at': DateTime.now().toUtc().toIso8601String(),
+          'p_recorded_at': (at ?? DateTime.now()).toUtc().toIso8601String(),
           'p_position_ms': position.inMilliseconds,
         },
       );
@@ -733,15 +746,19 @@ class PercolateApi {
     );
   }
 
-  Future<void> saveEbookPlace(String bookId, String locator, double percent) =>
-      _send(
+  Future<void> saveEbookPlace(
+    String bookId,
+    String locator,
+    double percent, {
+    DateTime? at,
+  }) => _send(
         'POST',
         '$_rest/rpc/save_progress',
         data: {
           'p_book': bookId,
           'p_medium': 'ebook',
           'p_percent': percent.clamp(0, 100),
-          'p_recorded_at': DateTime.now().toUtc().toIso8601String(),
+          'p_recorded_at': (at ?? DateTime.now()).toUtc().toIso8601String(),
           'p_locator': locator,
         },
       );

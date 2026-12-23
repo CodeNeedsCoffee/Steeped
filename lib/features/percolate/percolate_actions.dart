@@ -49,10 +49,14 @@ class PercolateParts {
 Future<PercolateParts> percolateParts(WidgetRef ref, PercolateBook book) async {
   final kept = await ref.read(percolateDownloadsProvider).find(book.id);
   try {
+    final asked = ref.read(percolateApiProvider).files(book.id);
     return PercolateParts(
-      await ref.read(percolateApiProvider).files(book.id),
+      // a downloaded book doesn't wait long for a server that isn't answering
+      await (kept == null ? asked : asked.timeout(const Duration(seconds: 4))),
       kept: kept != null,
     );
+  } on TimeoutException {
+    return PercolateParts(kept!.files, kept: true);
   } on PercolateException catch (e) {
     if (kept == null || e.status != null) rethrow;
     return PercolateParts(kept.files, kept: true);

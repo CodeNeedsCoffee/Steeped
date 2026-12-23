@@ -3629,7 +3629,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String removePercolateMessage(String server) {
-    return 'This signs you out of $server and deletes its downloads from this device.';
+    return 'This signs you out of $server on this device. Kept downloads are there again once you sign back in.';
   }
 
   @override
@@ -3699,4 +3699,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateSwitchServer => 'Switch server or account';
+
+  @override
+  String percolateSignOutTitle(String server) {
+    return 'Sign out of $server?';
+  }
+
+  @override
+  String get percolateSignOutBody =>
+      'You\'ll need a new code to sign in again.';
+
+  @override
+  String percolateSignOutBooks(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books are',
+      one: 'One book is',
+    );
+    return '$_temp0 downloaded here. Kept downloads are there again once you sign back in.';
+  }
+
+  @override
+  String get percolateSignOutKeep => 'Sign out, keep downloads';
+
+  @override
+  String get percolateSignOutDelete => 'Sign out and delete downloads';
 }

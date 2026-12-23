@@ -12,6 +12,7 @@ import '../player/state/playback_controller.dart';
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
 import 'percolate_jam.dart';
+import 'percolate_outbox.dart';
 import 'percolate_providers.dart';
 import 'percolate_stats.dart';
 
@@ -93,13 +94,20 @@ class PercolatePlayer {
       : _lengths.fold<Duration>(Duration.zero, (a, b) => a + b);
 
   /// Where playback is in the whole book.
-  Duration get position => bookPosition(
-    _lengths,
-    _handler.player.currentIndex ?? 0,
-    _handler.player.position,
-  );
+  Duration get position =>
+      _held ??
+      bookPosition(
+        _lengths,
+        _handler.player.currentIndex ?? 0,
+        _handler.player.position,
+      );
+
+  /// Where the sound broke off. The player forgets its own place after an
+  /// error, so this stands in for it until the book is loaded again.
+  Duration? _held;
 
   Future<void> seek(Duration to) async {
+    if (_held != null) _held = to;
     final at = trackAt(_lengths, to);
     await _handler.player.seek(at.offset, index: at.index);
     await save();
@@ -137,24 +145,65 @@ class PercolatePlayer {
     // reported to that server.
     await _ref.read(playbackControllerProvider.notifier).closePlayer();
     _handler.onItemFinished = save;
-    _handler.onPlayerError = (PlayerException e) {
-      // the server answers 503 while as many people listen as it allows
-      trouble.value = '${e.message}'.contains('503')
-          ? PercolateTrouble.full
-          : PercolateTrouble.stopped;
-    };
+    _handler.onPlayerError = _broke;
+    _held = null;
+    _mending++;
+    _mends = 0;
     trouble.value = null;
     offline = false;
     lent = files.any((f) => f.lent);
     _files = files;
 
     final local = await _downloads.find(next.id);
+    _streamed = local == null;
+    _lengths = [for (final f in files) f.duration];
+    await _load(next, files, local, from ?? await _place(next.id, local));
+    chapters = local?.chapters ?? const [];
+    try {
+      final read = _api.chapters(next.id);
+      chapters = await (chapters.isEmpty ? read : read.timeout(_patience));
+    } catch (_) {
+      // the downloaded ones, or none
+    }
+    book.value = next;
+
+    _playing ??= _handler.playbackState.map((s) => s.playing).distinct().listen(
+      (playing) {
+        if (playing && isLoaded) {
+          _clock.start(book.value!.id, DateTime.now());
+        } else {
+          unawaited(_saveSitting(stop: true));
+          unawaited(save());
+          unawaited(_quiet(_api.listeningStop));
+        }
+      },
+    );
+    _saver ??= Timer.periodic(const Duration(seconds: 15), (_) {
+      if (_handler.player.playing && _held == null) {
+        _mends = 0;
+        unawaited(save());
+        unawaited(_saveSitting());
+        unawaited(_quiet(_beat));
+      }
+    });
+    unawaited(_handler.play());
+    unawaited(_quiet(_beat));
+  }
+
+  /// How long a downloaded book waits for the server before playing without.
+  static const _patience = Duration(seconds: 4);
+
+  /// Hands the book's sound to the player, at [from].
+  Future<void> _load(
+    PercolateBook next,
+    List<PercolateFile> files,
+    PercolateDownload? local,
+    Duration from,
+  ) async {
     final sources = local != null
         ? [for (final p in local.paths) Uri.file(p)]
         : [for (final f in files) Uri.parse(await _api.streamUrl(f.id))];
-    _lengths = [for (final f in files) f.duration];
-    final at = trackAt(_lengths, from ?? await _place(next.id, local));
-
+    final at = trackAt(_lengths, from);
     var start = 0.0;
     final tracks = <AudioTrack>[];
     for (final (i, f) in files.indexed) {
@@ -177,33 +226,80 @@ class PercolatePlayer {
     );
     await _handler.player.seek(at.offset, index: at.index);
     await _handler.setSpeed(speed);
-    try {
-      chapters = await _api.chapters(next.id);
-    } on PercolateException {
-      chapters = local?.chapters ?? const [];
-    }
-    book.value = next;
+  }
 
-    _playing ??= _handler.playbackState.map((s) => s.playing).distinct().listen(
-      (playing) {
-        if (playing && isLoaded) {
-          _clock.start(book.value!.id, DateTime.now());
-        } else {
-          unawaited(_saveSitting(stop: true));
-          unawaited(save());
-          unawaited(_quiet(_api.listeningStop));
+  /// Whether the book is streamed rather than played from the device.
+  bool _streamed = false;
+
+  /// Counts books loaded, so mending one stops when another is opened.
+  int _mending = 0;
+  int _mends = 0;
+  bool _busyMending = false;
+  static const _maxMends = 8;
+
+  void _broke(PlayerException e) {
+    if (_busyMending || book.value == null) return;
+    _held ??= position;
+    unawaited(_saveSitting(stop: true));
+    // the server answers 503 while as many people listen as it allows
+    if ('${e.message}'.contains('503')) {
+      trouble.value = PercolateTrouble.full;
+      return;
+    }
+    if (!_streamed) {
+      trouble.value = PercolateTrouble.stopped;
+      return;
+    }
+    unawaited(_mend());
+  }
+
+  /// Carries on by itself after a stream breaks off: a restarted server has
+  /// forgotten the addresses it gave out, so new ones are asked for. Waits
+  /// longer each time, about three minutes in all.
+  Future<void> _mend() async {
+    _busyMending = true;
+    final run = _mending;
+    // a pause while mending is meant
+    var paused = !_handler.playbackState.value.playing;
+    final watch = _handler.playbackState
+        .map((s) => s.playing)
+        .distinct()
+        .skip(1)
+        .listen((playing) => paused = !playing);
+    try {
+      while (_mends < _maxMends) {
+        _mends++;
+        await Future<void>.delayed(
+          Duration(seconds: (1 << _mends).clamp(2, 30)),
+        );
+        final now = book.value;
+        if (run != _mending || now == null || !isLoaded) return;
+        try {
+          await _load(
+            now,
+            _files,
+            null,
+            _held ?? position,
+          ).timeout(const Duration(seconds: 20));
+          if (run != _mending) return;
+          _held = null;
+          trouble.value = null;
+          if (!paused) {
+            _clock.start(now.id, DateTime.now());
+            unawaited(_handler.play());
+          }
+          return;
+        } on PercolateException catch (e) {
+          if (!percolateWorthRetrying(e)) break;
+        } catch (_) {
+          // the next try may do better
         }
-      },
-    );
-    _saver ??= Timer.periodic(const Duration(seconds: 15), (_) {
-      if (_handler.player.playing) {
-        unawaited(save());
-        unawaited(_saveSitting());
-        unawaited(_quiet(_beat));
       }
-    });
-    unawaited(_handler.play());
-    unawaited(_quiet(_beat));
+      if (run == _mending) trouble.value = PercolateTrouble.stopped;
+    } finally {
+      unawaited(watch.cancel());
+      _busyMending = false;
+    }
   }
 
   /// Tells friends what is playing, if I share that, and leads a session one
@@ -220,7 +316,7 @@ class PercolatePlayer {
   Future<void> _quiet(Future<void> Function() send) async {
     try {
       await send();
-    } on PercolateException {
+    } catch (_) {
       // nothing to do
     }
   }
@@ -228,25 +324,35 @@ class PercolatePlayer {
   /// Where to resume: whichever of the server and this device was later.
   /// Offline, the device's own note is used.
   Future<Duration> _place(String bookId, PercolateDownload? local) async {
+    var here = local?.position ?? Duration.zero;
+    var hereAt = local?.positionAt;
+    // reached on this device, but not sent yet
+    final unsent = await _outbox.place(bookId);
+    if (unsent != null && (hereAt == null || unsent.at.isAfter(hereAt))) {
+      (here, hereAt) = (unsent.position, unsent.at);
+    }
     try {
-      final server = await _api.savedPlace(bookId);
-      final here = local?.positionAt;
-      if (server != null && (here == null || server.$2.isAfter(here))) {
+      final asked = _api.savedPlace(bookId);
+      final server = await (local == null ? asked : asked.timeout(_patience));
+      if (server != null && (hereAt == null || server.$2.isAfter(hereAt))) {
         return server.$1;
       }
     } catch (_) {
       if (local == null) rethrow;
       offline = true;
     }
-    return local?.position ?? Duration.zero;
+    return here;
   }
 
-  /// Sends the time listened in this sitting. Each send replaces the last, so
-  /// a failed one is made up by the next.
+  PercolateOutbox get _outbox => _ref.read(percolateOutboxProvider);
+
+  /// Sends the time listened in this sitting. Each send replaces the last;
+  /// one that fails is kept, and sent when the server is back.
   Future<void> _saveSitting({bool stop = false}) async {
     final sitting = _clock.read(DateTime.now(), stop: stop);
     if (sitting == null || _api.session == null) return;
     if (sitting.listened < const Duration(seconds: 10)) return;
+    final outbox = _outbox;
     try {
       await _api.saveSitting(
         sitting.id,
@@ -254,28 +360,43 @@ class PercolatePlayer {
         sitting.started,
         sitting.listened,
       );
-    } catch (_) {
-      // the next save will try again
+      await outbox.sittingSent(sitting.id, sitting.listened);
+    } on PercolateException catch (e) {
+      if (!percolateWorthRetrying(e)) return;
+      await outbox.keepSitting(
+        sitting.id,
+        sitting.book,
+        sitting.started,
+        sitting.listened,
+      );
     }
   }
 
   /// Saves the place in the whole book; skipped while lengths are unknown.
   Future<void> save() async {
     if (!isLoaded || _api.session == null) return;
-    final player = _handler.player;
-    final index = player.currentIndex ?? 0;
+    final index = _handler.player.currentIndex ?? 0;
     if (_lengths.take(index).any((d) => d == Duration.zero)) return;
     final id = book.value!.id;
-    final position = bookPosition(_lengths, index, player.position);
+    final place = position, at = DateTime.now(), outbox = _outbox;
+    final whole = _lengths.fold(Duration.zero, (a, b) => a + b);
     try {
-      await _downloads.savePosition(id, position);
-      await _api.saveProgress(
-        id,
-        position,
-        _lengths.fold(Duration.zero, (a, b) => a + b),
-      );
+      await _downloads.savePosition(id, place);
     } catch (_) {
-      // the next save will try again
+      // no room, perhaps: the server may still take it
+    }
+    try {
+      await _api.saveProgress(id, place, whole, at: at);
+      await outbox.placeSent(id, at);
+    } on PercolateException catch (e) {
+      if (percolateWorthRetrying(e)) {
+        await outbox.keepPlace((
+          book: id,
+          position: place,
+          total: whole,
+          at: at,
+        ));
+      }
     }
   }
 
@@ -289,6 +410,8 @@ class PercolatePlayer {
       await _handler.stop();
     }
     book.value = null;
+    _mending++;
+    _held = null;
   }
 
   void dispose() {

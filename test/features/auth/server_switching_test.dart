@@ -91,18 +91,24 @@ void main() {
 
     SessionController controller() =>
         container.read(sessionControllerProvider.notifier);
-    Future<ServerProfile> percolate() async => (await container
-        .read(serverProfileRepositoryProvider)
-        .all()).firstWhere((p) => p.type == percolateType);
+    Future<ServerProfile> percolate() async =>
+        (await container.read(serverProfileRepositoryProvider).all())
+            .firstWhere((p) => p.type == percolateType);
 
     test('both kinds are listed, and each opens as itself', () async {
       final p = await percolate();
       expect(container.read(activeProfileIdProvider), 'a');
 
       await controller().switchTo(p.id);
-      expect(container.read(sessionControllerProvider), isA<SessionPercolate>());
+      expect(
+        container.read(sessionControllerProvider),
+        isA<SessionPercolate>(),
+      );
       expect(container.read(activeProfileIdProvider), p.id);
-      expect(container.read(percolateApiProvider).server!.url, 'https://p.test');
+      expect(
+        container.read(percolateApiProvider).server!.url,
+        'https://p.test',
+      );
       expect(container.read(percolateApiProvider).session!.userId, 'me');
 
       await controller().switchTo('a');
@@ -160,7 +166,10 @@ void main() {
       old.signOut();
       await Future<void>.delayed(Duration.zero);
       const storage = FlutterSecureStorage();
-      expect(await storage.read(key: 'profile:${p.id}:percolateSession'), isNull);
+      expect(
+        await storage.read(key: 'profile:${p.id}:percolateSession'),
+        isNull,
+      );
       final q = container.read(activeProfileIdProvider)!;
       expect(await storage.read(key: 'profile:$q:percolateSession'), isNotNull);
     });
@@ -181,6 +190,33 @@ void main() {
         'tok-a',
       );
     });
+
+    test(
+      'downloads kept at sign-out are there after signing in again',
+      () async {
+        final sessions = controller();
+        Future<String> signIn(String user) async {
+          await sessions.addPercolate(
+            server: _server('k.test'),
+            session: _session(user),
+          );
+          return container.read(activeProfileIdProvider)!;
+        }
+
+        File book(String id) =>
+            File('${docs.path}/percolate_audio/$id/b/book.json');
+        final first = await signIn('me');
+        await book(first).create(recursive: true);
+        await container
+            .read(profileSwitcherProvider)
+            .removePercolate(first, keepDownloads: true);
+        expect(book(first).existsSync(), isFalse);
+
+        // not for someone else
+        expect(book(await signIn('other')).existsSync(), isFalse);
+        expect(book(await signIn('me')).existsSync(), isTrue);
+      },
+    );
   });
 
   testWidgets('sign in, add a second server, switch and remove, in the app', (
@@ -200,9 +236,7 @@ void main() {
     final container = ProviderContainer(
       overrides: [
         appDatabaseProvider.overrideWithValue(db),
-        percolateDioProvider.overrideWithValue(
-          Dio()..httpClientAdapter = fake,
-        ),
+        percolateDioProvider.overrideWithValue(Dio()..httpClientAdapter = fake),
         percolateDownloadsProvider.overrideWithValue(FakeDownloads(const [])),
         // real file access never finishes in a widget test
         percolateDocumentsProvider.overrideWithValue(
@@ -291,7 +325,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Remove, keep downloads'));
     await tester.pumpAndSettle();
     expect(
       (await container.read(serverProfileRepositoryProvider).all()).length,
