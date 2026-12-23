@@ -38,7 +38,11 @@ import 'percolate_widgets.dart';
 /// listen. It does not yet share Steeped's library screens, downloads or
 /// lock-screen controls.
 class PercolateScreen extends ConsumerStatefulWidget {
-  const PercolateScreen({super.key});
+  const PercolateScreen({this.server, this.invite, super.key});
+
+  /// From an invite link: they only fill in the sign-in form.
+  final String? server;
+  final String? invite;
 
   @override
   ConsumerState<PercolateScreen> createState() => _PercolateScreenState();
@@ -86,6 +90,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   }
 
   Future<void> _restore() async {
+    _invite.text = widget.invite ?? '';
     try {
       final server = await _storage.read(key: percolateServerKey);
       final session = await _storage.read(key: percolateSessionKey);
@@ -100,11 +105,22 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
           jsonDecode(session) as Map<String, dynamic>,
         );
         _step = _Step.library;
+        if (!mounted) return;
+        final already = context.l10n.percolateInviteSignedIn;
         await _run(_enter);
+        if (widget.invite != null && mounted && _api.session != null) {
+          setState(() => _notice = already);
+        }
         return;
       }
     } catch (_) {
       // unreadable saved state: start over
+    }
+    // an invite to another server: show its address, to be accepted
+    final linked = widget.server;
+    if (linked != null && linked != _api.server?.url) {
+      _api.server = null;
+      _address.text = linked;
     }
     if (mounted) {
       setState(() => _step = _api.server == null ? _Step.server : _Step.email);

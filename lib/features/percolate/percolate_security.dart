@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
@@ -67,6 +68,16 @@ class _PercolateSecurityScreenState extends State<PercolateSecurityScreen> {
             ] else if (factors.isEmpty && setup != null) ...[
               Text(l10n.percolateAuthenticatorSteps),
               const SizedBox(height: 8),
+              if (setup.uri.isNotEmpty)
+                Center(
+                  child: QrImageView(
+                    data: setup.uri,
+                    size: 200,
+                    // scanners need dark on light, whatever the theme
+                    backgroundColor: Colors.white,
+                    semanticsLabel: l10n.percolateQrLabel,
+                  ),
+                ),
               SelectableText(setup.secret),
               OutlinedButton(
                 onPressed: () => percolateCopy(context, setup.secret),

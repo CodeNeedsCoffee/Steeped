@@ -73,7 +73,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/percolate',
-        builder: (context, state) => const PercolateScreen(),
+        builder: (context, state) => PercolateScreen(
+          // a second invite link starts the screen again
+          key: ValueKey(state.uri.query),
+          server: state.uri.queryParameters['server'],
+          invite: state.uri.queryParameters['invite'],
+        ),
       ),
       GoRoute(
         path: '/login',

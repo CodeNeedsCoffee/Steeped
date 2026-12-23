@@ -39,11 +39,13 @@ class PercolateInvitesScreen extends StatelessWidget {
                 title: Text(l10n.percolateMakeInvite),
                 onTap: () => act(() async {
                   final code = await api.createInvite();
+                  final url = api.server!.url;
+                  final page = (await api.features()).invitePage;
                   if (!context.mounted) return;
-                  final message = l10n.percolateInviteMessage(
-                    api.server!.url,
-                    code,
-                  );
+                  // the code goes after "#", which is never sent to a server
+                  final message = page
+                      ? l10n.percolateInviteLink('$url/invite#$code', url, code)
+                      : l10n.percolateInviteMessage(url, code);
                   await showDialog<void>(
                     context: context,
                     builder: (context) => AlertDialog(

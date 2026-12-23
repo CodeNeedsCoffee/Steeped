@@ -4342,7 +4342,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateAuthenticatorSteps.
   ///
   /// In en, this message translates to:
-  /// **'Add this key to your authenticator app, then enter the code it shows.'**
+  /// **'Scan this code with your authenticator app, or copy the key into it, then enter the code it shows.'**
   String get percolateAuthenticatorSteps;
 
   /// No description provided for @percolateCopyKey.
@@ -5556,6 +5556,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Contact and complaints'**
   String get percolateContact;
+
+  /// No description provided for @percolateQrLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'QR code for your authenticator app'**
+  String get percolateQrLabel;
+
+  /// No description provided for @percolateInviteSignedIn.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re already signed in, so the invite wasn\'t used.'**
+  String get percolateInviteSignedIn;
+
+  /// No description provided for @percolateInviteLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Join me on Percolate: {link}\nIf that doesn\'t open, use the server {server} and the invite code {code} in Steeped.'**
+  String percolateInviteLink(String link, String server, String code);
 }
 
 class _AppLocalizationsDelegate

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_privacy.dart';
 import 'package:steeped/features/percolate/percolate_security.dart';
@@ -71,7 +72,7 @@ void main() {
       '/auth/v1/user': {'factors': <Object>[]},
       'POST /auth/v1/factors': {
         'id': 'f1',
-        'totp': {'secret': 'ABC123'},
+        'totp': {'secret': 'ABC123', 'uri': 'otpauth://totp/x?secret=ABC123'},
       },
     });
     await tester.pumpWidget(app(PercolateSecurityScreen(api: fakeApi(server))));
@@ -79,6 +80,7 @@ void main() {
     await tester.tap(find.text('Turn on two-step sign-in'));
     await tester.pumpAndSettle();
     expect(find.text('ABC123'), findsOneWidget);
+    expect(find.byType(QrImageView), findsOneWidget);
   });
 
   test('a recovery code is sent without spaces or dashes', () async {

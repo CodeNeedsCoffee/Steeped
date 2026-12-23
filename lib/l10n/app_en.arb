@@ -1398,7 +1398,7 @@
   "percolateSavedCodes": "I've saved them",
   "percolateTwoFactorOff": "Two-step sign-in is off. Turn it on to need a code from an authenticator app when you sign in. Admins and guardians need it.",
   "percolateTwoFactorOn": "Turn on two-step sign-in",
-  "percolateAuthenticatorSteps": "Add this key to your authenticator app, then enter the code it shows.",
+  "percolateAuthenticatorSteps": "Scan this code with your authenticator app, or copy the key into it, then enter the code it shows.",
   "percolateCopyKey": "Copy key",
   "percolateTwoFactorIsOn": "Two-step sign-in is on.",
   "percolateNewCodes": "Make new recovery codes",
@@ -1621,5 +1621,9 @@
   "percolateNoticeJobFailed": "A server job failed: {kind}",
   "@percolateNoticeJobFailed": {"placeholders": {"kind": {"type": "String"}}},
   "percolateNoticeTest": "Test notice from your server.",
-  "percolateContact": "Contact and complaints"
+  "percolateContact": "Contact and complaints",
+  "percolateQrLabel": "QR code for your authenticator app",
+  "percolateInviteSignedIn": "You're already signed in, so the invite wasn't used.",
+  "percolateInviteLink": "Join me on Percolate: {link}\nIf that doesn't open, use the server {server} and the invite code {code} in Steeped.",
+  "@percolateInviteLink": {"placeholders": {"link": {"type": "String"}, "server": {"type": "String"}, "code": {"type": "String"}}}
 }

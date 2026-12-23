@@ -2517,7 +2517,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateAuthenticatorSteps =>
-      'Add this key to your authenticator app, then enter the code it shows.';
+      'Scan this code with your authenticator app, or copy the key into it, then enter the code it shows.';
 
   @override
   String get percolateCopyKey => 'Copy key';
@@ -3192,4 +3192,16 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateContact => 'Contact and complaints';
+
+  @override
+  String get percolateQrLabel => 'QR code for your authenticator app';
+
+  @override
+  String get percolateInviteSignedIn =>
+      'You\'re already signed in, so the invite wasn\'t used.';
+
+  @override
+  String percolateInviteLink(String link, String server, String code) {
+    return 'Join me on Percolate: $link\nIf that doesn\'t open, use the server $server and the invite code $code in Steeped.';
+  }
 }

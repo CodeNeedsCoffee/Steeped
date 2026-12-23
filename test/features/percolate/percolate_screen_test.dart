@@ -31,6 +31,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('an invite link fills in the sign-in form', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PercolateScreen(server: 'https://p.test', invite: 'abc123'),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    // nothing is contacted until Continue is tapped
+    expect(find.text('https://p.test'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
+  });
+
   testWidgets('deleting names the child accounts and waits for a yes', (
     tester,
   ) async {

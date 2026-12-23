@@ -9,6 +9,9 @@ typedef PercolateFeatures = ({
   String? koreaderPath,
   bool lookup,
   bool convert,
+
+  /// The server has a web page that invite links can point at.
+  bool invitePage,
 });
 
 typedef PercolateReader = ({String device, String name, String username});
@@ -32,6 +35,7 @@ const _noFeatures = (
   koreaderPath: null,
   lookup: false,
   convert: false,
+  invitePage: false,
 );
 
 /// Kindle, KOReader, book details lookup and comic conversion.
@@ -51,6 +55,7 @@ extension PercolateServicesApi on PercolateApi {
         koreaderPath: (j['koreader'] as Map?)?['server_path'] as String?,
         lookup: j['lookup'] == true,
         convert: j['convert'] == true,
+        invitePage: j['invite_page'] == true,
       );
     } on PercolateException {
       return _noFeatures;
