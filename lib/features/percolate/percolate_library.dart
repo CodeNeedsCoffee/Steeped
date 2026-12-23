@@ -807,8 +807,8 @@ class PercolateGroupScreen extends ConsumerWidget {
     for (final b in rest) {
       await api.setToBeRead(b.id, true);
     }
-    desk.changed = true;
     await desk.readList(api);
+    desk.touch();
     if (!context.mounted) return;
     percolateSay(
       context,

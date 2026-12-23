@@ -15,6 +15,7 @@ class PercolateLoaded<T> extends StatefulWidget {
     required this.load,
     required this.builder,
     this.onPull,
+    this.again,
     this.waiting = const PercolateSkeleton(),
     super.key,
   });
@@ -26,6 +27,9 @@ class PercolateLoaded<T> extends StatefulWidget {
 
   /// Also run when the page is pulled down, before loading again.
   final Future<void> Function()? onPull;
+
+  /// Loads again whenever this tells it to.
+  final Listenable? again;
 
   /// [act] runs a change and then loads again.
   final Widget Function(
@@ -49,7 +53,24 @@ class _PercolateLoadedState<T> extends State<PercolateLoaded<T>> {
   @override
   void initState() {
     super.initState();
+    widget.again?.addListener(_reload);
     _run(null);
+  }
+
+  void _reload() => _run(null);
+
+  @override
+  void didUpdateWidget(PercolateLoaded<T> old) {
+    super.didUpdateWidget(old);
+    if (old.again == widget.again) return;
+    old.again?.removeListener(_reload);
+    widget.again?.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    widget.again?.removeListener(_reload);
+    super.dispose();
   }
 
   Future<void> _run(Future<void> Function()? change) async {

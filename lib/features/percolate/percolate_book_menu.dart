@@ -20,7 +20,7 @@ Future<void> _nothing() async {}
 
 /// Notes a change, and shows it wherever books are listed.
 Future<void> _changed(WidgetRef ref, PercolateChanged after) async {
-  final desk = ref.read(percolateDeskProvider)..changed = true;
+  final desk = ref.read(percolateDeskProvider);
   final api = ref.read(percolateApiProvider);
   await Future.wait([
     for (final read in [desk.readPlaces, desk.readList])
@@ -32,6 +32,7 @@ Future<void> _changed(WidgetRef ref, PercolateChanged after) async {
         }
       }(),
   ]);
+  desk.touch();
   await after();
 }
 
@@ -375,6 +376,7 @@ Future<void> _download(
     return;
   }
   await percolateDownload(context, ref, book, parts);
+  ref.read(percolateDeskProvider).touch();
   await after();
 });
 
@@ -395,7 +397,11 @@ Future<bool> percolateRemoveDownload(
       !context.mounted) {
     return false;
   }
-  return percolateTry(context, () => downloads.remove(book.id));
+  final desk = ref.read(percolateDeskProvider);
+  return percolateTry(context, () async {
+    await downloads.remove(book.id);
+    desk.touch();
+  });
 }
 
 /// Opens [percolateBookMenu] when the cover or row inside is held down.

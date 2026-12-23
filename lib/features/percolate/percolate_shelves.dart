@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_desk.dart';
 import 'percolate_reviews.dart';
 import 'percolate_widgets.dart';
 
@@ -182,6 +183,7 @@ class PercolateProfileScreen extends StatelessWidget {
                 for (final r in reading)
                   PercolateRow(
                     title: titles[r.book] ?? r.title,
+                    onTap: percolateOpensBook(context, api, id: r.book),
                     below: PercolateProgress(r.percent),
                     trailing: Text(l10n.percolatePercent(r.percent.round())),
                   ),
@@ -210,6 +212,7 @@ class PercolateProfileScreen extends StatelessWidget {
                 for (final (title, stars, body, spoiler) in reviews)
                   PercolateRow(
                     title: title,
+                    onTap: percolateOpensBook(context, api, title: title),
                     subtitle: [
                       l10n.percolateRating(percolateStars(stars)),
                       if (body.isNotEmpty && !spoiler) body,

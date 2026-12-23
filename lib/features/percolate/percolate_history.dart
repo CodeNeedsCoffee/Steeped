@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import '../../core/utils/format_duration.dart';
 import 'percolate_api.dart';
+import 'percolate_desk.dart';
 import 'percolate_widgets.dart';
 
 /// What I listened to and when, and erasing it.
@@ -33,6 +34,7 @@ class PercolateHistoryScreen extends StatelessWidget {
                   PercolateRow(
                     title: s.title,
                     bold: false,
+                    onTap: percolateOpensBook(context, api, id: s.book),
                     subtitle: [
                       dates.formatTimeOfDay(TimeOfDay.fromDateTime(s.at)),
                       formatDurationText(l10n, s.listened.inSeconds.toDouble()),

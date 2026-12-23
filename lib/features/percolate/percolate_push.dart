@@ -51,6 +51,17 @@ class PercolatePush {
     }
   }
 
+  /// Notifications tapped, from now on: what each was about.
+  Stream<Map<String, dynamic>> tapped() async* {
+    if (!await available()) return;
+    // the one that opened the app comes first
+    if (await FirebaseMessaging.instance.getInitialMessage()
+        case final first?) {
+      yield first.data;
+    }
+    yield* FirebaseMessaging.onMessageOpenedApp.map((m) => m.data);
+  }
+
   /// Drops the address, so the next person to sign in here gets a new one.
   Future<void> forget() async {
     if (!await available()) return;

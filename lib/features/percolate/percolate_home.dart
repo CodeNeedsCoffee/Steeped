@@ -5,8 +5,11 @@ import 'package:flutter/material.dart';
 import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_book_menu.dart';
+import 'percolate_desk.dart';
 import 'percolate_hero.dart';
 import 'percolate_releases.dart';
+import 'percolate_shelves.dart';
 import 'percolate_social.dart';
 import 'percolate_widgets.dart';
 
@@ -125,6 +128,7 @@ class PercolateHome extends StatelessWidget {
       : PercolateLoaded<_Home>(
           onPull: onRefresh,
           load: _load,
+          again: percolateDesk(context)?.changes,
           waiting: const PercolateSkeleton(shelves: true),
           builder: _page,
         );
@@ -176,6 +180,10 @@ class PercolateHome extends StatelessWidget {
       if (context.mounted) await act(() async {});
     }
 
+    /// Its menu opens when it is held down.
+    Widget held(PercolateBook b, Widget child) =>
+        PercolateHold(book: b, onOpen: () => open(b), child: child);
+
     Widget thumb(PercolateBook? b, [String title = '']) => PercolateThumb(
       child: b == null
           ? PercolateNoCover(title: title, label: false)
@@ -189,11 +197,14 @@ class PercolateHome extends StatelessWidget {
           return PercolateShelfRow(
             children: [
               for (final r in going.skip(1).take(10))
-                PercolateTile(
-                  api: api,
-                  book: byId[r.book]!,
-                  caption: percolateLeft(l10n, byId[r.book]!, r.percent),
-                  onTap: () => open(byId[r.book]!),
+                held(
+                  byId[r.book]!,
+                  PercolateTile(
+                    api: api,
+                    book: byId[r.book]!,
+                    caption: percolateLeft(l10n, byId[r.book]!, r.percent),
+                    onTap: () => open(byId[r.book]!),
+                  ),
                 ),
             ],
           );
@@ -207,14 +218,17 @@ class PercolateHome extends StatelessWidget {
           );
           final rows = [
             for (final b in shared.take(3))
-              PercolateRow(
-                leading: thumb(b),
-                title: b.title,
-                subtitle: [
-                  if (b.authors.isNotEmpty) b.authors,
-                  l10n.percolateSharedWithYou,
-                ].join(', '),
-                onTap: () => open(b),
+              held(
+                b,
+                PercolateRow(
+                  leading: thumb(b),
+                  title: b.title,
+                  subtitle: [
+                    if (b.authors.isNotEmpty) b.authors,
+                    l10n.percolateSharedWithYou,
+                  ].join(', '),
+                  onTap: () => open(b),
+                ),
               ),
             for (final r in data.releases.take(3))
               PercolateRow(
@@ -236,24 +250,27 @@ class PercolateHome extends StatelessWidget {
           return PercolateShelfRow(
             children: [
               for (final b in _newest.take(10))
-                PercolateTile(
-                  api: api,
-                  book: b,
-                  caption: b.hasAudio
-                      ? [
-                          l10n.percolateAudio,
-                          if (b.duration > Duration.zero)
-                            formatDurationText(
-                              l10n,
-                              b.duration.inSeconds.toDouble(),
-                            ),
-                        ].join(', ')
-                      : b.isComic
-                      ? l10n.percolateComic
-                      : b.hasEbook
-                      ? l10n.percolateEbook
-                      : b.title,
-                  onTap: () => open(b),
+                held(
+                  b,
+                  PercolateTile(
+                    api: api,
+                    book: b,
+                    caption: b.hasAudio
+                        ? [
+                            l10n.percolateAudio,
+                            if (b.duration > Duration.zero)
+                              formatDurationText(
+                                l10n,
+                                b.duration.inSeconds.toDouble(),
+                              ),
+                          ].join(', ')
+                        : b.isComic
+                        ? l10n.percolateComic
+                        : b.hasEbook
+                        ? l10n.percolateEbook
+                        : b.title,
+                    onTap: () => open(b),
+                  ),
                 ),
             ],
           );
@@ -267,6 +284,8 @@ class PercolateHome extends StatelessWidget {
                   leading: thumb(null, w.title),
                   title: w.title,
                   subtitle: w.author,
+                  onTap: () =>
+                      percolateOpen(context, PercolateWishesScreen(api: api)),
                 ),
             ],
           );
@@ -282,6 +301,14 @@ class PercolateHome extends StatelessWidget {
                   subtitle: l10n.percolateReadingAt(
                     byId[r.book]?.title ?? r.title,
                     r.percent.round(),
+                  ),
+                  onTap: () => percolateOpen(
+                    context,
+                    PercolateProfileScreen(
+                      api: api,
+                      person: r.userId,
+                      name: r.who,
+                    ),
                   ),
                 ),
             ],

@@ -1921,5 +1921,50 @@
         "type": "String"
       }
     }
-  }
+  },
+  "percolateForYou": "For you",
+  "percolateWithOthers": "With others",
+  "percolateLookingAfter": "Looking after this book",
+  "percolateDownloadOf": "Download ({size})",
+  "@percolateDownloadOf": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateCodeResent": "A new code is on its way. The old one no longer works.",
+  "percolateCodeAgain": "Send the code again",
+  "percolateCodeAgainIn": "Send the code again in {seconds} s",
+  "@percolateCodeAgainIn": {
+    "placeholders": {
+      "seconds": {
+        "type": "int"
+      }
+    }
+  },
+  "percolateFinishedTitle": "You finished {title}",
+  "@percolateFinishedTitle": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateNextInSeries": "Next in {series}",
+  "@percolateNextInSeries": {
+    "placeholders": {
+      "series": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateNextToBeRead": "Next on your To be read list",
+  "percolateRateIt": "Rate it",
+  "percolateReviewSaved": "Your review is saved.",
+  "percolateDeleteReview": "Delete your review",
+  "percolateDeleteReviewBody": "Your stars and your words go away for everyone.",
+  "percolateNoStars": "Choose your stars",
+  "percolateStarsLabel": "Stars",
+  "percolateHalfStars": "Tap a star again for half a star less."
 }

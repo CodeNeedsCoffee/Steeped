@@ -7,7 +7,9 @@ import '../settings/appearance_screen.dart';
 import 'percolate_alerts.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
+import 'percolate_book_menu.dart';
 import 'percolate_circles.dart';
+import 'percolate_desk.dart';
 import 'percolate_downloads.dart';
 import 'percolate_guardian.dart';
 import 'percolate_history.dart';
@@ -236,9 +238,21 @@ class PercolateDownloadsScreen extends ConsumerWidget {
                     ),
                   ),
                   title: d.book.title,
+                  onTap: () => percolateOpen(
+                    context,
+                    PercolateBookScreen(
+                      api: ref.read(percolateApiProvider),
+                      book: d.book,
+                      books: ref.read(percolateDeskProvider).books.value,
+                    ),
+                  ),
                   subtitle: percolateSize(size(d)),
                   trailing: TextButton(
-                    onPressed: () => act(() => downloads.remove(d.book.id)),
+                    onPressed: () async {
+                      if (await percolateRemoveDownload(context, ref, d.book)) {
+                        await act(() async {});
+                      }
+                    },
                     child: Text(l10n.percolateTakeOut),
                   ),
                 ),

@@ -10,9 +10,12 @@ import '../auth/data/server_profile_repository.dart';
 import '../auth/state/profile_switcher.dart';
 import '../auth/state/session_controller.dart';
 import 'percolate_api.dart';
+import 'percolate_actions.dart';
 import 'percolate_book.dart';
 import 'percolate_controls.dart';
+import 'percolate_desk.dart';
 import 'percolate_downloads.dart';
+import 'percolate_finished.dart';
 import 'percolate_home.dart';
 import 'percolate_icons.dart';
 import 'percolate_jam.dart';
@@ -21,6 +24,7 @@ import 'percolate_notices.dart';
 import 'percolate_outbox.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
+import 'percolate_push.dart';
 import 'percolate_social.dart';
 import 'percolate_stats.dart';
 import 'percolate_signin.dart';
@@ -114,18 +118,70 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
 
   PercolateDownloads get _downloads => ref.read(percolateDownloadsProvider);
 
+  /// The open account's desk, once its library is open.
+  PercolateDesk? _desk;
+  late final _player = ref.read(percolatePlayerProvider);
+  StreamSubscription<Map<String, dynamic>>? _taps;
+
   @override
   void initState() {
     super.initState();
+    _player.finished.addListener(_onFinished);
     _restore();
   }
 
   @override
   void dispose() {
+    _desk?.show = null;
+    unawaited(_taps?.cancel());
+    _player.finished.removeListener(_onFinished);
     for (final c in [_address, _email, _code, _invite, _username]) {
       c.dispose();
     }
     super.dispose();
+  }
+
+  /// Shares what this screen knows with the pages opened from it.
+  void _openDesk() {
+    if (_desk != null || !mounted) return;
+    final desk = ref.read(percolateDeskProvider);
+    _desk = desk
+      ..show = (tab, {friends = false}) {
+        _show(tab);
+        if (tab != 2) return;
+        // it may only now be built
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _together.currentState?.showFriends(friends),
+        );
+      };
+    _taps = ref.read(percolatePushProvider).tapped().listen((data) {
+      final context = _pages.currentContext;
+      if (context == null || !context.mounted) return;
+      unawaited(
+        percolateNoticeOpens(
+          _pages.currentState!.overlay!.context,
+          _api,
+          '${data['event']}',
+          data,
+        )?.call(),
+      );
+    }, onError: (Object _) {});
+  }
+
+  /// A book played to its end: what to do next.
+  Future<void> _onFinished() async {
+    final book = _player.finished.value;
+    if (book == null || !mounted || _offline || _desk == null) return;
+    _player.finished.value = null;
+    final desk = ref.read(percolateDeskProvider);
+    try {
+      await desk.readPlaces(_api);
+      await desk.readList(_api);
+    } catch (_) {
+      // what is known already will do
+    }
+    desk.touch();
+    if (mounted) await showPercolateFinished(context, _api, book, desk);
   }
 
   /// Apple and Google, where the server offers them.
@@ -284,6 +340,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       _downloaded = {for (final d in kept) d.book.id};
       _step = _Step.library;
       _loaded = _offline = true;
+      _openDesk();
+      _desk?.books.value = _books;
     }
   }
 
@@ -336,13 +394,20 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     unawaited(_findProviders());
   });
 
+  /// When the last code was sent.
+  DateTime? _sentAt;
+
   Future<void> _sendCode() => _run(() async {
     await _api.requestCode(
       _email.text.trim(),
       invited: _invite.text.trim().isNotEmpty,
     );
+    _sentAt = DateTime.now();
+    if (_step == _Step.code) _notice = _resent;
     _step = _Step.code;
   });
+
+  String get _resent => context.l10n.percolateCodeResent;
 
   Future<void> _signIn() => _run(() async {
     await _api.verifyCode(_email.text.trim(), _code.text.trim());
@@ -378,7 +443,27 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   Future<void> _loadBooks() async {
     // whatever happened here while out of reach
     unawaited(ref.read(percolateSenderProvider).send());
-    _books = await _api.books();
+    _openDesk();
+    void show(List<PercolateBook> books) {
+      _books = books;
+      _desk?.books.value = books;
+    }
+
+    show(
+      await _api.books(
+        // a large library shows what has come so far
+        soFar: (some) {
+          if (_loaded || !mounted) return;
+          setState(() {
+            show(some);
+            _loaded = true;
+          });
+        },
+      ),
+    );
+    _desk?.changed = false;
+    // whatever a closed app left half fetched
+    unawaited(ref.read(percolateFetchingProvider).carryOn());
     _downloaded = {for (final d in await _downloads.all()) d.book.id};
     _loaded = true;
     _offline = false;
@@ -406,6 +491,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         () async => _hasReports = (await _api.reportsToHandle()).isNotEmpty,
       ),
       extra(() async => _unread = await _api.unreadNotices()),
+      extra(() async => _desk?.readPlaces(_api)),
+      extra(() async => _desk?.readList(_api)),
       extra(() async => _mayUpload = (await _api.permissions()).mayUpload),
       extra(() async {
         _name = await _api.displayName();
@@ -454,8 +541,14 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
 
   Future<void> _open(PercolateBook book) async {
     await _push(PercolateBookScreen(api: _api, book: book, books: _books));
+    if (!mounted || _offline) return;
     // it may have been renamed, downloaded or deleted there
-    if (mounted && !_offline) await _run(_loadBooks);
+    if (_desk?.changed ?? true) return _run(_loadBooks);
+    try {
+      await _desk!.readPlaces(_api);
+    } catch (_) {
+      // as it was
+    }
   }
 
   /// Whether the whole player is open, which needs no bar beneath it.
@@ -500,7 +593,13 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       for (final f in await _api.files(bookId))
         if (f.kind == 'audio') f,
     ];
-    await ref.read(percolatePlayerProvider).play(book, audio);
+    try {
+      await ref.read(percolatePlayerProvider).play(book, audio);
+    } catch (_) {
+      // not left there as if listening
+      await _api.leaveJam(jam, host: false);
+      rethrow;
+    }
     await ref.read(percolateJamProvider).follow(jam, hosting: false);
     unawaited(_openPlayer());
   });
@@ -774,6 +873,11 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         _signIn,
         other: l10n.percolateOtherEmail,
         onOther: () => setState(() => _step = _Step.email),
+        last: _Resend(
+          key: ValueKey(_sentAt),
+          sent: _sentAt ?? DateTime.now(),
+          onAgain: _busy ? null : _sendCode,
+        ),
       ),
       _ => _form(
         l10n.percolateTwoFactor,
@@ -1169,6 +1273,51 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       body: _step == _Step.loading
           ? const PercolateSkeleton(shelves: true)
           : _signingIn(),
+    );
+  }
+}
+
+/// Sends the code again, once a minute has gone by: the server sends no more
+/// often than that.
+class _Resend extends StatefulWidget {
+  const _Resend({required this.sent, required this.onAgain, super.key});
+
+  final DateTime sent;
+  final VoidCallback? onAgain;
+
+  @override
+  State<_Resend> createState() => _ResendState();
+}
+
+class _ResendState extends State<_Resend> {
+  late final Timer _tick;
+  int get _left => 60 - DateTime.now().difference(widget.sent).inSeconds;
+
+  @override
+  void initState() {
+    super.initState();
+    _tick = Timer.periodic(const Duration(seconds: 1), (timer) {
+      setState(() {});
+      if (_left <= 0) timer.cancel();
+    });
+  }
+
+  @override
+  void dispose() {
+    _tick.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final left = _left;
+    return TextButton(
+      onPressed: left > 0 ? null : widget.onAgain,
+      child: Text(
+        left > 0 ? l10n.percolateCodeAgainIn(left) : l10n.percolateCodeAgain,
+        textAlign: TextAlign.center,
+      ),
     );
   }
 }

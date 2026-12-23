@@ -8,14 +8,15 @@ import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
+import 'percolate_book_menu.dart';
 import 'percolate_controls.dart';
+import 'percolate_desk.dart';
 import 'percolate_home.dart';
 import 'percolate_icons.dart';
 import 'percolate_library.dart';
-import 'percolate_providers.dart';
 import 'percolate_reviews.dart';
 import 'percolate_sharing.dart';
-import 'percolate_shelves.dart';
+import 'percolate_upload.dart' show percolateSize;
 import 'percolate_widgets.dart';
 
 /// What each spice level means.
@@ -316,6 +317,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                       l10n.percolateDownloaded.toLowerCase(),
                   ].join(', '),
                 ),
+                if (percent < 100) _toBeRead(),
                 ValueListenableBuilder(
                   valueListenable: percolateDownloading,
                   builder: (context, all, _) => switch (all[book.id]) {
@@ -329,6 +331,12 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                           Text(
                             l10n.percolateDownloading((p * 100).round()),
                             style: percolateSoft(context),
+                          ),
+                          TextButton(
+                            onPressed: () => ref
+                                .read(percolateFetchingProvider)
+                                .cancel(book.id),
+                            child: Text(l10n.percolateCancelDownload),
                           ),
                         ],
                       ),
@@ -348,6 +356,29 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       ],
     );
   }
+
+  late final _desk = ref.read(percolateDeskProvider);
+
+  /// Puts the book on my to-be-read list or takes it off, where the server
+  /// has one.
+  Widget _toBeRead() => ValueListenableBuilder(
+    valueListenable: _desk.toBeRead,
+    builder: (context, list, _) {
+      if (list == null) return const SizedBox.shrink();
+      final on = list.contains(book.id);
+      return Center(
+        child: TextButton.icon(
+          icon: Icon(on ? Icons.bookmark : Icons.bookmark_border),
+          label: Text(
+            on
+                ? context.l10n.percolateToBeReadAdded
+                : context.l10n.percolateToBeReadAdd,
+          ),
+          onPressed: () => percolateSetToBeRead(context, ref, book, on: !on),
+        ),
+      );
+    },
+  );
 
   /// Listen and read, or whichever there is.
   List<Widget> _ways(
@@ -827,95 +858,160 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
         : null;
     String onOff(String what, bool on) =>
         '$what: ${on ? l10n.percolateOn : l10n.percolateOff}';
+    final percent = data.percent;
+    final fetching = percolateDownloading.value.containsKey(book.id);
+    Future<void> again() => act(() async {});
     unawaited(
-      percolateMenu(context, l10n.percolateThisBook, [
-        if (audio.isNotEmpty && !kept && !lent)
-          (
-            l10n.percolateDownload,
-            () async {
-              await percolateDownload(context, ref, book, parts!);
-              await act(() async {});
-            },
-          ),
-        if (kept)
-          (
-            l10n.percolateRemoveDownload,
-            () =>
-                act(() => ref.read(percolateDownloadsProvider).remove(book.id)),
-          ),
-        if (audio.isNotEmpty) (l10n.bookmarks, _bookmarks),
-        if (d != null) (l10n.percolateAddToShelf, _shelve),
-        if (d != null && ebook != null && ebook.ebookFormat != 'cbz' && !lent)
-          (
-            kindleFrom != null
-                ? l10n.percolateKindleEmail
-                : l10n.percolateKindle,
-            () => percolateToKindle(context, ref, book, ebook, kindleFrom),
-          ),
+      percolateGroups(context, l10n.percolateThisBook, [
+        (
+          l10n.percolateForYou,
+          [
+            if (fetching)
+              (
+                l10n.percolateCancelDownload,
+                () => ref.read(percolateFetchingProvider).cancel(book.id),
+              )
+            else if (kept)
+              (
+                l10n.percolateRemoveDownload,
+                () async {
+                  if (await percolateRemoveDownload(context, ref, book)) {
+                    await again();
+                  }
+                },
+              )
+            else if (parts != null && parts.toKeep.isNotEmpty && !lent)
+              (
+                parts.bytes > 0
+                    ? l10n.percolateDownloadOf(percolateSize(parts.bytes))
+                    : l10n.percolateDownload,
+                () async {
+                  await percolateDownload(context, ref, book, parts);
+                  _desk.touch();
+                  await again();
+                },
+              ),
+            if (audio.isNotEmpty) (l10n.bookmarks, _bookmarks),
+            if (d != null) ...[
+              if (_desk.toBeRead.value case final list?
+                  when list.firstOrNull != book.id)
+                (
+                  l10n.percolateToBeReadTop,
+                  () => percolateSetToBeRead(
+                    context,
+                    ref,
+                    book,
+                    on: true,
+                    top: true,
+                  ),
+                ),
+              (
+                l10n.percolateAddToShelf,
+                () => percolateShelve(context, api, book),
+              ),
+              if (ebook != null && ebook.ebookFormat != 'cbz' && !lent)
+                (
+                  kindleFrom != null
+                      ? l10n.percolateKindleEmail
+                      : l10n.percolateKindle,
+                  () =>
+                      percolateToKindle(context, ref, book, ebook, kindleFrom),
+                ),
+              (
+                percent < 100
+                    ? l10n.percolateMarkFinished
+                    : l10n.percolateMarkUnfinished,
+                () => percolateSetFinished(
+                  context,
+                  ref,
+                  book,
+                  on: percent < 100,
+                  after: again,
+                ),
+              ),
+              if (percent > 0)
+                (
+                  l10n.percolateStartOver,
+                  () => percolateStartOver(context, ref, book, after: again),
+                ),
+              if (book.workId case final work?)
+                (l10n.percolateReadElsewhere, () => _onPaper(work, act)),
+              (
+                l10n.percolateNewReleases,
+                () => percolateOpen(
+                  context,
+                  PercolateFollowScreen(api: api, book: book),
+                ),
+              ),
+            ],
+          ],
+        ),
         if (d != null) ...[
           (
-            l10n.percolateShareMyProgress,
-            () => percolateOpen(
-              context,
-              PercolateProgressSharesScreen(api: api, book: book),
-            ),
+            l10n.percolateWithOthers,
+            [
+              (
+                l10n.percolateShareMyProgress,
+                () => percolateOpen(
+                  context,
+                  PercolateProgressSharesScreen(api: api, book: book),
+                ),
+              ),
+              if (!mine) (l10n.percolateSuggest, () => _suggest(d, act)),
+              (l10n.percolateReportProblem, _reportProblem),
+            ],
           ),
           (
-            l10n.percolateNewReleases,
-            () => percolateOpen(
-              context,
-              PercolateFollowScreen(api: api, book: book),
-            ),
-          ),
-          if (!mine) (l10n.percolateSuggest, () => _suggest(d, act)),
-          if (book.workId case final work?)
-            (l10n.percolateReadElsewhere, () => _onPaper(work, act)),
-          (l10n.percolateReportProblem, _reportProblem),
-          if (mine || data.admin)
-            (
-              l10n.percolateEditDetails,
-              () async {
-                await percolateOpen(
-                  context,
-                  PercolateEditBookScreen(
-                    api: api,
-                    book: book.id,
-                    details: d,
-                    owner: mine,
+            l10n.percolateLookingAfter,
+            [
+              if (mine || data.admin)
+                (
+                  l10n.percolateEditDetails,
+                  () async {
+                    await percolateOpen(
+                      context,
+                      PercolateEditBookScreen(
+                        api: api,
+                        book: book.id,
+                        details: d,
+                        owner: mine,
+                      ),
+                    );
+                    _desk.touch();
+                    await again();
+                  },
+                ),
+              if (mine) ...[
+                (
+                  l10n.percolateWhoCanSee,
+                  () => percolateOpen(
+                    context,
+                    PercolateBookAccessScreen(api: api, book: book),
                   ),
-                );
-                await act(() async {});
-              },
-            ),
-          if (mine) ...[
-            (
-              l10n.percolateWhoCanSee,
-              () => percolateOpen(
-                context,
-                PercolateBookAccessScreen(api: api, book: book),
-              ),
-            ),
-            (
-              onOff(l10n.percolateLending, d.row['lendable'] != false),
-              () => act(
-                () => api.editBook(book.id, {
-                  'lendable': d.row['lendable'] == false,
-                }),
-              ),
-            ),
-            (
-              onOff(
-                l10n.percolateKindleAllowed,
-                d.row['kindle_allowed'] == true,
-              ),
-              () => act(
-                () => api.editBook(book.id, {
-                  'kindle_allowed': d.row['kindle_allowed'] != true,
-                }),
-              ),
-            ),
-          ],
-          if (mine || data.admin) (l10n.percolateDeleteBook, _delete),
+                ),
+                (
+                  onOff(l10n.percolateLending, d.row['lendable'] != false),
+                  () => act(
+                    () => api.editBook(book.id, {
+                      'lendable': d.row['lendable'] == false,
+                    }),
+                  ),
+                ),
+                (
+                  onOff(
+                    l10n.percolateKindleAllowed,
+                    d.row['kindle_allowed'] == true,
+                  ),
+                  () => act(
+                    () => api.editBook(book.id, {
+                      'kindle_allowed': d.row['kindle_allowed'] != true,
+                    }),
+                  ),
+                ),
+              ],
+              if (mine || data.admin) (l10n.percolateDeleteBook, _delete),
+            ],
+          ),
         ],
       ]),
     );
@@ -931,23 +1027,6 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       await percolateListen(context, ref, book, parts: _data?.parts, from: at);
     }
   }
-
-  Future<void> _shelve() => percolateTry(context, () async {
-    final l10n = context.l10n;
-    final shelves = await api.shelves();
-    if (!mounted) return;
-    if (shelves.isEmpty) {
-      await percolateOpen(context, PercolateShelvesScreen(api: api));
-      return;
-    }
-    final id = await percolatePick<String>(context, [
-      for (final s in shelves)
-        if (!s.books.contains(book.id)) (s.id, s.name),
-    ], title: l10n.percolateAddToShelf);
-    if (id == null) return;
-    await api.setOnShelf(shelves.firstWhere((s) => s.id == id), book.id, true);
-    if (mounted) percolateSay(context, l10n.percolateAddedToShelf);
-  });
 
   /// Tells the server's admin about something wrong with this book.
   Future<void> _reportProblem() async {
@@ -985,13 +1064,9 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
   }
 
   Future<void> _onPaper(String work, _Act act) async {
-    final percent = double.tryParse(
-      await percolateAsk(
-            context,
-            context.l10n.percolateCheckpointAt,
-            keyboard: TextInputType.number,
-          ) ??
-          '',
+    final percent = await percolateSheet<double>(
+      context,
+      (_) => _Paper(start: _data?.percent ?? 0),
     );
     if (percent == null) return;
     await act(() => api.setManualProgress(work, percent.clamp(0, 100)));
@@ -1009,7 +1084,50 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       return;
     }
     final gone = await percolateTry(context, () => api.trashBook(book.id));
+    if (gone) _desk.touch();
     if (gone && mounted) Navigator.pop(context);
+  }
+}
+
+/// How far I have read on paper.
+class _Paper extends StatefulWidget {
+  const _Paper({required this.start});
+
+  final double start;
+
+  @override
+  State<_Paper> createState() => _PaperState();
+}
+
+class _PaperState extends State<_Paper> {
+  late double _percent = widget.start.roundToDouble().clamp(0, 100);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final said = l10n.percolatePercent(_percent.round());
+    return PercolateSheet(
+      title: l10n.percolateReadElsewhere,
+      body: said,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Slider(
+            value: _percent,
+            max: 100,
+            divisions: 100,
+            label: said,
+            semanticFormatterCallback: (v) => l10n.percolatePercent(v.round()),
+            onChanged: (v) => setState(() => _percent = v),
+          ),
+          const SizedBox(height: 12),
+          PercolateMainButton(
+            label: l10n.percolateSave,
+            onPressed: () => Navigator.pop(context, _percent),
+          ),
+        ],
+      ),
+    );
   }
 }
 

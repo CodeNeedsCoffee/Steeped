@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_desk.dart';
 import 'percolate_widgets.dart';
 
 /// What a release format is called.
@@ -48,6 +49,7 @@ class PercolateReleasesScreen extends StatelessWidget {
                 for (final r in releases)
                   PercolateRow(
                     title: r.title,
+                    onTap: percolateOpensBook(context, api, title: r.title),
                     subtitle: [
                       r.date == null
                           ? l10n.percolateDateUnknown
@@ -83,6 +85,12 @@ class PercolateReleasesScreen extends StatelessWidget {
                 for (final (title, author, format, people) in wanted)
                   PercolateRow(
                     title: title,
+                    onTap: percolateOpensBook(
+                      context,
+                      api,
+                      title: title,
+                      author: author,
+                    ),
                     subtitle: [
                       if (author.isNotEmpty) author,
                       percolateFormat(l10n, format),

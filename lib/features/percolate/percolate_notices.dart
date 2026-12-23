@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_desk.dart';
+import 'percolate_releases.dart';
+import 'percolate_social.dart';
 import 'percolate_widgets.dart';
 
 /// What a notice says, or null for one this version doesn't know.
@@ -23,6 +26,43 @@ String? percolateNoticeText(AppLocalizations l10n, PercolateNotice notice) {
     'admin.test' => l10n.percolateNoticeTest,
     _ => null,
   };
+}
+
+/// Goes to what a notice is about; null when there is nowhere to go.
+Future<void> Function()? percolateNoticeOpens(
+  BuildContext context,
+  PercolateApi api,
+  String event,
+  Map<String, dynamic> data,
+) {
+  final show = percolateDesk(context)?.show;
+  switch (event) {
+    case 'friend.request' || 'friend.accepted' || 'tandem.invite':
+      return show == null ? null : () async => show(2, friends: true);
+    case 'jam.invite':
+      return show == null ? null : () async => show(2);
+    case 'checkpoint.added':
+      return () => percolateTry(context, () async {
+        // it says which circle only by name
+        final circle = (await api.circles())
+            .where((c) => c.joined && c.name == data['circle'])
+            .firstOrNull;
+        if (!context.mounted) return;
+        if (circle == null) return show?.call(2);
+        await percolateOpen(
+          context,
+          PercolateCircleScreen(
+            api: api,
+            circle: circle,
+            books: percolateDesk(context)?.books.value ?? const [],
+          ),
+        );
+      });
+    case 'release.announced' || 'release.out':
+      return () => percolateOpen(context, PercolateReleasesScreen(api: api));
+    default:
+      return null;
+  }
 }
 
 /// Notices, newest first. Opening the list marks them read.
@@ -60,6 +100,7 @@ class PercolateNoticesScreen extends StatelessWidget {
                 PercolateRow(
                   title: text,
                   bold: !n.read,
+                  onTap: percolateNoticeOpens(context, api, n.event, n.data),
                   subtitle: MaterialLocalizations.of(
                     context,
                   ).formatMediumDate(n.at),

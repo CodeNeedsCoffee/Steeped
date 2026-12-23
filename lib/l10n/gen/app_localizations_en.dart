@@ -3888,4 +3888,65 @@ class AppLocalizationsEn extends AppLocalizations {
   String percolateStartWith(String title) {
     return 'Start with $title';
   }
+
+  @override
+  String get percolateForYou => 'For you';
+
+  @override
+  String get percolateWithOthers => 'With others';
+
+  @override
+  String get percolateLookingAfter => 'Looking after this book';
+
+  @override
+  String percolateDownloadOf(String size) {
+    return 'Download ($size)';
+  }
+
+  @override
+  String get percolateCodeResent =>
+      'A new code is on its way. The old one no longer works.';
+
+  @override
+  String get percolateCodeAgain => 'Send the code again';
+
+  @override
+  String percolateCodeAgainIn(int seconds) {
+    return 'Send the code again in $seconds s';
+  }
+
+  @override
+  String percolateFinishedTitle(String title) {
+    return 'You finished $title';
+  }
+
+  @override
+  String percolateNextInSeries(String series) {
+    return 'Next in $series';
+  }
+
+  @override
+  String get percolateNextToBeRead => 'Next on your To be read list';
+
+  @override
+  String get percolateRateIt => 'Rate it';
+
+  @override
+  String get percolateReviewSaved => 'Your review is saved.';
+
+  @override
+  String get percolateDeleteReview => 'Delete your review';
+
+  @override
+  String get percolateDeleteReviewBody =>
+      'Your stars and your words go away for everyone.';
+
+  @override
+  String get percolateNoStars => 'Choose your stars';
+
+  @override
+  String get percolateStarsLabel => 'Stars';
+
+  @override
+  String get percolateHalfStars => 'Tap a star again for half a star less.';
 }

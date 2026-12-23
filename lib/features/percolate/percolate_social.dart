@@ -97,6 +97,9 @@ class PercolateTogetherState extends State<PercolateTogether> {
     );
   }
 
+  /// Turns to friends, or back to circles.
+  void showFriends(bool on) => setState(() => _onFriends = on);
+
   /// The "+" in the bar.
   void add() {
     final l10n = context.l10n;

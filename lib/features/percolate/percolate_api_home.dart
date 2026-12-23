@@ -16,7 +16,7 @@ extension PercolateHomeApi on PercolateApi {
   Future<List<PercolateReading>> myReading() async => [
     for (final r in await _rows(
       'progress?select=user_id,book_id,percent,finished_at'
-      '&user_id=eq.$_me&order=updated_at.desc&limit=100',
+      '&user_id=eq.$_me&order=updated_at.desc&limit=1000',
     ))
       _reading(r, ''),
   ];

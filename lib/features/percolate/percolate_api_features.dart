@@ -9,7 +9,12 @@ typedef PercolateListening = ({
 });
 
 /// One stretch of listening.
-typedef PercolateSitting = ({String title, DateTime at, Duration listened});
+typedef PercolateSitting = ({
+  String book,
+  String title,
+  DateTime at,
+  Duration listened,
+});
 
 /// What a server added after its first release. A server that hasn't been
 /// updated refuses these, so what reads them leaves that part out.
@@ -79,10 +84,11 @@ extension PercolateFeatureApi on PercolateApi {
   /// My listening, newest first.
   Future<List<PercolateSitting>> listeningHistory() async => [
     for (final r in await _rows(
-      'listening_sessions?select=started_at,listened_ms,books(title)'
+      'listening_sessions?select=book_id,started_at,listened_ms,books(title)'
       '&user_id=eq.$_me&order=started_at.desc&limit=200',
     ))
       (
+        book: (r['book_id'] as String?) ?? '',
         title: (r['books'] as Map?)?['title'] as String? ?? '',
         at: DateTime.parse(r['started_at'] as String).toLocal(),
         listened: Duration(milliseconds: (r['listened_ms'] as num).toInt()),

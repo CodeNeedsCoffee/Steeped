@@ -6636,6 +6636,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Start with {title}'**
   String percolateStartWith(String title);
+
+  /// No description provided for @percolateForYou.
+  ///
+  /// In en, this message translates to:
+  /// **'For you'**
+  String get percolateForYou;
+
+  /// No description provided for @percolateWithOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'With others'**
+  String get percolateWithOthers;
+
+  /// No description provided for @percolateLookingAfter.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking after this book'**
+  String get percolateLookingAfter;
+
+  /// No description provided for @percolateDownloadOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Download ({size})'**
+  String percolateDownloadOf(String size);
+
+  /// No description provided for @percolateCodeResent.
+  ///
+  /// In en, this message translates to:
+  /// **'A new code is on its way. The old one no longer works.'**
+  String get percolateCodeResent;
+
+  /// No description provided for @percolateCodeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the code again'**
+  String get percolateCodeAgain;
+
+  /// No description provided for @percolateCodeAgainIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Send the code again in {seconds} s'**
+  String percolateCodeAgainIn(int seconds);
+
+  /// No description provided for @percolateFinishedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You finished {title}'**
+  String percolateFinishedTitle(String title);
+
+  /// No description provided for @percolateNextInSeries.
+  ///
+  /// In en, this message translates to:
+  /// **'Next in {series}'**
+  String percolateNextInSeries(String series);
+
+  /// No description provided for @percolateNextToBeRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Next on your To be read list'**
+  String get percolateNextToBeRead;
+
+  /// No description provided for @percolateRateIt.
+  ///
+  /// In en, this message translates to:
+  /// **'Rate it'**
+  String get percolateRateIt;
+
+  /// No description provided for @percolateReviewSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Your review is saved.'**
+  String get percolateReviewSaved;
+
+  /// No description provided for @percolateDeleteReview.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your review'**
+  String get percolateDeleteReview;
+
+  /// No description provided for @percolateDeleteReviewBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your stars and your words go away for everyone.'**
+  String get percolateDeleteReviewBody;
+
+  /// No description provided for @percolateNoStars.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose your stars'**
+  String get percolateNoStars;
+
+  /// No description provided for @percolateStarsLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Stars'**
+  String get percolateStarsLabel;
+
+  /// No description provided for @percolateHalfStars.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap a star again for half a star less.'**
+  String get percolateHalfStars;
 }
 
 class _AppLocalizationsDelegate

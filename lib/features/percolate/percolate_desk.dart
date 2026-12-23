@@ -22,8 +22,17 @@ class PercolateDesk {
   /// on a server without one.
   final toBeRead = ValueNotifier<List<String>?>(null);
 
-  /// Set when something changed that Home and the library show.
+  /// Whether something changed that the list of books shows.
   bool changed = false;
+
+  /// Goes up with every change, for pages that show it.
+  final changes = ValueNotifier(0);
+
+  /// Notes a change.
+  void touch() {
+    changed = true;
+    changes.value++;
+  }
 
   /// Goes to a tab: 0 Home, 1 Library, 2 Together, on its friends if asked.
   void Function(int tab, {bool friends})? show;
@@ -69,12 +78,13 @@ class PercolateDesk {
     books.dispose();
     percents.dispose();
     toBeRead.dispose();
+    changes.dispose();
   }
 }
 
 final percolateDeskProvider = Provider<PercolateDesk>((ref) {
   // each account has its own
-  ref.watch(percolateAccountProvider);
+  ref.watch(percolateAccountProvider.select((a) => a?.profileId));
   final desk = PercolateDesk();
   ref.onDispose(desk.dispose);
   return desk;

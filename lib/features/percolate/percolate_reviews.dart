@@ -35,20 +35,11 @@ class PercolateReviews extends StatelessWidget {
               ? l10n.percolateWriteReview
               : l10n.percolateChangeReview,
           onPressed: () async {
-            final made = await percolateSheet<(double, String, bool, bool)>(
-              context,
-              (_) => _WriteReview(mine),
-            );
-            if (made == null) return;
-            await act(
-              () => api.saveReview(
-                work,
-                rating: made.$1,
-                body: made.$2,
-                spoiler: made.$3,
-                scope: made.$4 ? 'friends' : 'public',
-              ),
-            );
+            var saved = false;
+            await percolateTry(context, () async {
+              saved = await percolateWriteReview(context, api, work, mine);
+            });
+            if (saved) await act(() async {});
           },
         ),
         const SizedBox(height: 8),
@@ -58,7 +49,20 @@ class PercolateReviews extends StatelessWidget {
           _ReviewTile(
             r,
             menu: r.mine
-                ? null
+                ? IconButton(
+                    tooltip: l10n.percolateDeleteReview,
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: () async {
+                      if (await percolateConfirm(
+                        context,
+                        title: l10n.percolateDeleteReview,
+                        body: l10n.percolateDeleteReviewBody,
+                        action: l10n.percolateDelete,
+                      )) {
+                        await act(() => api.deleteReview(work));
+                      }
+                    },
+                  )
                 : PercolateModerationMenu(
                     api: api,
                     kind: 'review',
@@ -131,6 +135,28 @@ class _ReviewTileState extends State<_ReviewTile> {
 String percolateStars(double rating) =>
     rating.toStringAsFixed(rating % 1 == 0 ? 0 : 1);
 
+/// Asks for a review and saves it. Returns whether there was one.
+Future<bool> percolateWriteReview(
+  BuildContext context,
+  PercolateApi api,
+  String work,
+  PercolateReview? mine,
+) async {
+  final made = await percolateSheet<(double, String, bool, bool)>(
+    context,
+    (_) => _WriteReview(mine),
+  );
+  if (made == null) return false;
+  await api.saveReview(
+    work,
+    rating: made.$1,
+    body: made.$2,
+    spoiler: made.$3,
+    scope: made.$4 ? 'friends' : 'public',
+  );
+  return true;
+}
+
 class _WriteReview extends StatefulWidget {
   const _WriteReview(this.current);
   final PercolateReview? current;
@@ -140,7 +166,8 @@ class _WriteReview extends StatefulWidget {
 }
 
 class _WriteReviewState extends State<_WriteReview> {
-  late var _rating = widget.current?.rating ?? 4.0;
+  /// None until one is chosen.
+  late double? _rating = widget.current?.rating;
   late var _spoiler = widget.current?.spoiler ?? false;
   late var _friends = widget.current?.scope == 'friends';
   late final _body = TextEditingController(text: widget.current?.body);
@@ -154,7 +181,10 @@ class _WriteReviewState extends State<_WriteReview> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final stars = l10n.percolateRating(percolateStars(_rating));
+    final rating = _rating;
+    final stars = rating == null
+        ? l10n.percolateNoStars
+        : l10n.percolateRating(percolateStars(rating));
     return PercolateSheet(
       title: widget.current == null
           ? l10n.percolateWriteReview
@@ -163,14 +193,44 @@ class _WriteReviewState extends State<_WriteReview> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Slider(
-            value: _rating,
-            min: 0.5,
-            max: 5,
-            divisions: 9,
-            semanticFormatterCallback: (_) => stars,
-            onChanged: (v) => setState(() => _rating = v),
+          Semantics(
+            label: l10n.percolateStarsLabel,
+            slider: true,
+            value: stars,
+            increasedValue: stars,
+            decreasedValue: stars,
+            onIncrease: () =>
+                setState(() => _rating = ((rating ?? 0) + 0.5).clamp(0.5, 5)),
+            onDecrease: () =>
+                setState(() => _rating = ((rating ?? 1) - 0.5).clamp(0.5, 5)),
+            excludeSemantics: true,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                for (var i = 1; i <= 5; i++)
+                  IconButton(
+                    iconSize: 36,
+                    // tapped again, it takes half a star off
+                    onPressed: () => setState(
+                      () => _rating = rating == i ? i - 0.5 : i.toDouble(),
+                    ),
+                    icon: Icon(
+                      (rating ?? 0) >= i
+                          ? Icons.star
+                          : (rating ?? 0) >= i - 0.5
+                          ? Icons.star_half
+                          : Icons.star_border,
+                    ),
+                  ),
+              ],
+            ),
           ),
+          Text(
+            l10n.percolateHalfStars,
+            textAlign: TextAlign.center,
+            style: percolateSoft(context),
+          ),
+          const SizedBox(height: 12),
           TextField(
             controller: _body,
             maxLines: 6,
@@ -190,12 +250,14 @@ class _WriteReviewState extends State<_WriteReview> {
           const SizedBox(height: 12),
           PercolateMainButton(
             label: l10n.percolateSave,
-            onPressed: () => Navigator.pop(context, (
-              _rating,
-              _body.text.trim(),
-              _spoiler,
-              _friends,
-            )),
+            onPressed: rating == null
+                ? null
+                : () => Navigator.pop(context, (
+                    rating,
+                    _body.text.trim(),
+                    _spoiler,
+                    _friends,
+                  )),
           ),
         ],
       ),

@@ -47,6 +47,6 @@ class PercolateKept {
 final percolateKeptProvider = Provider<PercolateKept>(
   (ref) => PercolateKept(
     ref.watch(appDatabaseProvider),
-    ref.watch(percolateAccountProvider)?.profileId ?? 'none',
+    ref.watch(percolateAccountProvider.select((a) => a?.profileId)) ?? 'none',
   ),
 );
