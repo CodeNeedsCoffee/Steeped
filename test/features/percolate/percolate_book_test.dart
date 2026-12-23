@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
@@ -40,6 +41,33 @@ Future<void> _open(WidgetTester tester, FakeServer server) async {
 }
 
 void main() {
+  testWidgets('the menu is off until the book has loaded', (tester) async {
+    final server = _server('me');
+    final details = server.answers['/rest/v1/books'];
+    server.answers['/rest/v1/books'] = (Object? _) =>
+        throw DioException.connectionError(
+          requestOptions: RequestOptions(),
+          reason: 'offline',
+        );
+    await _open(tester, server);
+    bool on() =>
+        tester
+            .widget<IconButton>(
+              find.ancestor(
+                of: find.byIcon(Icons.more_vert),
+                matching: find.byType(IconButton),
+              ),
+            )
+            .onPressed !=
+        null;
+    expect(on(), isFalse);
+
+    server.answers['/rest/v1/books'] = details;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+    expect(on(), isTrue);
+  });
+
   testWidgets('a reader sees warnings only on asking, and can suggest', (
     tester,
   ) async {

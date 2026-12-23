@@ -118,7 +118,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
     } on PercolateException catch (e) {
       // a downloaded book still opens without a connection
       if (e.status != null || d.parts?.kept != true) rethrow;
-      return _data = d;
+      return _keep(d);
     }
     await Future.wait([
       if (book.workId case final work?)
@@ -144,7 +144,13 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       extra(() async => d.admin = await api.isAdmin()),
       extra(() async => d.can = await api.features()),
     ]);
-    return _data = d;
+    return _keep(d);
+  }
+
+  /// The menu in the bar waits for this: before it there is nothing to act on.
+  _Data _keep(_Data d) {
+    if (mounted) setState(() => _data = d);
+    return d;
   }
 
   bool get _hasAudio =>
@@ -167,7 +173,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
           IconButton(
             tooltip: l10n.percolateMore,
             icon: const Icon(Icons.more_vert),
-            onPressed: _more,
+            onPressed: _data == null ? null : _more,
           ),
         ],
       ),
