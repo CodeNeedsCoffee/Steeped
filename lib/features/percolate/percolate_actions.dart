@@ -1,11 +1,15 @@
 import 'dart:async';
 
+import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/audio/audio_handler_provider.dart';
+import '../../core/network/cellular_gate.dart';
 import '../../l10n/l10n.dart';
+import '../settings/state/settings_providers.dart';
 import 'percolate_api.dart';
+import 'percolate_downloads.dart';
 import 'percolate_jam.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
@@ -41,6 +45,10 @@ class PercolateParts {
             .where((f) => f.kind == 'ebook' && f.mime.contains('comicbook'))
             .firstOrNull;
 
+  /// What a download holds: the audio, and the ebook the app reads.
+  late final toKeep = [...audio, ?ebook];
+  late final bytes = toKeep.fold(0, (sum, f) => sum + f.size);
+
   /// Lent by whoever is listening with me: streaming only.
   late final lent = files.any((f) => f.lent);
 }
@@ -56,10 +64,10 @@ Future<PercolateParts> percolateParts(WidgetRef ref, PercolateBook book) async {
       kept: kept != null,
     );
   } on TimeoutException {
-    return PercolateParts(kept!.files, kept: true);
+    return PercolateParts(kept!.everything, kept: true);
   } on PercolateException catch (e) {
     if (kept == null || e.status != null) rethrow;
-    return PercolateParts(kept.files, kept: true);
+    return PercolateParts(kept.everything, kept: true);
   }
 }
 
@@ -98,27 +106,120 @@ Future<void> percolateRead(
   await openPercolateReader(context, ref, book, ebook);
 });
 
+/// Fetches books one after another, and carries on with what was cut short.
+class PercolateFetching {
+  PercolateFetching(this._downloads, {required this.blocked});
+
+  final PercolateDownloads _downloads;
+
+  /// Whether mobile data may not be used for this; asks where that is the
+  /// choice made.
+  final Future<bool> Function() blocked;
+
+  final _cancels = <String, CancelToken>{};
+  Future<void> _turn = Future.value();
+
+  static void _at(String book, double? part) {
+    final now = {...percolateDownloading.value};
+    part == null ? now.remove(book) : now[book] = part;
+    percolateDownloading.value = now;
+  }
+
+  /// Whether it was kept; false when it was cancelled.
+  Future<bool> fetch(PercolateBook book, List<PercolateFile> files) async {
+    if (_cancels.containsKey(book.id)) return false;
+    final cancel = _cancels[book.id] = CancelToken();
+    _at(book.id, 0);
+    final before = _turn;
+    final done = Completer<void>();
+    _turn = done.future;
+    try {
+      await before;
+      if (cancel.isCancelled) return false;
+      await _downloads.download(
+        book,
+        files,
+        cancel: cancel,
+        onProgress: (p) {
+          if (!cancel.isCancelled) _at(book.id, p);
+        },
+      );
+      return true;
+    } catch (_) {
+      if (!cancel.isCancelled) rethrow;
+      await _downloads.remove(book.id);
+      return false;
+    } finally {
+      _cancels.remove(book.id);
+      _at(book.id, null);
+      done.complete();
+    }
+  }
+
+  void cancel(String book) => _cancels[book]?.cancel();
+
+  /// Finishes what was under way when the app was last closed.
+  Future<void> carryOn() async {
+    try {
+      final left = await _downloads.unfinished();
+      if (left.isEmpty || await blocked()) return;
+      for (final (book, files) in left) {
+        await fetch(book, files);
+      }
+    } catch (_) {
+      // it can be started again by hand
+    }
+  }
+}
+
+final percolateFetchingProvider = Provider<PercolateFetching>(
+  (ref) => PercolateFetching(
+    ref.watch(percolateDownloadsProvider),
+    blocked: () async {
+      final no = await cellularBlocks(ref, CellularAction.download);
+      // said here, not later by the other kind of server's player
+      if (no) ref.read(cellularBlockNoticeProvider.notifier).state = null;
+      return no;
+    },
+  ),
+);
+
+/// Keeps a book on this device, and says when it is there.
 Future<void> percolateDownload(
   BuildContext context,
   WidgetRef ref,
   PercolateBook book,
   PercolateParts parts,
+) => percolateDownloadAll(context, ref, [(book, parts)]);
+
+/// Keeps several books, one after another.
+Future<void> percolateDownloadAll(
+  BuildContext context,
+  WidgetRef ref,
+  List<(PercolateBook, PercolateParts?)> books,
 ) async {
-  if (percolateDownloading.value.containsKey(book.id)) return;
-  final done = context.l10n.percolateDownloadDone(book.title);
-  void at(double p) =>
-      percolateDownloading.value = {...percolateDownloading.value, book.id: p};
-  at(0);
+  final l10n = context.l10n;
+  final fetching = ref.read(percolateFetchingProvider);
+  final api = ref.read(percolateApiProvider);
+  if (await fetching.blocked()) {
+    if (context.mounted) percolateSay(context, l10n.cellularDownloadBlocked);
+    return;
+  }
+  if (!context.mounted) return;
   await percolateTry(context, () async {
-    try {
-      await ref
-          .read(percolateDownloadsProvider)
-          .download(book, parts.audio, onProgress: at);
-      if (context.mounted) percolateSay(context, done);
-    } finally {
-      percolateDownloading.value = {...percolateDownloading.value}
-        ..remove(book.id);
+    var kept = 0;
+    for (final (book, known) in books) {
+      final parts = known ?? PercolateParts(await api.files(book.id));
+      if (parts.lent || parts.toKeep.isEmpty) continue;
+      if (await fetching.fetch(book, parts.toKeep)) kept++;
     }
+    if (kept == 0 || !context.mounted) return;
+    percolateSay(
+      context,
+      books.length == 1
+          ? l10n.percolateDownloadDone(books.single.$1.title)
+          : l10n.percolateDownloadedCount(kept),
+    );
   });
 }
 

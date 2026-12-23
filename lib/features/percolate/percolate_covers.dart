@@ -521,6 +521,7 @@ class PercolateCell extends StatelessWidget {
     required this.onTap,
     this.percent = 0,
     this.downloaded = false,
+    this.toBeRead = false,
     super.key,
   });
 
@@ -530,9 +531,13 @@ class PercolateCell extends StatelessWidget {
   final double percent;
   final bool downloaded;
 
+  /// Whether it is on my to-be-read list, which gets a small mark.
+  final bool toBeRead;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       label: [
@@ -540,16 +545,43 @@ class PercolateCell extends StatelessWidget {
         if (book.authors.isNotEmpty) book.authors,
         if (percent > 0) l10n.percolatePercent(percent.round()),
         if (downloaded) l10n.percolateDownloaded,
+        if (toBeRead) l10n.percolateToBeRead,
       ].join(', '),
       excludeSemantics: true,
       onTap: onTap,
       child: Tooltip(
         message: book.title,
+        // held down, a cover opens its menu
+        triggerMode: TooltipTriggerMode.manual,
         child: InkWell(
           onTap: onTap,
-          child: PercolateBound(
-            percent: percent,
-            child: PercolateCover(api: api, book: book),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              PercolateBound(
+                percent: percent,
+                child: PercolateCover(api: api, book: book),
+              ),
+              if (toBeRead)
+                PositionedDirectional(
+                  top: 6,
+                  end: 6,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: Icon(
+                        Icons.bookmark,
+                        size: 14,
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
         ),
       ),

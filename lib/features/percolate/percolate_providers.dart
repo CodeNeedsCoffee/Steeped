@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:background_downloader/background_downloader.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
@@ -10,6 +11,7 @@ import '../../core/storage/session_storage.dart';
 
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
+import 'percolate_words.dart';
 
 /// Where the single sign-in was kept before accounts: read only to move it.
 const percolateServerKey = 'percolate_server';
@@ -105,5 +107,54 @@ final percolateDownloadsProvider = Provider<PercolateDownloads>((ref) {
   return PercolateDownloads(
     ref.watch(percolateApiProvider),
     root: () => percolateDownloadRoot(documents, id),
+    fetch: ref.watch(percolateFetchProvider),
   );
 });
+
+/// How files are brought to the phone: by the system's own downloader, which
+/// carries on while the app is in the background. Null elsewhere, and in tests.
+final percolateFetchProvider = Provider<PercolateFetch?>(
+  (ref) =>
+      (Platform.isAndroid || Platform.isIOS) &&
+          ref.watch(percolateDioProvider) == null
+      ? _fetchInBackground
+      : null,
+);
+
+Future<void> _fetchInBackground(
+  String url,
+  String path, {
+  void Function(double)? onProgress,
+  CancelToken? cancel,
+}) async {
+  final (base, directory, filename) = await Task.split(filePath: path);
+  final downloader = FileDownloader();
+  final parts = path.split('/');
+  final id = 'percolate_${parts[parts.length - 2]}_${parts.last}';
+  // one left from before the app was closed would write to the same file
+  await downloader.cancelTaskWithId(id);
+  final task = DownloadTask(
+    taskId: id,
+    url: url,
+    baseDirectory: base,
+    directory: directory,
+    filename: filename,
+    updates: Updates.statusAndProgress,
+    allowPause: true,
+    retries: 5,
+  );
+  cancel?.whenCancel.then((_) => downloader.cancelTaskWithId(id));
+  final end = await downloader.download(
+    task,
+    onProgress: (p) {
+      // below zero it is a state, not a part
+      if (p >= 0) onProgress?.call(p);
+    },
+  );
+  if (end.status != TaskStatus.complete) {
+    throw PercolateException(
+      percolateWords().percolateNotDownloaded,
+      end.responseStatusCode,
+    );
+  }
+}

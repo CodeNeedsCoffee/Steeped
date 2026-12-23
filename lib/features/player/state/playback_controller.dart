@@ -300,11 +300,14 @@ class PlaybackController extends Notifier<void> {
     return (left / 60).ceil().clamp(1, 1 << 20);
   }
 
-  void startSleepTimerAtChapterEnd() {
+  /// [at] is where the chapter ends, for a book this controller didn't load.
+  void startSleepTimerAtChapterEnd({double? at}) {
     final item = ref.read(currentPlaybackItemProvider);
-    final end = item == null
-        ? null
-        : chapterEndAt(_handler.globalPositionSeconds, item.chapters);
+    final end =
+        at ??
+        (item == null
+            ? null
+            : chapterEndAt(_handler.globalPositionSeconds, item.chapters));
     if (end == null) return;
     _stopSleepEngine(restoreVolume: true);
     _sleepChapterEnd = end;
@@ -426,7 +429,7 @@ class PlaybackController extends Notifier<void> {
 
   /// Starts the default-length timer when playback begins inside the
   /// configured daily window and nothing is already running.
-  void _maybeAutoStartSleepTimer() {
+  void autoStartSleepTimer() {
     final settings = _settings;
     if (!settings.sleepAutoWindow) return;
     if (ref.read(sleepTimerRemainingProvider) != null) return;
@@ -477,7 +480,7 @@ class PlaybackController extends Notifier<void> {
     if (state.playing) {
       _startSyncTimer(item);
       unawaited(_applyAutoRewind());
-      _maybeAutoStartSleepTimer();
+      autoStartSleepTimer();
     } else {
       _pausedAt = DateTime.now();
       if (!_recoveryInFlight) {

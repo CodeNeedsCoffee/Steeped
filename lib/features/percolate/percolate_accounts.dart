@@ -99,8 +99,7 @@ class PercolateMigrator {
 
   /// A book folder sat directly in the root; an account's folder holds them.
   Future<bool> _isBook(FileSystemEntity e) async =>
-      e is Directory &&
-      (await e.list().any((f) => f is File));
+      e is Directory && (await e.list().any((f) => f is File));
 
   Future<bool> _hasBooks(Directory root) async {
     if (!await root.exists()) return false;

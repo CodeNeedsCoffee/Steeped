@@ -4,6 +4,8 @@ import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
 
+import 'percolate_words.dart';
+
 part 'percolate_api_account.dart';
 part 'percolate_api_book.dart';
 part 'percolate_api_circles.dart';
@@ -13,6 +15,7 @@ part 'percolate_api_guardian.dart';
 part 'percolate_api_services.dart';
 part 'percolate_api_upload.dart';
 part 'percolate_api_home.dart';
+part 'percolate_api_lists.dart';
 part 'percolate_api_sharing.dart';
 
 /// What a Percolate server says about itself before anyone signs in.
@@ -104,7 +107,11 @@ class PercolateBook {
     this.audience,
     this.spice,
     this.narrators = '',
+    this.tags = const [],
   });
+
+  /// What it is about, for searching.
+  final List<String> tags;
 
   /// Who reads the audiobook, when the library says.
   final String narrators;
@@ -170,12 +177,19 @@ class PercolateBook {
     hasEbook: _mimes(j, 'ebook').any((m) => !m.contains('comicbook')),
     authors: [
       for (final p in (j['book_people'] as List? ?? const []))
-        if (p['role'] == 'author') (p['people'] as Map)['name'] as String,
+        // a name the server won't show is null
+        if (p['role'] == 'author')
+          if ((p['people'] as Map?)?['name'] case final String name) name,
     ].join(', '),
     narrators: [
       for (final p in (j['book_people'] as List? ?? const []))
-        if (p['role'] == 'narrator') (p['people'] as Map)['name'] as String,
+        if (p['role'] == 'narrator')
+          if ((p['people'] as Map?)?['name'] case final String name) name,
     ].join(', '),
+    tags: [
+      for (final t in (j['book_tags'] as List? ?? const []))
+        if (((t as Map)['tags'] as Map?)?['name'] case final String name) name,
+    ],
   );
 
   static Iterable<String> _mimes(Map<String, dynamic> j, String kind) => [
@@ -466,6 +480,9 @@ class PercolateApi {
   PercolateServer? server;
   PercolateSession? session;
 
+  /// Whether the server keeps to-be-read lists; null until it has been asked.
+  bool? hasToBeRead;
+
   Future<dynamic> _send(
     String method,
     String url, {
@@ -495,7 +512,7 @@ class PercolateApi {
           ? (body['error'] ?? body['msg'] ?? body['message'])?.toString()
           : null;
       throw PercolateException(
-        message ?? "Couldn't reach the server.",
+        message ?? percolateWords().percolateNotReached,
         e.response?.statusCode,
       );
     }
@@ -539,7 +556,7 @@ class PercolateApi {
     if (!url.contains('://')) url = 'https://$url';
     final body = await _send('GET', '$url/api/v1/server', auth: false);
     if (body is! Map<String, dynamic> || body['supabase_url'] == null) {
-      throw PercolateException("That address isn't a Percolate server.");
+      throw PercolateException(percolateWords().percolateNotAServer);
     }
     return server = PercolateServer.fromJson({...body, 'url': url});
   }
@@ -597,18 +614,31 @@ class PercolateApi {
         data: {'code': invite, 'username': username, 'display_name': name},
       );
 
-  Future<List<PercolateBook>> books() async {
-    final body = await _send(
-      'GET',
-      '${server!.supabaseUrl}/rest/v1/books'
-          '?select=id,work_id,owner_id,title,duration_ms,audience,spice,book_people(role,people(name)),'
-          'book_series(sequence,series(name)),created_at,media_files(kind,mime_type)'
-          '&deleted_at=is.null&order=title',
-    );
-    return [
-      for (final b in body as List)
-        PercolateBook.fromJson(b as Map<String, dynamic>),
-    ]..sort(PercolateBook.inOrder);
+  /// Books asked for at a time.
+  static const _page = 500;
+
+  /// The whole library, read a part at a time so a large one doesn't have to
+  /// arrive in one answer. [soFar] gets what is there after each part.
+  Future<List<PercolateBook>> books({
+    void Function(List<PercolateBook>)? soFar,
+  }) async {
+    final all = <String, PercolateBook>{};
+    List<PercolateBook> sorted() =>
+        [...all.values]..sort(PercolateBook.inOrder);
+    for (var from = 0; ; from += _page) {
+      final part = await _rows(
+        'books?select=id,work_id,owner_id,title,duration_ms,audience,spice,'
+        'book_people(role,people(name)),'
+        'book_series(sequence,series(name)),created_at,media_files(kind,mime_type),'
+        'book_tags(tags(name))'
+        '&deleted_at=is.null&order=title,id&limit=$_page&offset=$from',
+      );
+      for (final b in part) {
+        all[b['id'] as String] = PercolateBook.fromJson(b);
+      }
+      if (part.length < _page) return sorted();
+      soFar?.call(sorted());
+    }
   }
 
   Future<List<PercolateFile>> files(String bookId) async {
@@ -658,21 +688,21 @@ class PercolateApi {
     Duration total, {
     DateTime? at,
   }) => _send(
-        'POST',
-        '${server!.supabaseUrl}/rest/v1/rpc/save_progress',
-        data: {
-          'p_book': bookId,
-          'p_medium': 'audio',
-          'p_percent': total == Duration.zero
-              ? 0
-              : (position.inMilliseconds * 100 / total.inMilliseconds).clamp(
-                  0,
-                  100,
-                ),
-          'p_recorded_at': (at ?? DateTime.now()).toUtc().toIso8601String(),
-          'p_position_ms': position.inMilliseconds,
-        },
-      );
+    'POST',
+    '${server!.supabaseUrl}/rest/v1/rpc/save_progress',
+    data: {
+      'p_book': bookId,
+      'p_medium': 'audio',
+      'p_percent': total == Duration.zero
+          ? 0
+          : (position.inMilliseconds * 100 / total.inMilliseconds).clamp(
+              0,
+              100,
+            ),
+      'p_recorded_at': (at ?? DateTime.now()).toUtc().toIso8601String(),
+      'p_position_ms': position.inMilliseconds,
+    },
+  );
 
   // -- two-factor ------------------------------------------------------------
 
@@ -709,22 +739,41 @@ class PercolateApi {
     if (session != null) 'Authorization': 'Bearer ${session!.accessToken}',
   };
 
+  /// Fetches a file, carrying on from what is already at [path].
   Future<void> download(
     String url,
     String path, {
     void Function(double)? onProgress,
+    CancelToken? cancel,
   }) async {
+    final part = File(path);
+    var have = 0;
+    if (await part.exists()) have = await part.length();
     try {
       await _dio.download(
         url,
         path,
+        cancelToken: cancel,
+        deleteOnError: false,
+        fileAccessMode: have > 0 ? FileAccessMode.append : FileAccessMode.write,
+        options: Options(
+          headers: {if (have > 0) 'Range': 'bytes=$have-'},
+          // the whole file again must not land behind the part
+          validateStatus: (s) => have > 0 ? s == 206 : s == 200,
+        ),
         onReceiveProgress: (got, total) {
-          if (total > 0) onProgress?.call(got / total);
+          if (total > 0) onProgress?.call((have + got) / (have + total));
         },
       );
     } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (have > 0 && status != null && status < 500 && status != 404) {
+        // it can't be carried on with: start again
+        await part.delete();
+        return download(url, path, onProgress: onProgress, cancel: cancel);
+      }
       throw PercolateException(
-        "Couldn't download the file.",
+        percolateWords().percolateNotDownloaded,
         e.response?.statusCode,
       );
     }
@@ -752,16 +801,16 @@ class PercolateApi {
     double percent, {
     DateTime? at,
   }) => _send(
-        'POST',
-        '$_rest/rpc/save_progress',
-        data: {
-          'p_book': bookId,
-          'p_medium': 'ebook',
-          'p_percent': percent.clamp(0, 100),
-          'p_recorded_at': (at ?? DateTime.now()).toUtc().toIso8601String(),
-          'p_locator': locator,
-        },
-      );
+    'POST',
+    '$_rest/rpc/save_progress',
+    data: {
+      'p_book': bookId,
+      'p_medium': 'ebook',
+      'p_percent': percent.clamp(0, 100),
+      'p_recorded_at': (at ?? DateTime.now()).toUtc().toIso8601String(),
+      'p_locator': locator,
+    },
+  );
 
   String get _rest => '${server!.supabaseUrl}/rest/v1';
 
@@ -1067,8 +1116,9 @@ class PercolateApi {
             id: id,
             workId: work(group.first),
             title:
-                ((group.first['tandems'] as Map)['works'] as Map)['title']
-                    as String,
+                ((group.first['tandems'] as Map)['works'] as Map?)?['title']
+                    as String? ??
+                '',
             invited: group.any(
               (r) => r['user_id'] == _me && r['joined_at'] == null,
             ),
@@ -1095,7 +1145,7 @@ class PercolateApi {
     if (rows.isEmpty) return null;
     return (
       rows.first['work_id'] as String,
-      (rows.first['works'] as Map)['title'] as String,
+      (rows.first['works'] as Map?)?['title'] as String? ?? '',
     );
   }
 
@@ -1109,6 +1159,12 @@ class PercolateApi {
       'starts_on': DateTime.now().toIso8601String().substring(0, 10),
     });
   }
+
+  /// When the circle means to have finished its book; null for no date.
+  Future<void> setCircleEnd(String circle, String work, DateTime? day) =>
+      _write('PATCH', 'group_books?group_id=eq.$circle&work_id=eq.$work', {
+        'ends_on': day?.toIso8601String().substring(0, 10),
+      });
 
   /// (id, label, how far into the book), in order.
   Future<List<(String, String, double)>> checkpoints(
@@ -1446,6 +1502,19 @@ class PercolateApi {
     {'got_at': got ? DateTime.now().toUtc().toIso8601String() : null},
   );
 
+  Future<void> changeWish(
+    String id, {
+    required String title,
+    required String author,
+    required String format,
+    required bool shared,
+  }) => _write('PATCH', 'wishlist_items?id=eq.$id', {
+    'title': title,
+    'author': author.isEmpty ? null : author,
+    'format': format,
+    'scope': shared ? 'friends' : 'private',
+  });
+
   Future<void> deleteWish(String id) =>
       _write('DELETE', 'wishlist_items?id=eq.$id');
 
@@ -1468,7 +1537,7 @@ class PercolateApi {
     ];
     // never ask someone to agree to less than will be removed
     if (names.length != ids.length) {
-      throw PercolateException("Couldn't read every child account.");
+      throw PercolateException(percolateWords().percolateNotEveryChild);
     }
     return names;
   }

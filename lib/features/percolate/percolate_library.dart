@@ -1,15 +1,24 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import 'percolate_actions.dart';
 import 'percolate_api.dart';
+import 'percolate_book_menu.dart';
+import 'percolate_desk.dart';
+import 'percolate_kept.dart';
+import 'percolate_providers.dart';
+import 'percolate_upload.dart' show percolateSize;
 import 'percolate_widgets.dart';
 
 /// Ways to narrow the library down.
 enum PercolateFilter {
   started,
   fresh,
+  finished,
+  toBeRead,
   audio,
   ebook,
   downloaded,
@@ -18,7 +27,8 @@ enum PercolateFilter {
 
   /// Those of one group widen each other; groups narrow each other.
   int get group => switch (this) {
-    started || fresh => 0,
+    started || fresh || finished => 0,
+    toBeRead => 5,
     audio || ebook => 1,
     downloaded => 2,
     young => 3,
@@ -29,7 +39,7 @@ enum PercolateFilter {
 /// What the library is looked at by.
 enum PercolateKind { books, series, authors, collections, comics }
 
-enum PercolateOrder { title, author, added, length }
+enum PercolateOrder { title, author, added, length, played }
 
 /// The books matching a search and any filters.
 List<PercolateBook> percolateFiltered(
@@ -38,6 +48,7 @@ List<PercolateBook> percolateFiltered(
   Set<PercolateFilter> filters = const {},
   Set<String> downloaded = const {},
   Map<String, double> percents = const {},
+  List<String> toBeRead = const [],
 }) {
   final q = search.trim().toLowerCase();
   final groups = {for (final f in filters) f.group};
@@ -47,6 +58,8 @@ List<PercolateBook> percolateFiltered(
       _ => false,
     },
     PercolateFilter.fresh => (percents[b.id] ?? 0) == 0,
+    PercolateFilter.finished => (percents[b.id] ?? 0) >= 100,
+    PercolateFilter.toBeRead => toBeRead.contains(b.id),
     PercolateFilter.audio => b.hasAudio,
     PercolateFilter.ebook => b.hasEbook,
     PercolateFilter.downloaded => downloaded.contains(b.id),
@@ -59,9 +72,13 @@ List<PercolateBook> percolateFiltered(
   };
   return [
     for (final b in books)
-      if ('${b.title} ${b.authors} ${b.series ?? ''}'.toLowerCase().contains(
-            q,
-          ) &&
+      if ([
+            b.title,
+            b.authors,
+            b.series ?? '',
+            b.narrators,
+            ...b.tags,
+          ].join(' ').toLowerCase().contains(q) &&
           groups.every((g) => filters.any((f) => f.group == g && passes(b, f))))
         b,
   ];
@@ -90,13 +107,14 @@ Map<String, List<PercolateBook>> percolateGathered(
 
 /// The library: every book I can open, as covers or a list, or gathered by
 /// series, author or collection.
-class PercolateLibrary extends StatefulWidget {
+class PercolateLibrary extends ConsumerStatefulWidget {
   const PercolateLibrary({
     required this.api,
     required this.books,
     required this.downloaded,
     required this.onOpen,
     this.onRefresh,
+    this.onChanged,
     this.onUpload,
     this.playing,
     this.searching = false,
@@ -112,6 +130,9 @@ class PercolateLibrary extends StatefulWidget {
   final FutureOr<void> Function(PercolateBook) onOpen;
   final Future<void> Function()? onRefresh;
 
+  /// Told when a book's menu changed something other pages show.
+  final VoidCallback? onChanged;
+
   /// Adds a book; null when not allowed.
   final VoidCallback? onUpload;
 
@@ -125,18 +146,58 @@ class PercolateLibrary extends StatefulWidget {
   final bool offline;
 
   @override
-  State<PercolateLibrary> createState() => _PercolateLibraryState();
+  ConsumerState<PercolateLibrary> createState() => _PercolateLibraryState();
 }
 
-class _PercolateLibraryState extends State<PercolateLibrary> {
+class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
   String _search = '';
   Set<PercolateFilter> _filters = const {};
   PercolateKind _kind = PercolateKind.books;
   PercolateOrder _order = PercolateOrder.title;
   bool _asList = false;
+  bool _reversed = false;
+
+  /// What is known of the library everywhere.
+  late final _desk = ref.read(percolateDeskProvider);
 
   /// How far I am in each book.
-  Map<String, double> _percents = const {};
+  Map<String, double> get _percents => _desk.percents.value;
+  List<String> get _toBeRead => _desk.toBeRead.value ?? const [];
+
+  Future<void> _recall() async {
+    final j = await ref.read(percolateKeptProvider).read('library');
+    if (!mounted || j.isEmpty) return;
+    T? named<T extends Enum>(List<T> all, Object? name) =>
+        all.where((v) => v.name == name).firstOrNull;
+    setState(() {
+      _kind = named(PercolateKind.values, j['kind']) ?? _kind;
+      _order = named(PercolateOrder.values, j['order']) ?? _order;
+      _reversed = j['reversed'] == true;
+      _asList = j['list'] == true;
+      _filters = {
+        for (final f in j['filters'] as List? ?? const [])
+          ?named(PercolateFilter.values, f),
+      };
+    });
+  }
+
+  /// Changes how the library is shown, and keeps it for next time.
+  void _choose(VoidCallback change) {
+    setState(change);
+    unawaited(
+      ref.read(percolateKeptProvider).write('library', {
+        'kind': _kind.name,
+        'order': _order.name,
+        'reversed': _reversed,
+        'list': _asList,
+        'filters': [for (final f in _filters) f.name],
+      }),
+    );
+  }
+
+  void _moved() {
+    if (mounted) setState(() {});
+  }
 
   /// Collections, once asked for: (name, book ids).
   Future<List<(String, Set<String>)>>? _collections;
@@ -144,7 +205,17 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
   @override
   void initState() {
     super.initState();
+    _desk.percents.addListener(_moved);
+    _desk.toBeRead.addListener(_moved);
+    unawaited(_recall());
     unawaited(_readPercents());
+  }
+
+  @override
+  void dispose() {
+    _desk.percents.removeListener(_moved);
+    _desk.toBeRead.removeListener(_moved);
+    super.dispose();
   }
 
   @override
@@ -157,11 +228,7 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
   Future<void> _readPercents() async {
     if (widget.offline) return;
     try {
-      final found = <String, double>{};
-      for (final r in await widget.api.myReading()) {
-        found.putIfAbsent(r.book, () => r.finished ? 100 : r.percent);
-      }
-      if (mounted) setState(() => _percents = found);
+      await _desk.readPlaces(widget.api);
     } on PercolateException {
       // the books themselves are still there
     }
@@ -182,7 +249,6 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
       api: widget.api,
       name: name,
       books: books,
-      percents: _percents,
       series: series,
       onOpen: _open,
     ),
@@ -191,6 +257,8 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
   String _filterName(AppLocalizations l10n, PercolateFilter f) => switch (f) {
     PercolateFilter.started => l10n.percolateInProgress,
     PercolateFilter.fresh => l10n.percolateNotStarted,
+    PercolateFilter.finished => l10n.percolateFinished,
+    PercolateFilter.toBeRead => l10n.percolateToBeRead,
     PercolateFilter.audio => l10n.percolateAudiobooks,
     PercolateFilter.ebook => l10n.percolateEbooks,
     PercolateFilter.downloaded => l10n.percolateDownloaded,
@@ -204,7 +272,7 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
       builder: (context, set) {
         final l10n = context.l10n;
         void change(Set<PercolateFilter> to) {
-          setState(() => _filters = to);
+          _choose(() => _filters = to);
           set(() {});
         }
 
@@ -218,13 +286,15 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
                 runSpacing: 4,
                 children: [
                   for (final f in PercolateFilter.values)
-                    PercolateChip(
-                      label: _filterName(l10n, f),
-                      selected: _filters.contains(f),
-                      onSelected: (on) => change(
-                        on ? {..._filters, f} : ({..._filters}..remove(f)),
+                    if (f != PercolateFilter.toBeRead ||
+                        _desk.toBeRead.value != null)
+                      PercolateChip(
+                        label: _filterName(l10n, f),
+                        selected: _filters.contains(f),
+                        onSelected: (on) => change(
+                          on ? {..._filters, f} : ({..._filters}..remove(f)),
+                        ),
                       ),
-                    ),
                 ],
               ),
               const SizedBox(height: 16),
@@ -261,13 +331,24 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
             (PercolateOrder.author, l10n.percolateWishAuthor),
             (PercolateOrder.added, l10n.percolateDateAdded),
             (PercolateOrder.length, l10n.percolateLength),
+            (PercolateOrder.played, l10n.percolateLastPlayed),
           ])
             PercolateRow(
               title: name,
               bold: order == _order,
-              trailing: order == _order ? const Icon(Icons.check) : null,
+              // chosen again, it turns round
+              subtitle: order == _order ? l10n.percolateSortAgain : null,
+              trailing: order == _order
+                  ? Icon(
+                      _reversed ? Icons.arrow_upward : Icons.arrow_downward,
+                      semanticLabel: _reversed ? l10n.percolateReversed : null,
+                    )
+                  : null,
               onTap: () {
-                setState(() => _order = order);
+                _choose(() {
+                  _reversed = order == _order && !_reversed;
+                  _order = order;
+                });
                 Navigator.pop(context);
               },
             ),
@@ -276,7 +357,7 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
             title: _asList ? l10n.percolateShowCovers : l10n.percolateShowList,
             bold: false,
             onTap: () {
-              setState(() => _asList = !_asList);
+              _choose(() => _asList = !_asList);
               Navigator.pop(context);
             },
           ),
@@ -285,7 +366,10 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
     );
   });
 
-  List<PercolateBook> _sorted(List<PercolateBook> books) => switch (_order) {
+  List<PercolateBook> _sorted(List<PercolateBook> books) =>
+      _reversed ? _inOrder(books).reversed.toList() : _inOrder(books);
+
+  List<PercolateBook> _inOrder(List<PercolateBook> books) => switch (_order) {
     // already in this order, with a series kept together
     PercolateOrder.title => books,
     PercolateOrder.author =>
@@ -300,25 +384,52 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
     PercolateOrder.length => [
       ...books,
     ]..sort((a, b) => b.duration.compareTo(a.duration)),
+    PercolateOrder.played => () {
+      final places = {for (final (i, id) in _desk.recent.indexed) id: i};
+      // never opened: after the rest, in the usual order
+      int place(PercolateBook b) => places[b.id] ?? places.length;
+      return [
+        for (final (_, b)
+            in ([...books.indexed]..sort((a, b) {
+              final c = place(a.$2).compareTo(place(b.$2));
+              return c != 0 ? c : a.$1.compareTo(b.$1);
+            })))
+          b,
+      ];
+    }(),
   };
 
-  Widget _row(PercolateBook b) => PercolateRow(
-    leading: PercolateThumb(
-      child: PercolateCover(api: widget.api, book: b, label: false),
+  /// Its cover or row, whose menu opens when it is held down.
+  Widget _held(PercolateBook b, Widget child) => PercolateHold(
+    book: b,
+    onOpen: () => _open(b),
+    after: () async => widget.onChanged?.call(),
+    child: child,
+  );
+
+  Widget _row(PercolateBook b) => _held(
+    b,
+    PercolateRow(
+      leading: PercolateThumb(
+        child: PercolateCover(api: widget.api, book: b, label: false),
+      ),
+      title: b.title,
+      subtitle: [
+        if (b.authors.isNotEmpty) b.authors,
+        ?b.seriesLabel,
+      ].join(' · '),
+      below: switch (_percents[b.id]) {
+        final p? when p > 0 => PercolateProgress(p),
+        _ => null,
+      },
+      trailing: widget.downloaded.contains(b.id)
+          ? Icon(
+              Icons.download_done,
+              semanticLabel: context.l10n.percolateDownloaded,
+            )
+          : null,
+      onTap: () => _open(b),
     ),
-    title: b.title,
-    subtitle: [if (b.authors.isNotEmpty) b.authors, ?b.seriesLabel].join(' · '),
-    below: switch (_percents[b.id]) {
-      final p? when p > 0 => PercolateProgress(p),
-      _ => null,
-    },
-    trailing: widget.downloaded.contains(b.id)
-        ? Icon(
-            Icons.download_done,
-            semanticLabel: context.l10n.percolateDownloaded,
-          )
-        : null,
-    onTap: () => _open(b),
   );
 
   Widget _note(String text) => SliverToBoxAdapter(child: PercolateNote(text));
@@ -332,6 +443,7 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
         filters: _filters,
         downloaded: widget.downloaded,
         percents: _percents,
+        toBeRead: _toBeRead,
       ),
     );
     final narrowed = _filters.isNotEmpty || _search.trim().isNotEmpty;
@@ -380,12 +492,16 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
         PercolateGrid(
           count: shown.length,
           caption: (i) => shown[i].title,
-          cell: (context, i) => PercolateCell(
-            api: widget.api,
-            book: shown[i],
-            percent: _percents[shown[i].id] ?? 0,
-            downloaded: widget.downloaded.contains(shown[i].id),
-            onTap: () => _open(shown[i]),
+          cell: (context, i) => _held(
+            shown[i],
+            PercolateCell(
+              api: widget.api,
+              book: shown[i],
+              percent: _percents[shown[i].id] ?? 0,
+              downloaded: widget.downloaded.contains(shown[i].id),
+              toBeRead: _toBeRead.contains(shown[i].id),
+              onTap: () => _open(shown[i]),
+            ),
           ),
         ),
     ];
@@ -554,7 +670,7 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
               child: PercolateKinds(
                 values: kinds,
                 selected: kind,
-                onSelected: (k) => setState(() {
+                onSelected: (k) => _choose(() {
                   _kind = k;
                   _collections = null;
                 }),
@@ -656,12 +772,11 @@ class _Tool extends StatelessWidget {
 }
 
 /// One series, author or collection: its books, and following a series.
-class PercolateGroupScreen extends StatelessWidget {
+class PercolateGroupScreen extends ConsumerWidget {
   const PercolateGroupScreen({
     required this.api,
     required this.name,
     required this.books,
-    required this.percents,
     required this.onOpen,
     this.series = false,
     super.key,
@@ -670,13 +785,87 @@ class PercolateGroupScreen extends StatelessWidget {
   final PercolateApi api;
   final String name;
   final List<PercolateBook> books;
-  final Map<String, double> percents;
   final bool series;
   final FutureOr<void> Function(PercolateBook) onOpen;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final desk = ref.read(percolateDeskProvider);
+    return ListenableBuilder(
+      listenable: Listenable.merge([desk.percents, desk.toBeRead]),
+      builder: (context, _) => _page(context, ref, desk),
+    );
+  }
+
+  /// Puts what isn't finished on the to-be-read list, in order.
+  Future<void> _addRest(
+    BuildContext context,
+    PercolateDesk desk,
+    List<PercolateBook> rest,
+  ) => percolateTry(context, () async {
+    final said = context.l10n.percolateToBeReadCount(rest.length);
+    for (final b in rest) {
+      await api.setToBeRead(b.id, true);
+    }
+    desk.changed = true;
+    await desk.readList(api);
+    if (!context.mounted) return;
+    percolateSay(
+      context,
+      said,
+      undo: () async {
+        for (final b in rest) {
+          await api.setToBeRead(b.id, false);
+        }
+        await desk.readList(api);
+      },
+    );
+  });
+
+  /// Says how large they are together, then fetches them.
+  Future<void> _keep(BuildContext context, WidgetRef ref) =>
+      percolateTry(context, () async {
+        final l10n = context.l10n;
+        final downloads = ref.read(percolateDownloadsProvider);
+        final wanted = <(PercolateBook, PercolateParts)>[];
+        for (final b in books) {
+          if (await downloads.find(b.id) != null) continue;
+          final parts = PercolateParts(await api.files(b.id));
+          if (!parts.lent && parts.toKeep.isNotEmpty) wanted.add((b, parts));
+        }
+        if (!context.mounted) return;
+        if (wanted.isEmpty) {
+          return percolateSay(context, l10n.percolateAllDownloaded);
+        }
+        final size = wanted.fold(0, (sum, w) => sum + w.$2.bytes);
+        if (!await percolateConfirm(
+              context,
+              title: l10n.percolateDownloadAll,
+              body: l10n.percolateDownloadCount(
+                wanted.length,
+                percolateSize(size),
+              ),
+              action: l10n.percolateDownload,
+              danger: false,
+            ) ||
+            !context.mounted) {
+          return;
+        }
+        percolateSay(context, l10n.percolateDownloadStarted);
+        // the page needn't wait for it
+        unawaited(percolateDownloadAll(context, ref, wanted));
+      });
+
+  Widget _page(BuildContext context, WidgetRef ref, PercolateDesk desk) {
     final l10n = context.l10n;
+    final percents = desk.percents.value;
+    bool going(PercolateBook b) => (percents[b.id] ?? 0) < 100;
+    final next = series ? books.where(going).firstOrNull : null;
+    final listed = desk.toBeRead.value;
+    final rest = [
+      for (final b in books)
+        if (listed != null && going(b) && !listed.contains(b.id)) b,
+    ];
     final done = books.where((b) => (percents[b.id] ?? 0) >= 100).length;
     String place(PercolateBook b) => switch (percents[b.id] ?? 0) {
       0 => l10n.percolateNotStarted,
@@ -685,7 +874,26 @@ class PercolateGroupScreen extends StatelessWidget {
     };
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: PercolateBar(title: name),
+      appBar: PercolateBar(
+        title: name,
+        actions: [
+          if (books.isNotEmpty)
+            IconButton(
+              tooltip: l10n.percolateMore,
+              icon: const Icon(Icons.more_vert),
+              onPressed: () => percolateMenu(context, name, [
+                if (rest.isNotEmpty)
+                  (
+                    series
+                        ? l10n.percolateAddSeriesRest
+                        : l10n.percolateToBeReadAdd,
+                    () => _addRest(context, desk, rest),
+                  ),
+                (l10n.percolateDownloadAll, () => _keep(context, ref)),
+              ]),
+            ),
+        ],
+      ),
       body: Builder(
         builder: (context) => percolateMeasure(
           ListView(
@@ -703,6 +911,19 @@ class PercolateGroupScreen extends StatelessWidget {
                   style: percolateSoft(context).copyWith(fontSize: 15),
                 ),
               ),
+              if (next != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: PercolateMainButton(
+                    icon: next.hasAudio ? Icons.play_arrow : Icons.menu_book,
+                    label: (percents[next.id] ?? 0) > 0 || done > 0
+                        ? l10n.percolateContinueWith(next.title)
+                        : l10n.percolateStartWith(next.title),
+                    onPressed: () => next.hasAudio
+                        ? percolateListen(context, ref, next)
+                        : percolateRead(context, ref, next),
+                  ),
+                ),
               if (books.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -715,15 +936,23 @@ class PercolateGroupScreen extends StatelessWidget {
               PercolateRows(
                 children: [
                   for (final b in books)
-                    PercolateRow(
-                      leading: PercolateThumb(
-                        child: PercolateCover(api: api, book: b, label: false),
+                    PercolateHold(
+                      book: b,
+                      onOpen: () => onOpen(b),
+                      child: PercolateRow(
+                        leading: PercolateThumb(
+                          child: PercolateCover(
+                            api: api,
+                            book: b,
+                            label: false,
+                          ),
+                        ),
+                        title: series && b.sequence != null
+                            ? '${b.seriesLabel!.split('#').last}. ${b.title}'
+                            : b.title,
+                        subtitle: place(b),
+                        onTap: () => onOpen(b),
                       ),
-                      title: series && b.sequence != null
-                          ? '${b.seriesLabel!.split('#').last}. ${b.title}'
-                          : b.title,
-                      subtitle: place(b),
-                      onTap: () => onOpen(b),
                     ),
                 ],
               ),

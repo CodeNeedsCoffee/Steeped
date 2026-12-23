@@ -3397,18 +3397,6 @@ abstract class AppLocalizations {
   /// **'Something went wrong. Try again.'**
   String get percolateWentWrong;
 
-  /// No description provided for @percolateBack.
-  ///
-  /// In en, this message translates to:
-  /// **'Back 30 seconds'**
-  String get percolateBack;
-
-  /// No description provided for @percolateForward.
-  ///
-  /// In en, this message translates to:
-  /// **'Forward 30 seconds'**
-  String get percolateForward;
-
   /// No description provided for @percolatePlay.
   ///
   /// In en, this message translates to:
@@ -5692,7 +5680,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateSearchHint.
   ///
   /// In en, this message translates to:
-  /// **'Title, author or series'**
+  /// **'Title, author, series, narrator or tag'**
   String get percolateSearchHint;
 
   /// No description provided for @percolateCloseSearch.
@@ -6396,6 +6384,258 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign out and delete downloads'**
   String get percolateSignOutDelete;
+
+  /// No description provided for @percolateSlower.
+  ///
+  /// In en, this message translates to:
+  /// **'Slower'**
+  String get percolateSlower;
+
+  /// No description provided for @percolateFaster.
+  ///
+  /// In en, this message translates to:
+  /// **'Faster'**
+  String get percolateFaster;
+
+  /// No description provided for @percolateSleepLonger.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes, plural, =1{One more minute} other{{minutes} more minutes}}'**
+  String percolateSleepLonger(int minutes);
+
+  /// No description provided for @percolateSleepOther.
+  ///
+  /// In en, this message translates to:
+  /// **'Another length…'**
+  String get percolateSleepOther;
+
+  /// No description provided for @percolateSleepMinutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes'**
+  String get percolateSleepMinutes;
+
+  /// No description provided for @percolateSleepWrong.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter between 1 minute and 12 hours.'**
+  String get percolateSleepWrong;
+
+  /// No description provided for @percolateUndo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get percolateUndo;
+
+  /// No description provided for @percolateNotReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach the server.'**
+  String get percolateNotReached;
+
+  /// No description provided for @percolateNotAServer.
+  ///
+  /// In en, this message translates to:
+  /// **'That address isn\'t a Percolate server.'**
+  String get percolateNotAServer;
+
+  /// No description provided for @percolateNotDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t download the file.'**
+  String get percolateNotDownloaded;
+
+  /// No description provided for @percolateNotEveryChild.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t read every child account.'**
+  String get percolateNotEveryChild;
+
+  /// No description provided for @percolateUploadUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'The upload didn\'t finish.'**
+  String get percolateUploadUnfinished;
+
+  /// No description provided for @percolateDownloadedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One book downloaded} other{{count} books downloaded}}'**
+  String percolateDownloadedCount(int count);
+
+  /// No description provided for @percolateToBeRead.
+  ///
+  /// In en, this message translates to:
+  /// **'To be read'**
+  String get percolateToBeRead;
+
+  /// No description provided for @percolateToBeReadAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to To be read'**
+  String get percolateToBeReadAdd;
+
+  /// No description provided for @percolateToBeReadRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off To be read'**
+  String get percolateToBeReadRemove;
+
+  /// No description provided for @percolateToBeReadTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Read next'**
+  String get percolateToBeReadTop;
+
+  /// No description provided for @percolateToBeReadAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'On your To be read list'**
+  String get percolateToBeReadAdded;
+
+  /// No description provided for @percolateToBeReadRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Off your To be read list'**
+  String get percolateToBeReadRemoved;
+
+  /// No description provided for @percolateMarkFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark finished'**
+  String get percolateMarkFinished;
+
+  /// No description provided for @percolateMarkUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Mark not finished'**
+  String get percolateMarkUnfinished;
+
+  /// No description provided for @percolateMarkedFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked finished'**
+  String get percolateMarkedFinished;
+
+  /// No description provided for @percolateMarkedUnfinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Marked not finished'**
+  String get percolateMarkedUnfinished;
+
+  /// No description provided for @percolateStartOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over'**
+  String get percolateStartOver;
+
+  /// No description provided for @percolateStartOverTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Start over?'**
+  String get percolateStartOverTitle;
+
+  /// No description provided for @percolateStartOverBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Your place in {title} goes back to the start.'**
+  String percolateStartOverBody(String title);
+
+  /// No description provided for @percolateStartedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Back at the start'**
+  String get percolateStartedOver;
+
+  /// No description provided for @percolateShelvesExplained.
+  ///
+  /// In en, this message translates to:
+  /// **'A shelf is a list of books you name yourself. Audiobookshelf calls these playlists and collections.'**
+  String get percolateShelvesExplained;
+
+  /// No description provided for @percolateCancelDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel download'**
+  String get percolateCancelDownload;
+
+  /// No description provided for @percolateDownloadSize.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} takes up {size}.'**
+  String percolateDownloadSize(String title, String size);
+
+  /// No description provided for @percolateRemoveDownloadBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} stays in your library. To listen offline again you\'d have to download it again.'**
+  String percolateRemoveDownloadBody(String title);
+
+  /// No description provided for @percolateLastPlayed.
+  ///
+  /// In en, this message translates to:
+  /// **'Last opened'**
+  String get percolateLastPlayed;
+
+  /// No description provided for @percolateSortAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap again to turn it round'**
+  String get percolateSortAgain;
+
+  /// No description provided for @percolateReversed.
+  ///
+  /// In en, this message translates to:
+  /// **'Reversed'**
+  String get percolateReversed;
+
+  /// No description provided for @percolateToBeReadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One book added to To be read} other{{count} books added to To be read}}'**
+  String percolateToBeReadCount(int count);
+
+  /// No description provided for @percolateAddSeriesRest.
+  ///
+  /// In en, this message translates to:
+  /// **'Add the rest to To be read'**
+  String get percolateAddSeriesRest;
+
+  /// No description provided for @percolateDownloadAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Download all'**
+  String get percolateDownloadAll;
+
+  /// No description provided for @percolateAllDownloaded.
+  ///
+  /// In en, this message translates to:
+  /// **'They\'re all downloaded already.'**
+  String get percolateAllDownloaded;
+
+  /// No description provided for @percolateDownloadCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One book} other{{count} books}}, {size} in all.'**
+  String percolateDownloadCount(int count, String size);
+
+  /// No description provided for @percolateDownloadStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading'**
+  String get percolateDownloadStarted;
+
+  /// No description provided for @percolateContinueWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with {title}'**
+  String percolateContinueWith(String title);
+
+  /// No description provided for @percolateStartWith.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with {title}'**
+  String percolateStartWith(String title);
 }
 
 class _AppLocalizationsDelegate

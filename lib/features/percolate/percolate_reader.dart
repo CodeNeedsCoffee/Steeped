@@ -85,7 +85,11 @@ Future<void> openPercolateReader(
         overrides: [
           itemDetailProvider.overrideWith((ref, id) async => item),
           ebookRepositoryProvider.overrideWithValue(
-            PercolateEbookRepository(api, db),
+            PercolateEbookRepository(
+              api,
+              db,
+              downloads: ref.read(percolateDownloadsProvider),
+            ),
           ),
           progressRepositoryProvider.overrideWithValue(
             PercolateProgressRepository(api),
@@ -256,7 +260,12 @@ LibraryItemDetail percolateListeningItem(
 );
 
 class PercolateEbookRepository extends EbookRepository {
-  PercolateEbookRepository(this._api, AppDatabase db) : super(Dio(), db) {
+  PercolateEbookRepository(
+    this._api,
+    AppDatabase db, {
+    PercolateDownloads? downloads,
+  }) : _downloads = downloads,
+       super(Dio(), db) {
     _notes = PercolateNotes(
       _api,
       (key) async => (await (db.select(
@@ -271,6 +280,7 @@ class PercolateEbookRepository extends EbookRepository {
   }
 
   final PercolateApi _api;
+  final PercolateDownloads? _downloads;
   late final PercolateNotes _notes;
 
   @override
@@ -290,6 +300,12 @@ class PercolateEbookRepository extends EbookRepository {
       _notes.saveBookmarks(itemId, bookmarks);
 
   Future<File> _file(LibraryItemDetail item) async {
+    try {
+      final kept = await _downloads?.find(item.id);
+      if (kept?.ebook?.id == item.ebookFile!.ino) return File(kept!.ebookPath!);
+    } catch (_) {
+      // fetched as usual
+    }
     final docs = await getApplicationDocumentsDirectory();
     final dir = Directory('${docs.path}/percolate_ebooks');
     await dir.create(recursive: true);

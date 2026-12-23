@@ -1225,8 +1225,6 @@
   "percolateSearch": "Search",
   "percolateNoBooks": "No books to show yet.",
   "percolateWentWrong": "Something went wrong. Try again.",
-  "percolateBack": "Back 30 seconds",
-  "percolateForward": "Forward 30 seconds",
   "percolatePlay": "Play",
   "percolatePause": "Pause",
   "percolateSignOut": "Sign out",
@@ -1650,7 +1648,7 @@
   "percolateLength": "Length",
   "percolateShowList": "Show as a list",
   "percolateShowCovers": "Show as covers",
-  "percolateSearchHint": "Title, author or series",
+  "percolateSearchHint": "Title, author, series, narrator or tag",
   "percolateCloseSearch": "Close search",
   "percolateNoMatches": "Nothing matches. Remove a filter or try fewer words.",
   "percolateNoCollections": "No collections yet.",
@@ -1812,5 +1810,116 @@
     }
   },
   "percolateSignOutKeep": "Sign out, keep downloads",
-  "percolateSignOutDelete": "Sign out and delete downloads"
+  "percolateSignOutDelete": "Sign out and delete downloads",
+  "percolateSlower": "Slower",
+  "percolateFaster": "Faster",
+  "percolateSleepLonger": "{minutes, plural, =1{One more minute} other{{minutes} more minutes}}",
+  "@percolateSleepLonger": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "percolateSleepOther": "Another length…",
+  "percolateSleepMinutes": "Minutes",
+  "percolateSleepWrong": "Enter between 1 minute and 12 hours.",
+  "percolateUndo": "Undo",
+  "percolateNotReached": "Couldn't reach the server.",
+  "percolateNotAServer": "That address isn't a Percolate server.",
+  "percolateNotDownloaded": "Couldn't download the file.",
+  "percolateNotEveryChild": "Couldn't read every child account.",
+  "percolateUploadUnfinished": "The upload didn't finish.",
+  "percolateDownloadedCount": "{count, plural, =1{One book downloaded} other{{count} books downloaded}}",
+  "@percolateDownloadedCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "percolateToBeRead": "To be read",
+  "percolateToBeReadAdd": "Add to To be read",
+  "percolateToBeReadRemove": "Take off To be read",
+  "percolateToBeReadTop": "Read next",
+  "percolateToBeReadAdded": "On your To be read list",
+  "percolateToBeReadRemoved": "Off your To be read list",
+  "percolateMarkFinished": "Mark finished",
+  "percolateMarkUnfinished": "Mark not finished",
+  "percolateMarkedFinished": "Marked finished",
+  "percolateMarkedUnfinished": "Marked not finished",
+  "percolateStartOver": "Start over",
+  "percolateStartOverTitle": "Start over?",
+  "percolateStartOverBody": "Your place in {title} goes back to the start.",
+  "@percolateStartOverBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateStartedOver": "Back at the start",
+  "percolateShelvesExplained": "A shelf is a list of books you name yourself. Audiobookshelf calls these playlists and collections.",
+  "percolateCancelDownload": "Cancel download",
+  "percolateDownloadSize": "{title} takes up {size}.",
+  "@percolateDownloadSize": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateRemoveDownloadBody": "{title} stays in your library. To listen offline again you'd have to download it again.",
+  "@percolateRemoveDownloadBody": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateLastPlayed": "Last opened",
+  "percolateSortAgain": "Tap again to turn it round",
+  "percolateReversed": "Reversed",
+  "percolateToBeReadCount": "{count, plural, =1{One book added to To be read} other{{count} books added to To be read}}",
+  "@percolateToBeReadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "percolateAddSeriesRest": "Add the rest to To be read",
+  "percolateDownloadAll": "Download all",
+  "percolateAllDownloaded": "They're all downloaded already.",
+  "percolateDownloadCount": "{count, plural, =1{One book} other{{count} books}}, {size} in all.",
+  "@percolateDownloadCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "size": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateDownloadStarted": "Downloading",
+  "percolateContinueWith": "Continue with {title}",
+  "@percolateContinueWith": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateStartWith": "Start with {title}",
+  "@percolateStartWith": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  }
 }

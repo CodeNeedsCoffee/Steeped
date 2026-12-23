@@ -128,7 +128,8 @@ extension PercolateBookApi on PercolateApi {
       );
     List<String> named(String role) => [
       for (final p in people)
-        if ((p as Map)['role'] == role) (p['people'] as Map)['name'] as String,
+        if ((p as Map)['role'] == role)
+          if ((p['people'] as Map?)?['name'] case final String name) name,
     ];
     final series = (row?['book_series'] as List?)?.firstOrNull as Map?;
     return (

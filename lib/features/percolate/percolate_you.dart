@@ -206,7 +206,8 @@ class PercolateDownloadsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final downloads = ref.read(percolateDownloadsProvider);
-    int size(PercolateDownload d) => d.files.fold(0, (sum, f) => sum + f.size);
+    int size(PercolateDownload d) =>
+        d.everything.fold(0, (sum, f) => sum + f.size);
     return PercolatePage<List<PercolateDownload>>(
       title: l10n.percolateDownloads,
       load: downloads.all,

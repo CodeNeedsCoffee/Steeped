@@ -198,12 +198,32 @@ BuildContext _plain(BuildContext context) =>
     Navigator.of(context, rootNavigator: true).context;
 
 /// Says something briefly at the bottom of the screen.
-void percolateSay(BuildContext context, String text) {
+///
+/// [undo] adds a button that takes back what it speaks of.
+void percolateSay(
+  BuildContext context,
+  String text, {
+  Future<void> Function()? undo,
+}) {
   if (!context.mounted) return;
   // a short line on a tablet doesn't need its whole width
   final wide = MediaQuery.sizeOf(context).width >= percolateWide;
-  ScaffoldMessenger.of(context).showSnackBar(
+  final messenger = ScaffoldMessenger.of(context);
+  // what was said before gives way, and its undo with it
+  if (undo != null) messenger.clearSnackBars();
+  messenger.showSnackBar(
     SnackBar(
+      action: undo == null
+          ? null
+          : SnackBarAction(
+              label: context.l10n.percolateUndo,
+              textColor: percolateBookcase(_plain(context))
+                  ? Bookcase.onPaper
+                  : null,
+              onPressed: () => percolateTry(context, undo),
+            ),
+      persist: false,
+      duration: Duration(seconds: undo == null ? 4 : 7),
       behavior: SnackBarBehavior.floating,
       width: wide ? 480 : null,
       margin: wide ? null : const EdgeInsets.fromLTRB(16, 0, 16, 12),
@@ -494,25 +514,49 @@ Future<void> percolateMenu(
   BuildContext context,
   String title,
   List<PercolateDo> choices,
-) => percolateSheet<void>(
-  context,
-  (context) => PercolateSheet(
+) => percolateGroups(context, title, [(null, choices)]);
+
+/// The same in groups, each under a word saying what it is about, or just
+/// set apart. A group with nothing in it is left out.
+Future<void> percolateGroups(
+  BuildContext context,
+  String title,
+  List<(String?, List<PercolateDo>)> groups,
+) => percolateSheet<void>(context, (context) {
+  final shown = [
+    for (final g in groups)
+      if (g.$2.isNotEmpty) g,
+  ];
+  return PercolateSheet(
     title: title,
     child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (label, go) in choices)
-          PercolateRow(
-            title: label,
-            bold: false,
-            onTap: () {
-              Navigator.pop(context);
-              go();
-            },
-          ),
+        for (final (i, (name, choices)) in shown.indexed) ...[
+          if (name != null)
+            Padding(
+              padding: EdgeInsets.only(top: i == 0 ? 0 : 14, bottom: 2),
+              child: Semantics(
+                header: true,
+                child: Text(name, style: percolateSoft(context)),
+              ),
+            )
+          else if (i > 0)
+            const Divider(),
+          for (final (label, go) in choices)
+            PercolateRow(
+              title: label,
+              bold: false,
+              onTap: () {
+                Navigator.pop(context);
+                go();
+              },
+            ),
+        ],
       ],
     ),
-  ),
-);
+  );
+});
 
 /// A list of choices from the bottom of the screen; null when dismissed.
 Future<T?> percolatePick<T>(

@@ -201,7 +201,7 @@ class PercolateJam {
   Future<void> _apply(PercolateJamState shared) async {
     final handler = _ref.read(audioHandlerProvider);
     if (handler.player.speed != shared.rate) {
-      await _player.setSpeed(shared.rate);
+      await _player.setSpeed(shared.rate, shared: true);
     }
     await _player.seek(shared.positionAt(DateTime.now().add(_clock)));
     if (!shared.playing) {

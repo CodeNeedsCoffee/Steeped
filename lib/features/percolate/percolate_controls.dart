@@ -1,13 +1,20 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../core/audio/audio_handler_provider.dart';
 import '../../core/patch_icons.dart';
 import '../../core/theme/bookcase.dart';
 import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
+import '../player/data/playback_speed.dart';
+import '../player/data/sleep_timer_duration.dart';
+import '../player/state/playback_controller.dart';
+import '../settings/data/app_settings.dart';
+import '../settings/state/settings_providers.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_icons.dart';
@@ -26,8 +33,22 @@ String percolateClock(Duration d) {
 }
 
 /// 1.0×, 1.25×.
-String _times(double v) =>
-    '${v * 10 == (v * 10).roundToDouble() ? v.toStringAsFixed(1) : v}×';
+String _times(double v) {
+  final two = normalizePlaybackSpeed(v).toStringAsFixed(2);
+  return '${two.endsWith('0') ? two.substring(0, 3) : two}×';
+}
+
+AppSettings _settings(WidgetRef ref, {bool watch = false}) =>
+    (watch ? ref.watch(appSettingsProvider) : ref.read(appSettingsProvider))
+        .valueOrNull ??
+    const AppSettings();
+
+/// A small buzz under the finger, unless that is turned off.
+void _tick(WidgetRef ref) {
+  if (_settings(ref).hapticFeedbackEnabled) {
+    unawaited(HapticFeedback.lightImpact());
+  }
+}
 
 /// Rebuilds as the place in the book moves.
 class _Place extends ConsumerWidget {
@@ -56,27 +77,62 @@ class _Playing extends ConsumerWidget {
       stream: handler.playbackState,
       builder: (context, snapshot) {
         final playing = snapshot.data?.playing ?? false;
-        return builder(
-          playing,
-          () => unawaited(playing ? handler.pause() : handler.play()),
-        );
+        return builder(playing, () {
+          _tick(ref);
+          unawaited(playing ? handler.pause() : handler.play());
+        });
       },
     );
   }
 }
 
-Widget _skip(BuildContext context, WidgetRef ref, {required bool back}) =>
-    IconButton(
+/// Skips back or on by as much as the settings say, which it shows.
+Widget _skip(
+  BuildContext context,
+  WidgetRef ref, {
+  required bool back,
+  double size = 32,
+}) => Consumer(
+  builder: (context, ref, _) {
+    final settings = _settings(ref, watch: true);
+    final seconds = back
+        ? settings.jumpBackSeconds
+        : settings.jumpForwardSeconds;
+    return IconButton(
       tooltip: back
-          ? context.l10n.percolateBack
-          : context.l10n.percolateForward,
-      iconSize: 28,
+          ? context.l10n.rewindSeconds(seconds)
+          : context.l10n.forwardSeconds(seconds),
+      iconSize: size,
       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-      icon: Transform.flip(flipX: !back, child: const Icon(Icons.replay)),
-      onPressed: back
-          ? ref.read(audioHandlerProvider).rewind
-          : ref.read(audioHandlerProvider).fastForward,
+      icon: ExcludeSemantics(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Transform.flip(flipX: !back, child: const Icon(Icons.replay)),
+            Padding(
+              // the middle of the ring sits a little below the icon's own
+              padding: EdgeInsets.only(top: size * 0.09),
+              child: Text(
+                '$seconds',
+                textScaler: TextScaler.noScaling,
+                style: TextStyle(
+                  fontSize: size * (seconds > 99 ? 0.23 : 0.29),
+                  height: 1,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      onPressed: () {
+        _tick(ref);
+        final handler = ref.read(audioHandlerProvider);
+        unawaited(back ? handler.rewind() : handler.fastForward());
+      },
     );
+  },
+);
 
 /// The cover, title and chapter of the book playing.
 class _Now extends StatelessWidget {
@@ -388,22 +444,96 @@ class _SpeedButton extends ConsumerStatefulWidget {
 }
 
 class _SpeedButtonState extends ConsumerState<_SpeedButton> {
-  static const _speeds = [0.8, 1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
-
   @override
   Widget build(BuildContext context) {
     final player = ref.read(percolatePlayerProvider);
     return widget.builder(_times(player.speed), () async {
-      final to = await percolatePick<double>(
-        context,
-        [for (final v in _speeds) (v, _times(v))],
-        current: player.speed,
-        title: context.l10n.playbackSpeed,
-      );
-      if (to == null) return;
-      await player.setSpeed(to);
+      await percolateSheet<void>(context, (_) => _SpeedSheet(player: player));
       if (mounted) setState(() {});
     });
+  }
+}
+
+/// The usual speeds, and any other in small steps. Heard as it is changed.
+class _SpeedSheet extends StatefulWidget {
+  const _SpeedSheet({required this.player});
+
+  final PercolatePlayer player;
+
+  @override
+  State<_SpeedSheet> createState() => _SpeedSheetState();
+}
+
+class _SpeedSheetState extends State<_SpeedSheet> {
+  static const _usual = [0.8, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
+  late double _speed = widget.player.speed;
+
+  void _to(double value) {
+    final speed = normalizePlaybackSpeed(value);
+    setState(() => _speed = speed);
+    unawaited(widget.player.setSpeed(speed));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PercolateSheet(
+      title: l10n.playbackSpeed,
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                tooltip: l10n.percolateSlower,
+                iconSize: 28,
+                icon: const Icon(Icons.remove),
+                onPressed: _speed <= minPlaybackSpeed
+                    ? null
+                    : () => _to(_speed - 0.05),
+              ),
+              SizedBox(
+                width: 128,
+                child: Semantics(
+                  liveRegion: true,
+                  child: Text(
+                    _times(_speed),
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.headlineMedium!.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ),
+              IconButton(
+                tooltip: l10n.percolateFaster,
+                iconSize: 28,
+                icon: const Icon(Icons.add),
+                onPressed: _speed >= maxPlaybackSpeed
+                    ? null
+                    : () => _to(_speed + 0.05),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final v in _usual)
+                PercolateChip(
+                  label: _times(v),
+                  selected: v == _speed,
+                  onSelected: (_) => _to(v),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    );
   }
 }
 
@@ -441,18 +571,63 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
     }
   }
 
-  Future<void> _sleep(int? minutes) async {
+  @override
+  void initState() {
+    super.initState();
+    if (_settings(ref).keepScreenAwake) unawaited(_awake(on: true));
+  }
+
+  @override
+  void dispose() {
+    unawaited(_awake(on: false));
+    super.dispose();
+  }
+
+  static Future<void> _awake({required bool on}) async {
+    try {
+      await WakelockPlus.toggle(enable: on);
+    } catch (_) {
+      // the screen just dims as usual
+    }
+  }
+
+  Future<void> _sleep({required bool running}) async {
     final l10n = context.l10n;
-    final to = await percolatePick<int>(
-      context,
-      [
-        for (final m in const [15, 30, 45, 60]) (m, l10n.minutes(m)),
-        if (minutes != null) (0, l10n.cancelTimer),
+    final more = _settings(ref).sleepExtendMinutes;
+    const stop = 0, chapterEnd = -1, longer = -2, other = -3;
+    final to = await percolatePick<int>(context, [
+      if (running) ...[
+        (stop, l10n.cancelTimer),
+        (longer, l10n.percolateSleepLonger(more)),
       ],
-      current: minutes,
-      title: l10n.sleepTimer,
-    );
-    if (to != null) _player.sleep(to == 0 ? null : to);
+      if (_player.chapter >= 0) (chapterEnd, l10n.endOfChapter),
+      for (final m in const [5, 15, 30, 45, 60, 90]) (m, l10n.minutes(m)),
+      (other, l10n.percolateSleepOther),
+    ], title: l10n.sleepTimer);
+    if (to == null || !mounted) return;
+    final timer = _player.sleep;
+    switch (to) {
+      case stop:
+        timer.cancelSleepTimer();
+      case chapterEnd:
+        _player.sleepAtChapterEnd();
+      case longer:
+        timer.extendSleepTimer();
+      case other:
+        final typed = await percolateAsk(
+          context,
+          l10n.percolateSleepMinutes,
+          keyboard: TextInputType.number,
+        );
+        final minutes = typed == null ? null : parseSleepMinutes(typed);
+        if (minutes != null) {
+          timer.startSleepTimer(Duration(minutes: minutes));
+        } else if (typed != null && mounted) {
+          percolateSay(context, l10n.percolateSleepWrong);
+        }
+      default:
+        timer.startSleepTimer(Duration(minutes: to));
+    }
   }
 
   void _more(PercolateBook book, {required bool together}) {
@@ -493,7 +668,6 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
       listenable: Listenable.merge([
         _player.book,
         _player.trouble,
-        _player.sleepMinutes,
         jam.id,
         jam.people,
       ]),
@@ -501,7 +675,6 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
         final book = _player.book.value;
         if (book == null) return const Scaffold(appBar: PercolateBar());
         final together = jam.id.value != null;
-        final minutes = _player.sleepMinutes.value;
         return Scaffold(
           appBar: PercolateBar(
             actions: [
@@ -587,7 +760,7 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
-                                _skip(context, ref, back: true),
+                                _skip(context, ref, back: true, size: 40),
                                 _Playing(
                                   (playing, toggle) => PercolateRound(
                                     icon: playing
@@ -599,7 +772,7 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
                                     onPressed: toggle,
                                   ),
                                 ),
-                                _skip(context, ref, back: false),
+                                _skip(context, ref, back: false, size: 40),
                               ],
                             ),
                             if (together) const _Reactions(),
@@ -618,19 +791,9 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
                                   ),
                                 ),
                                 Expanded(
-                                  child: PercolateControl(
-                                    icon: minutes == null
-                                        ? Icons.bedtime_outlined
-                                        : Icons.bedtime,
-                                    label: minutes == null
-                                        ? l10n.percolateSleep
-                                        : l10n.minutes(minutes),
-                                    semantics: [
-                                      l10n.sleepTimer,
-                                      if (minutes != null)
-                                        l10n.minutes(minutes),
-                                    ].join(', '),
-                                    onTap: () => _sleep(minutes),
+                                  child: _SleepButton(
+                                    onTap: (running) =>
+                                        _sleep(running: running),
                                   ),
                                 ),
                                 if (_player.chapters.isNotEmpty)
@@ -685,6 +848,31 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
           ),
         );
       },
+    );
+  }
+}
+
+/// Opens the sleep timer, and counts down while it runs.
+class _SleepButton extends ConsumerWidget {
+  const _SleepButton({required this.onTap});
+
+  final void Function(bool running) onTap;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final left = ref.watch(sleepTimerRemainingProvider);
+    final atEnd = ref.watch(sleepTimerEndOfChapterProvider);
+    return PercolateControl(
+      icon: left == null ? Icons.bedtime_outlined : Icons.bedtime,
+      label: left == null ? l10n.percolateSleep : percolateClock(left),
+      semantics: [
+        l10n.sleepTimer,
+        if (atEnd) l10n.endOfChapter,
+        // not every second: a screen reader would never stop
+        if (left != null) l10n.minutes((left.inSeconds / 60).ceil()),
+      ].join(', '),
+      onTap: () => onTap(left != null),
     );
   }
 }

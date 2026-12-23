@@ -50,7 +50,7 @@ extension PercolateUploadApi on PercolateApi {
       return int.parse(res.headers.value('upload-offset') ?? '0');
     } on DioException catch (e) {
       throw PercolateException(
-        "Couldn't reach the server.",
+        percolateWords().percolateNotReached,
         e.response?.statusCode,
       );
     }
@@ -90,6 +90,6 @@ extension PercolateUploadApi on PercolateApi {
     } finally {
       await reader.close();
     }
-    throw PercolateException("The upload didn't finish.");
+    throw PercolateException(percolateWords().percolateUploadUnfinished);
   }
 }

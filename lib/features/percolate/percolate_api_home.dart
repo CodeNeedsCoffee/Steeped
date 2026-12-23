@@ -10,14 +10,6 @@ typedef PercolateReading = ({
   bool finished,
 });
 
-/// A named list of books someone keeps.
-typedef PercolateShelf = ({
-  String id,
-  String name,
-  String scope,
-  List<String> books,
-});
-
 /// Home, shelves, shared collections and other people's profiles.
 extension PercolateHomeApi on PercolateApi {
   /// My places, most recently moved first.
@@ -96,45 +88,6 @@ extension PercolateHomeApi on PercolateApi {
         },
       ),
   ];
-
-  // -- shelves ---------------------------------------------------------------
-
-  /// The shelves of [person] that I may see; my own by default.
-  Future<List<PercolateShelf>> shelves([String? person]) async => [
-    for (final r in await _rows(
-      'playlists?select=id,name,scope,playlist_items(book_id,ordinal)'
-      '&user_id=eq.${person ?? _me}&order=name',
-    ))
-      (
-        id: r['id'] as String,
-        name: r['name'] as String,
-        scope: r['scope'] as String,
-        books: [
-          for (final i in (r['playlist_items'] as List? ?? const []))
-            (i as Map)['book_id'] as String,
-        ],
-      ),
-  ];
-
-  Future<void> addShelf(String name) =>
-      _write('POST', 'playlists', {'user_id': _me, 'name': name});
-
-  Future<void> removeShelf(String id) =>
-      _write('DELETE', 'playlists?id=eq.$id');
-
-  Future<void> setShelfScope(String id, String scope) =>
-      _write('PATCH', 'playlists?id=eq.$id', {'scope': scope});
-
-  Future<void> setOnShelf(PercolateShelf shelf, String book, bool on) => on
-      ? _write('POST', 'playlist_items', {
-          'playlist_id': shelf.id,
-          'book_id': book,
-          'ordinal': shelf.books.length,
-        })
-      : _write(
-          'DELETE',
-          'playlist_items?playlist_id=eq.${shelf.id}&book_id=eq.$book',
-        );
 
   // -- profiles --------------------------------------------------------------
 

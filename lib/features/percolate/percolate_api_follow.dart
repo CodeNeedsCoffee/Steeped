@@ -42,19 +42,14 @@ extension PercolateFollowApi on PercolateApi {
     for (final r in await _rows(
       'book_people?select=role,people(id,name)&book_id=eq.$book&role=eq.author',
     ))
-      (
-        (r['people'] as Map)['id'] as String,
-        (r['people'] as Map)['name'] as String,
-        false,
-      ),
+      // a name the server won't show is null
+      if (r['people'] case {'id': final String id, 'name': final String name})
+        (id, name, false),
     for (final r in await _rows(
       'book_series?select=series(id,name)&book_id=eq.$book',
     ))
-      (
-        (r['series'] as Map)['id'] as String,
-        (r['series'] as Map)['name'] as String,
-        true,
-      ),
+      if (r['series'] case {'id': final String id, 'name': final String name})
+        (id, name, true),
   ];
 
   Future<void> follow(String id, {required bool series}) => _write(

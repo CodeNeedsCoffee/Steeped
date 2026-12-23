@@ -6,15 +6,20 @@ import 'package:just_audio/just_audio.dart' show PlayerException;
 
 import '../../core/audio/audio_handler_provider.dart';
 import '../../core/audio/steeped_audio_handler.dart';
+import '../../core/network/cellular_gate.dart';
 import '../../models/audio_track.dart';
 import '../../models/library_item_detail.dart';
+import '../player/data/sleep_timer_logic.dart';
 import '../player/state/playback_controller.dart';
+import '../settings/data/app_settings.dart';
+import '../settings/state/settings_providers.dart';
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
 import 'percolate_jam.dart';
 import 'percolate_outbox.dart';
 import 'percolate_providers.dart';
 import 'percolate_stats.dart';
+import 'percolate_words.dart';
 
 /// Why a book stopped playing by itself.
 enum PercolateTrouble { full, stopped }
@@ -39,11 +44,17 @@ class PercolatePlayer {
 
   List<PercolateFile> _files = const [];
 
-  /// Minutes the sleep timer was set for, or null when it is off.
-  final sleepMinutes = ValueNotifier<int?>(null);
+  /// Set to a book played to its end, until the screen has taken it up.
+  final finished = ValueNotifier<PercolateBook?>(null);
 
-  /// Kept while the app runs, so the next book plays at the same speed.
-  double speed = 1;
+  AppSettings get _settings =>
+      _ref.read(appSettingsProvider).valueOrNull ?? const AppSettings();
+
+  /// The speed of a listen-together session, which isn't my own choice.
+  double? _sharedSpeed;
+
+  /// The speed chosen last, remembered between books and app starts.
+  double get speed => _sharedSpeed ?? _settings.playbackSpeed;
 
   /// The loaded book's chapters. Empty offline or when the server has none.
   List<(String, Duration)> chapters = const [];
@@ -71,7 +82,6 @@ class PercolatePlayer {
     if (again != null) await play(again, _files, from: position);
   }
 
-  Timer? _sleeper;
   final _clock = ListeningClock();
   List<Duration> _lengths = const [];
   Timer? _saver;
@@ -113,20 +123,65 @@ class PercolatePlayer {
     await save();
   }
 
-  Future<void> setSpeed(double value) async {
-    speed = value;
+  /// [shared] when a listen-together session set it, which isn't remembered.
+  Future<void> setSpeed(double value, {bool shared = false}) async {
+    if (shared || _sharedSpeed != null) _sharedSpeed = value;
     await _handler.setSpeed(value);
+    if (_sharedSpeed != null) return;
+    try {
+      final now = await _ref.read(appSettingsProvider.future);
+      await _ref
+          .read(appSettingsProvider.notifier)
+          .save(now.copyWith(playbackSpeed: value));
+    } catch (_) {
+      // it still plays at that speed
+    }
   }
 
-  /// Pauses after [minutes]; null turns the timer off.
-  void sleep(int? minutes) {
-    _sleeper?.cancel();
-    sleepMinutes.value = minutes;
-    if (minutes == null) return;
-    _sleeper = Timer(Duration(minutes: minutes), () {
-      sleepMinutes.value = null;
-      if (isLoaded) unawaited(_handler.pause());
-    });
+  /// The sleep timer, shared with the rest of the app.
+  PlaybackController get sleep =>
+      _ref.read(playbackControllerProvider.notifier);
+
+  /// Pauses when the chapter playing now ends.
+  void sleepAtChapterEnd() {
+    if (chapter < 0) return;
+    if (stretch case (_, final end)?) {
+      sleep.startSleepTimerAtChapterEnd(at: end.inMilliseconds / 1000);
+    }
+  }
+
+  /// When playing stopped, to step back a little on carrying on.
+  DateTime? _pausedAt;
+
+  /// Steps back after a pause, if that is what the settings say.
+  Future<void> _stepBack() async {
+    final since = _pausedAt;
+    _pausedAt = null;
+    if (since == null ||
+        _busyMending ||
+        _ref.read(percolateJamProvider).id.value != null) {
+      return;
+    }
+    final by = autoRewindFor(
+      pausedFor: DateTime.now().difference(since),
+      baseSeconds: _settings.autoRewindSeconds,
+      scaleUp: _settings.autoRewindScale,
+    );
+    if (by == Duration.zero) return;
+    final to = position - by;
+    await seek(to.isNegative ? Duration.zero : to);
+  }
+
+  /// The book played to its end.
+  Future<void> _ended() async {
+    final done = book.value;
+    if (done == null || !isLoaded) return;
+    await save();
+    // without every length the server can't tell by itself
+    if (total == null) await _quiet(() => _api.setFinished(done.id, true));
+    // it would count as listening otherwise
+    await _handler.pause();
+    if (_ref.read(percolateJamProvider).id.value == null) finished.value = done;
   }
 
   /// Marks the place playing now.
@@ -140,11 +195,17 @@ class PercolatePlayer {
     List<PercolateFile> files, {
     Duration? from,
   }) async {
+    final local = await _downloads.find(next.id);
+    if (local == null && await cellularBlocks(_ref, CellularAction.stream)) {
+      // said here, not later by the other kind of server's player
+      _ref.read(cellularBlockNoticeProvider.notifier).state = null;
+      throw PercolateException(percolateWords().cellularStreamBlocked);
+    }
     await save();
     // Ends any Audiobookshelf playback first, so nothing of ours is ever
     // reported to that server.
     await _ref.read(playbackControllerProvider.notifier).closePlayer();
-    _handler.onItemFinished = save;
+    _handler.onItemFinished = () => unawaited(_ended());
     _handler.onPlayerError = _broke;
     _held = null;
     _mending++;
@@ -154,7 +215,8 @@ class PercolatePlayer {
     lent = files.any((f) => f.lent);
     _files = files;
 
-    final local = await _downloads.find(next.id);
+    _sharedSpeed = null;
+    finished.value = null;
     _streamed = local == null;
     _lengths = [for (final f in files) f.duration];
     await _load(next, files, local, from ?? await _place(next.id, local));
@@ -171,7 +233,10 @@ class PercolatePlayer {
       (playing) {
         if (playing && isLoaded) {
           _clock.start(book.value!.id, DateTime.now());
+          unawaited(_stepBack());
+          sleep.autoStartSleepTimer();
         } else {
+          _pausedAt = DateTime.now();
           unawaited(_saveSitting(stop: true));
           unawaited(save());
           unawaited(_quiet(_api.listeningStop));
@@ -186,6 +251,7 @@ class PercolatePlayer {
         unawaited(_quiet(_beat));
       }
     });
+    _pausedAt = null;
     unawaited(_handler.play());
     unawaited(_quiet(_beat));
   }
@@ -401,7 +467,7 @@ class PercolatePlayer {
   }
 
   Future<void> stop() async {
-    sleep(null);
+    sleep.cancelSleepTimer();
     // sent now, while the connection is still this account's
     await _saveSitting(stop: true);
     await save();
@@ -416,8 +482,7 @@ class PercolatePlayer {
 
   void dispose() {
     _saver?.cancel();
-    _sleeper?.cancel();
-    sleepMinutes.dispose();
+    finished.dispose();
     trouble.dispose();
     _playing?.cancel();
     book.dispose();

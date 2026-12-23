@@ -1998,12 +1998,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateWentWrong => 'Something went wrong. Try again.';
 
   @override
-  String get percolateBack => 'Back 30 seconds';
-
-  @override
-  String get percolateForward => 'Forward 30 seconds';
-
-  @override
   String get percolatePlay => 'Play';
 
   @override
@@ -3277,7 +3271,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateShowCovers => 'Show as covers';
 
   @override
-  String get percolateSearchHint => 'Title, author or series';
+  String get percolateSearchHint => 'Title, author, series, narrator or tag';
 
   @override
   String get percolateCloseSearch => 'Close search';
@@ -3725,4 +3719,173 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateSignOutDelete => 'Sign out and delete downloads';
+
+  @override
+  String get percolateSlower => 'Slower';
+
+  @override
+  String get percolateFaster => 'Faster';
+
+  @override
+  String percolateSleepLonger(int minutes) {
+    String _temp0 = intl.Intl.pluralLogic(
+      minutes,
+      locale: localeName,
+      other: '$minutes more minutes',
+      one: 'One more minute',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get percolateSleepOther => 'Another length…';
+
+  @override
+  String get percolateSleepMinutes => 'Minutes';
+
+  @override
+  String get percolateSleepWrong => 'Enter between 1 minute and 12 hours.';
+
+  @override
+  String get percolateUndo => 'Undo';
+
+  @override
+  String get percolateNotReached => 'Couldn\'t reach the server.';
+
+  @override
+  String get percolateNotAServer => 'That address isn\'t a Percolate server.';
+
+  @override
+  String get percolateNotDownloaded => 'Couldn\'t download the file.';
+
+  @override
+  String get percolateNotEveryChild => 'Couldn\'t read every child account.';
+
+  @override
+  String get percolateUploadUnfinished => 'The upload didn\'t finish.';
+
+  @override
+  String percolateDownloadedCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books downloaded',
+      one: 'One book downloaded',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get percolateToBeRead => 'To be read';
+
+  @override
+  String get percolateToBeReadAdd => 'Add to To be read';
+
+  @override
+  String get percolateToBeReadRemove => 'Take off To be read';
+
+  @override
+  String get percolateToBeReadTop => 'Read next';
+
+  @override
+  String get percolateToBeReadAdded => 'On your To be read list';
+
+  @override
+  String get percolateToBeReadRemoved => 'Off your To be read list';
+
+  @override
+  String get percolateMarkFinished => 'Mark finished';
+
+  @override
+  String get percolateMarkUnfinished => 'Mark not finished';
+
+  @override
+  String get percolateMarkedFinished => 'Marked finished';
+
+  @override
+  String get percolateMarkedUnfinished => 'Marked not finished';
+
+  @override
+  String get percolateStartOver => 'Start over';
+
+  @override
+  String get percolateStartOverTitle => 'Start over?';
+
+  @override
+  String percolateStartOverBody(String title) {
+    return 'Your place in $title goes back to the start.';
+  }
+
+  @override
+  String get percolateStartedOver => 'Back at the start';
+
+  @override
+  String get percolateShelvesExplained =>
+      'A shelf is a list of books you name yourself. Audiobookshelf calls these playlists and collections.';
+
+  @override
+  String get percolateCancelDownload => 'Cancel download';
+
+  @override
+  String percolateDownloadSize(String title, String size) {
+    return '$title takes up $size.';
+  }
+
+  @override
+  String percolateRemoveDownloadBody(String title) {
+    return '$title stays in your library. To listen offline again you\'d have to download it again.';
+  }
+
+  @override
+  String get percolateLastPlayed => 'Last opened';
+
+  @override
+  String get percolateSortAgain => 'Tap again to turn it round';
+
+  @override
+  String get percolateReversed => 'Reversed';
+
+  @override
+  String percolateToBeReadCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books added to To be read',
+      one: 'One book added to To be read',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get percolateAddSeriesRest => 'Add the rest to To be read';
+
+  @override
+  String get percolateDownloadAll => 'Download all';
+
+  @override
+  String get percolateAllDownloaded => 'They\'re all downloaded already.';
+
+  @override
+  String percolateDownloadCount(int count, String size) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count books',
+      one: 'One book',
+    );
+    return '$_temp0, $size in all.';
+  }
+
+  @override
+  String get percolateDownloadStarted => 'Downloading';
+
+  @override
+  String percolateContinueWith(String title) {
+    return 'Continue with $title';
+  }
+
+  @override
+  String percolateStartWith(String title) {
+    return 'Start with $title';
+  }
 }
