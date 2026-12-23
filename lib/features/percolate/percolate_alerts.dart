@@ -40,9 +40,7 @@ class PercolateAlertsScreen extends StatelessWidget {
         Future<void> choose(String kind, bool on) => act(() async {
           if (on && !await percolateRegisterPush(api, push)) {
             if (context.mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text(l10n.percolateAlertsBlocked)),
-              );
+              percolateSay(context, l10n.percolateAlertsBlocked);
             }
             return;
           }
@@ -51,21 +49,19 @@ class PercolateAlertsScreen extends StatelessWidget {
           );
         });
 
-        return ListView(
-          children: [
-            if (!data.available)
-              ListTile(
-                leading: const Icon(Icons.info_outline),
-                title: Text(l10n.percolateAlertsUnavailable),
-              ),
-            for (final (kind, label) in kinds)
-              SwitchListTile(
-                title: Text(label),
-                value: data.chosen.contains(kind),
-                onChanged: data.available ? (v) => choose(kind, v) : null,
-              ),
-          ],
-        );
+        return [
+          if (!data.available) PercolateNote(l10n.percolateAlertsUnavailable),
+          PercolateRows(
+            children: [
+              for (final (kind, label) in kinds)
+                SwitchListTile(
+                  title: Text(label),
+                  value: data.chosen.contains(kind),
+                  onChanged: data.available ? (v) => choose(kind, v) : null,
+                ),
+            ],
+          ),
+        ];
       },
     );
   }

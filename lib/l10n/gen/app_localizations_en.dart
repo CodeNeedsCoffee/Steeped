@@ -2646,6 +2646,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Open a book to follow its author or series.';
 
   @override
+  String get percolateNoneToFollow =>
+      'This book has no author or series to follow.';
+
+  @override
   String get percolateUnfollow => 'Unfollow';
 
   @override
@@ -3535,6 +3539,35 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String percolateStreakNotToday(int days) {
     return '$days day streak, nothing yet today';
+  }
+
+  @override
+  String get percolatePairCodeTitle => 'Sign-in code';
+
+  @override
+  String get percolateSyncTitle => 'Audio and ebook';
+
+  @override
+  String get percolateUnread => 'Unread';
+
+  @override
+  String get percolateNewWish => 'Add to your wish list';
+
+  @override
+  String get percolateReadingNow => 'Reading now';
+
+  @override
+  String get percolateInvitesMade => 'Invites you\'ve made';
+
+  @override
+  String get percolateChange => 'Change';
+
+  @override
+  String get percolateRemoveShelf => 'Delete this shelf?';
+
+  @override
+  String percolateRemoveShelfBody(String name) {
+    return '$name goes away. Its books stay in your library.';
   }
 
   @override

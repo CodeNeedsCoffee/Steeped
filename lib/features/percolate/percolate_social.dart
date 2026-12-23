@@ -94,9 +94,9 @@ class PercolateTogetherState extends State<PercolateTogether> {
   }
 
   Future<void> _newCircle() async {
-    final made = await showDialog<(String, bool)>(
-      context: context,
-      builder: (_) => const _NewCircle(),
+    final made = await percolateSheet<(String, bool)>(
+      context,
+      (_) => const _NewCircle(),
     );
     if (made == null) return;
     await _act?.call(() => api.createCircle(made.$1, open: made.$2));
@@ -440,64 +440,64 @@ class PercolateWishesScreen extends StatelessWidget {
     return PercolatePage<List<PercolateWish>>(
       title: l10n.percolateWishes,
       load: api.wishes,
-      builder: (context, wishes, act) => ListView(
-        children: [
-          ListTile(
-            leading: const Icon(Icons.add),
-            title: Text(l10n.percolateAdd),
-            onTap: () async {
-              final wish = await showDialog<(String, String, String, bool)>(
-                context: context,
-                builder: (_) => const _NewWish(),
-              );
-              if (wish == null) return;
-              await act(
-                () => api.addWish(
-                  title: wish.$1,
-                  author: wish.$2,
-                  format: wish.$3,
-                  shared: wish.$4,
-                ),
-              );
-            },
-          ),
-          if (wishes.isEmpty) ListTile(title: Text(l10n.percolateNoWishes)),
-          for (final w in wishes)
+      builder: (context, wishes, act) => [
+        if (wishes.isEmpty) PercolateNote(l10n.percolateNoWishes),
+        PercolateRows(
+          children: [
             ListTile(
-              title: Text(
-                w.title,
-                style: w.got
-                    ? const TextStyle(decoration: TextDecoration.lineThrough)
-                    : null,
-              ),
-              subtitle: Text(
-                [
+              leading: const Icon(Icons.add),
+              title: Text(l10n.percolateAdd),
+              onTap: () async {
+                final wish =
+                    await percolateSheet<(String, String, String, bool)>(
+                      context,
+                      (_) => const _NewWish(),
+                    );
+                if (wish == null) return;
+                await act(
+                  () => api.addWish(
+                    title: wish.$1,
+                    author: wish.$2,
+                    format: wish.$3,
+                    shared: wish.$4,
+                  ),
+                );
+              },
+            ),
+            for (final w in wishes)
+              PercolateRow(
+                leading: w.owner == null
+                    ? null
+                    : PercolateAvatar(w.owner!, size: 32),
+                title: w.title,
+                struck: w.got,
+                subtitle: [
                   if (w.author.isNotEmpty) w.author,
                   percolateFormat(l10n, w.format),
                   if (w.owner != null) w.owner!,
                 ].join(', '),
+                trailing: w.owner != null
+                    ? null
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Checkbox(
+                            value: w.got,
+                            semanticLabel: l10n.percolateGot,
+                            onChanged: (v) =>
+                                act(() => api.markWish(w.id, got: v ?? false)),
+                          ),
+                          IconButton(
+                            tooltip: l10n.percolateRemove,
+                            icon: const Icon(Icons.close),
+                            onPressed: () => act(() => api.deleteWish(w.id)),
+                          ),
+                        ],
+                      ),
               ),
-              trailing: w.owner != null
-                  ? null
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Checkbox(
-                          value: w.got,
-                          semanticLabel: l10n.percolateGot,
-                          onChanged: (v) =>
-                              act(() => api.markWish(w.id, got: v ?? false)),
-                        ),
-                        IconButton(
-                          tooltip: l10n.percolateRemove,
-                          icon: const Icon(Icons.close),
-                          onPressed: () => act(() => api.deleteWish(w.id)),
-                        ),
-                      ],
-                    ),
-            ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -514,40 +514,34 @@ class _NewCircleState extends State<_NewCircle> {
   var _open = true;
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-    title: Text(context.l10n.percolateNewCircle),
-    content: Column(
-      mainAxisSize: MainAxisSize.min,
+  Widget build(BuildContext context) => PercolateSheet(
+    title: context.l10n.percolateNewCircle,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         TextField(
           autofocus: true,
           maxLength: 100,
           decoration: InputDecoration(
             labelText: context.l10n.percolateCircleName,
+            counterText: '',
           ),
-          onChanged: (v) => _name = v,
+          onChanged: (v) => setState(() => _name = v),
         ),
         SwitchListTile(
           title: Text(context.l10n.percolateOpenCircle),
           value: _open,
           onChanged: (v) => setState(() => _open = v),
         ),
+        const SizedBox(height: 12),
+        PercolateMainButton(
+          label: context.l10n.percolateAdd,
+          onPressed: _name.trim().isEmpty
+              ? null
+              : () => Navigator.pop(context, (_name.trim(), _open)),
+        ),
       ],
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-      ),
-      TextButton(
-        onPressed: () {
-          if (_name.trim().isNotEmpty) {
-            Navigator.pop(context, (_name.trim(), _open));
-          }
-        },
-        child: Text(context.l10n.percolateAdd),
-      ),
-    ],
   );
 }
 
@@ -567,67 +561,56 @@ class _NewWishState extends State<_NewWish> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              autofocus: true,
-              maxLength: 500,
-              decoration: InputDecoration(labelText: l10n.percolateWishTitle),
-              onChanged: (v) => _title = v,
+    return PercolateSheet(
+      title: l10n.percolateNewWish,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            autofocus: true,
+            maxLength: 500,
+            decoration: InputDecoration(
+              labelText: l10n.percolateWishTitle,
+              counterText: '',
             ),
-            TextField(
-              decoration: InputDecoration(labelText: l10n.percolateWishAuthor),
-              onChanged: (v) => _author = v,
-            ),
-            Wrap(
-              spacing: 8,
-              children: [
-                for (final f in {
-                  for (final f in const [
-                    'audiobook',
-                    'ebook',
-                    'print',
-                    'comic',
-                  ])
-                    f: percolateFormat(l10n, f),
-                }.entries)
-                  ChoiceChip(
-                    label: Text(f.value),
-                    selected: _format == f.key,
-                    onSelected: (_) => setState(() => _format = f.key),
-                  ),
-              ],
-            ),
-            SwitchListTile(
-              title: Text(l10n.percolateShareWish),
-              value: _shared,
-              onChanged: (v) => setState(() => _shared = v),
-            ),
-          ],
-        ),
+            onChanged: (v) => setState(() => _title = v),
+          ),
+          const SizedBox(height: 8),
+          TextField(
+            decoration: InputDecoration(labelText: l10n.percolateWishAuthor),
+            onChanged: (v) => _author = v,
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final f in const ['audiobook', 'ebook', 'print', 'comic'])
+                PercolateChip(
+                  label: percolateFormat(l10n, f),
+                  selected: _format == f,
+                  onSelected: (_) => setState(() => _format = f),
+                ),
+            ],
+          ),
+          SwitchListTile(
+            title: Text(l10n.percolateShareWish),
+            value: _shared,
+            onChanged: (v) => setState(() => _shared = v),
+          ),
+          const SizedBox(height: 12),
+          PercolateMainButton(
+            label: l10n.percolateAdd,
+            onPressed: _title.trim().isEmpty
+                ? null
+                : () => Navigator.pop(context, (
+                    _title.trim(),
+                    _author.trim(),
+                    _format,
+                    _shared,
+                  )),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-        ),
-        TextButton(
-          onPressed: () {
-            if (_title.trim().isNotEmpty) {
-              Navigator.pop(context, (
-                _title.trim(),
-                _author.trim(),
-                _format,
-                _shared,
-              ));
-            }
-          },
-          child: Text(l10n.percolateAdd),
-        ),
-      ],
     );
   }
 }
@@ -703,12 +686,9 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
   }
 
   Future<void> _write(double? mine, _Act act) async {
-    final made = await showModalBottomSheet<(String, bool)>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) => _WritePost(canHide: mine != null),
+    final made = await percolateSheet<(String, bool)>(
+      context,
+      (_) => _WritePost(canHide: mine != null),
     );
     if (made == null) return;
     await act(
@@ -723,19 +703,7 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
   Future<void> _invite() => percolateTry(context, () async {
     final code = await api.circleInvite(circle.id);
     if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(context.l10n.percolateInviteAsk),
-        content: SelectableText(code),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(MaterialLocalizations.of(context).okButtonLabel),
-          ),
-        ],
-      ),
-    );
+    await percolateShow(context, context.l10n.percolateInviteAsk, code);
   });
 
   void _more() {
@@ -1045,7 +1013,6 @@ class _WritePostState extends State<_WritePost> {
           ),
           if (widget.canHide)
             SwitchListTile(
-              contentPadding: EdgeInsets.zero,
               title: Text(l10n.percolateHideUntil),
               value: _hide,
               onChanged: (v) => setState(() => _hide = v),

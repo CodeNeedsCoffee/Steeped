@@ -21,53 +21,55 @@ class PercolateMembersScreen extends StatelessWidget {
     return PercolatePage<List<(String, String, String)>>(
       title: l10n.percolateMembers,
       load: () => api.circleMembers(circle.id),
-      builder: (context, members, act) => ListView(
-        children: [
-          for (final (id, name, role) in members)
-            ListTile(
-              leading: const Icon(Icons.person_outline),
-              title: Text(name),
-              subtitle: switch (role) {
-                'owner' => Text(l10n.percolateOwner),
-                'moderator' => Text(l10n.percolateModerator),
-                _ => null,
-              },
-              trailing: !circle.owned || role == 'owner'
-                  ? null
-                  : PopupMenuButton<void>(
-                      itemBuilder: (_) => [
-                        PopupMenuItem(
-                          onTap: () => act(
-                            () => api.setModerator(
-                              circle.id,
-                              id,
-                              role != 'moderator',
-                            ),
-                          ),
-                          child: Text(
+      builder: (context, members, act) => [
+        PercolateRows(
+          children: [
+            for (final (id, name, role) in members)
+              PercolateRow(
+                leading: PercolateAvatar(name),
+                title: name,
+                subtitle: switch (role) {
+                  'owner' => l10n.percolateOwner,
+                  'moderator' => l10n.percolateModerator,
+                  _ => null,
+                },
+                trailing: !circle.owned || role == 'owner'
+                    ? null
+                    : PercolateMore(
+                        onPressed: () => percolateMenu(context, name, [
+                          (
                             role == 'moderator'
                                 ? l10n.percolateMakeMember
                                 : l10n.percolateMakeModerator,
+                            () => act(
+                              () => api.setModerator(
+                                circle.id,
+                                id,
+                                role != 'moderator',
+                              ),
+                            ),
                           ),
-                        ),
-                        PopupMenuItem(
-                          onTap: () async {
-                            if (await percolateConfirm(
-                              context,
-                              title: l10n.percolateRemoveMember(name),
-                              body: l10n.percolateRemoveMemberBody,
-                              action: l10n.percolateTakeOut,
-                            )) {
-                              await act(() => api.removeMember(circle.id, id));
-                            }
-                          },
-                          child: Text(l10n.percolateTakeOut),
-                        ),
-                      ],
-                    ),
-            ),
-        ],
-      ),
+                          (
+                            l10n.percolateTakeOut,
+                            () async {
+                              if (await percolateConfirm(
+                                context,
+                                title: l10n.percolateRemoveMember(name),
+                                body: l10n.percolateRemoveMemberBody,
+                                action: l10n.percolateTakeOut,
+                              )) {
+                                await act(
+                                  () => api.removeMember(circle.id, id),
+                                );
+                              }
+                            },
+                          ),
+                        ]),
+                      ),
+              ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -84,41 +86,47 @@ class PercolateReportsScreen extends StatelessWidget {
     return PercolatePage<List<PercolateReport>>(
       title: l10n.percolateReports,
       load: api.reportsToHandle,
-      builder: (context, reports, act) => ListView(
-        children: [
-          if (reports.isEmpty) ListTile(title: Text(l10n.percolateNoReports)),
-          for (final r in reports)
-            ListTile(
-              isThreeLine: true,
-              title: Text(r.content ?? l10n.percolateContentGone),
-              subtitle: Text(
-                [?r.author, l10n.percolateReportedBecause(r.reason)].join('\n'),
-              ),
-              trailing: PopupMenuButton<void>(
-                itemBuilder: (_) => [
-                  PopupMenuItem(
-                    onTap: () => act(() => api.resolveReport(r.id)),
-                    child: Text(l10n.percolateHandled),
+      builder: (context, reports, act) => [
+        if (reports.isEmpty)
+          PercolateNote(l10n.percolateNoReports)
+        else
+          PercolateRows(
+            children: [
+              for (final r in reports)
+                PercolateRow(
+                  title: r.content ?? l10n.percolateContentGone,
+                  bold: false,
+                  subtitle: [
+                    ?r.author,
+                    l10n.percolateReportedBecause(r.reason),
+                  ].join('\n'),
+                  trailing: PercolateMore(
+                    onPressed: () =>
+                        percolateMenu(context, l10n.percolateReport, [
+                          (
+                            l10n.percolateHandled,
+                            () => act(() => api.resolveReport(r.id)),
+                          ),
+                          if (r.content != null)
+                            (
+                              l10n.percolateRemoveContent,
+                              () async {
+                                if (await percolateConfirm(
+                                  context,
+                                  title: l10n.percolateRemoveContent,
+                                  body: l10n.percolateRemoveContentBody,
+                                  action: l10n.percolateTakeOut,
+                                )) {
+                                  await act(() => api.removeReported(r.id));
+                                }
+                              },
+                            ),
+                        ]),
                   ),
-                  if (r.content != null)
-                    PopupMenuItem(
-                      onTap: () async {
-                        if (await percolateConfirm(
-                          context,
-                          title: l10n.percolateRemoveContent,
-                          body: l10n.percolateRemoveContentBody,
-                          action: l10n.percolateTakeOut,
-                        )) {
-                          await act(() => api.removeReported(r.id));
-                        }
-                      },
-                      child: Text(l10n.percolateRemoveContent),
-                    ),
-                ],
-              ),
-            ),
-        ],
-      ),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }
@@ -139,6 +147,7 @@ Future<void> percolateOfferProgress(
     title: l10n.percolateShareProgressCircle,
     body: l10n.percolateShareProgressCircleBody(book.$2),
     action: l10n.percolateShare,
+    danger: false,
   )) {
     await api.setProgressShare(mine, circle: circle, on: true);
   }

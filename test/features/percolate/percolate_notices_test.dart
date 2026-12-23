@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
+import 'package:steeped/features/percolate/percolate_look.dart';
 import 'package:steeped/features/percolate/percolate_notices.dart';
 import 'package:steeped/l10n/l10n.dart';
 
@@ -36,7 +37,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Ana wants to be friends'), findsOneWidget);
-    expect(find.byType(ListTile), findsOneWidget);
+    expect(find.byType(PercolateRow), findsOneWidget);
     expect(api.marked, isTrue);
   });
 }

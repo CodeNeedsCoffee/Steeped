@@ -586,11 +586,13 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                 Wrap(
                   children: [
                     TextButton(
+                      style: percolateFlush,
                       onPressed: () =>
                           act(() => api.decideSuggestion(id, true)),
                       child: Text(l10n.percolateAccept),
                     ),
                     TextButton(
+                      style: percolateFlush,
                       onPressed: () =>
                           act(() => api.decideSuggestion(id, false)),
                       child: Text(l10n.percolateDecline),
@@ -661,14 +663,14 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
         Wrap(
           spacing: 8,
           children: [
-            FilterChip(
-              label: Text(l10n.percolateMine),
+            PercolateChip(
+              label: l10n.percolateMine,
               selected: data.choices.own,
               onSelected: (v) =>
                   act(() => api.setPreference('show_own_highlights', v)),
             ),
-            FilterChip(
-              label: Text(l10n.percolateOthers),
+            PercolateChip(
+              label: l10n.percolateOthers,
               selected: data.choices.others,
               onSelected: (v) =>
                   act(() => api.setPreference('show_others_highlights', v)),
@@ -946,28 +948,33 @@ class PercolateProgressSharesScreen extends StatelessWidget {
       ),
       builder: (context, data, act) {
         final (shares, friends, circles) = data;
-        return ListView(
-          children: [
-            if (friends.isEmpty && circles.isEmpty)
-              ListTile(title: Text(l10n.percolateNoFriends)),
-            for (final f in friends)
-              SwitchListTile(
-                title: Text(f.name),
-                value: shares.contains(f.id),
-                onChanged: (v) => act(
-                  () => api.setProgressShare(book.id, friend: f.id, on: v),
+        if (friends.isEmpty && circles.isEmpty) {
+          return [PercolateNote(l10n.percolateNoFriends)];
+        }
+        return [
+          PercolateRows(
+            children: [
+              for (final f in friends)
+                SwitchListTile(
+                  secondary: PercolateAvatar(f.name, size: 32),
+                  title: Text(f.name),
+                  value: shares.contains(f.id),
+                  onChanged: (v) => act(
+                    () => api.setProgressShare(book.id, friend: f.id, on: v),
+                  ),
                 ),
-              ),
-            for (final c in circles)
-              SwitchListTile(
-                title: Text(c.name),
-                value: shares.contains(c.id),
-                onChanged: (v) => act(
-                  () => api.setProgressShare(book.id, circle: c.id, on: v),
+              for (final c in circles)
+                SwitchListTile(
+                  secondary: PercolateAvatar(c.name, size: 32),
+                  title: Text(c.name),
+                  value: shares.contains(c.id),
+                  onChanged: (v) => act(
+                    () => api.setProgressShare(book.id, circle: c.id, on: v),
+                  ),
                 ),
-              ),
-          ],
-        );
+            ],
+          ),
+        ];
       },
     );
   }
@@ -990,24 +997,27 @@ class PercolateFollowScreen extends StatelessWidget {
     return PercolatePage<(List<(String, String, bool)>, List<PercolateFollow>)>(
       title: l10n.percolateNewReleases,
       load: () async => (await api.followable(book.id), await api.follows()),
-      builder: (context, data, act) => ListView(
-        children: [
-          for (final (id, name, series) in data.$1)
-            if (data.$2
-                    .where((f) => f.person == id || f.series == id)
-                    .firstOrNull
-                case final follow)
-              SwitchListTile(
-                title: Text(l10n.percolateFollow(name)),
-                value: follow != null,
-                onChanged: (v) => act(
-                  () => v
-                      ? api.follow(id, series: series)
-                      : api.unfollow(follow!.id),
+      builder: (context, data, act) => [
+        if (data.$1.isEmpty) PercolateNote(l10n.percolateNoneToFollow),
+        PercolateRows(
+          children: [
+            for (final (id, name, series) in data.$1)
+              if (data.$2
+                      .where((f) => f.person == id || f.series == id)
+                      .firstOrNull
+                  case final follow)
+                SwitchListTile(
+                  title: Text(l10n.percolateFollow(name)),
+                  value: follow != null,
+                  onChanged: (v) => act(
+                    () => v
+                        ? api.follow(id, series: series)
+                        : api.unfollow(follow!.id),
+                  ),
                 ),
-              ),
-        ],
-      ),
+          ],
+        ),
+      ],
     );
   }
 }
@@ -1097,7 +1107,7 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
               ?f.year?.toString(),
             ].where((s) => s.isNotEmpty).join(' · '),
           ),
-      ]);
+      ], title: l10n.percolateLookUp);
       if (pick == null) return;
       var about = pick.description;
       if (about.isEmpty && pick.source == 'openlibrary') {
@@ -1260,104 +1270,144 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
     ),
   );
 
+  /// Looks like a field, and opens a list to choose from.
+  Widget _choice(String label, String value, {required VoidCallback onTap}) =>
+      Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: onTap,
+            child: InputDecorator(
+              decoration: InputDecoration(
+                labelText: label,
+                suffixIcon: const Icon(Icons.expand_more),
+              ),
+              // the colours of the paper it's on, not of the page around it
+              child: Builder(
+                builder: (context) =>
+                    Text(value, style: Theme.of(context).textTheme.bodyLarge),
+              ),
+            ),
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: PercolateBar(title: l10n.percolateEditDetails),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            _field(_title, l10n.percolateTitleField),
-            if (_canLookUp)
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  onPressed: _busy ? null : _lookUp,
-                  child: Text(l10n.percolateLookUp),
-                ),
-              ),
-            _field(_subtitle, l10n.percolateSubtitleField),
-            if (_credits != null) ...[
-              _field(_authors, l10n.percolateAuthorsField, lines: 5),
-              _field(_narrators, l10n.percolateNarratorsField, lines: 5),
-              _field(_series, l10n.percolateSeriesField),
-              _field(
-                _number,
-                l10n.percolateSeriesNumber,
-                keyboard: TextInputType.number,
-              ),
-            ],
-            _field(_description, l10n.percolateDescriptionField, lines: 6),
-            _field(_language, l10n.percolateLanguageField),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.percolateAudienceField),
-              subtitle: Text(
-                _audience == null
-                    ? l10n.percolateNotSaid
-                    : percolateAudience(l10n, _audience!),
-              ),
-              onTap: () async {
-                final choice = await percolatePick<String>(context, [
-                  ('', l10n.percolateNotSaid),
-                  for (final a in percolateAudiences)
-                    (a, percolateAudience(l10n, a)),
-                ]);
-                if (choice != null) {
-                  setState(() => _audience = choice.isEmpty ? null : choice);
-                }
-              },
-            ),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.percolateSpiceField),
-              subtitle: Text(
-                _spice == null
-                    ? l10n.percolateNotSaid
-                    : percolateSpice(l10n, _spice!),
-              ),
-              onTap: () async {
-                final choice = await percolatePick<int>(context, [
-                  (-1, l10n.percolateNotSaid),
-                  for (var i = 0; i <= 5; i++) (i, percolateSpice(l10n, i)),
-                ]);
-                if (choice != null) {
-                  setState(() => _spice = choice < 0 ? null : choice);
-                }
-              },
-            ),
-            _field(
-              _age,
-              l10n.percolateAgeField,
-              keyboard: TextInputType.number,
-            ),
-            if (widget.owner) ...[
-              _field(_tags, l10n.percolateTagsField),
-              PercolateHeading(l10n.percolateWarnings),
-              for (final MapEntry(:key, :value) in d.warningNames.entries)
-                CheckboxListTile(
-                  title: Text(value),
-                  value: _warnings.contains(key),
-                  onChanged: (v) => setState(
-                    () =>
-                        v == true ? _warnings.add(key) : _warnings.remove(key),
+      body: Builder(
+        builder: (context) => percolateList(context, [
+          PercolatePad(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _field(_title, l10n.percolateTitleField),
+                if (_canLookUp)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton(
+                      style: percolateFlush,
+                      onPressed: _busy ? null : _lookUp,
+                      child: Text(l10n.percolateLookUp),
+                    ),
                   ),
+                _field(_subtitle, l10n.percolateSubtitleField),
+                if (_credits != null) ...[
+                  _field(_authors, l10n.percolateAuthorsField, lines: 5),
+                  _field(_narrators, l10n.percolateNarratorsField, lines: 5),
+                  _field(_series, l10n.percolateSeriesField),
+                  _field(
+                    _number,
+                    l10n.percolateSeriesNumber,
+                    keyboard: TextInputType.number,
+                  ),
+                ],
+                _field(_description, l10n.percolateDescriptionField, lines: 6),
+                _field(_language, l10n.percolateLanguageField),
+                _choice(
+                  l10n.percolateAudienceField,
+                  _audience == null
+                      ? l10n.percolateNotSaid
+                      : percolateAudience(l10n, _audience!),
+                  onTap: () async {
+                    final choice = await percolatePick<String>(
+                      context,
+                      [
+                        ('', l10n.percolateNotSaid),
+                        for (final a in percolateAudiences)
+                          (a, percolateAudience(l10n, a)),
+                      ],
+                      current: _audience ?? '',
+                      title: l10n.percolateAudienceField,
+                    );
+                    if (choice != null) {
+                      setState(
+                        () => _audience = choice.isEmpty ? null : choice,
+                      );
+                    }
+                  },
                 ),
-            ],
-            const SizedBox(height: 16),
-            if (_error != null)
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              child: Text(l10n.save),
+                _choice(
+                  l10n.percolateSpiceField,
+                  _spice == null
+                      ? l10n.percolateNotSaid
+                      : percolateSpice(l10n, _spice!),
+                  onTap: () async {
+                    final choice = await percolatePick<int>(
+                      context,
+                      [
+                        (-1, l10n.percolateNotSaid),
+                        for (var i = 0; i <= 5; i++)
+                          (i, percolateSpice(l10n, i)),
+                      ],
+                      current: _spice ?? -1,
+                      title: l10n.percolateSpiceField,
+                    );
+                    if (choice != null) {
+                      setState(() => _spice = choice < 0 ? null : choice);
+                    }
+                  },
+                ),
+                _field(
+                  _age,
+                  l10n.percolateAgeField,
+                  keyboard: TextInputType.number,
+                ),
+                if (widget.owner) ...[_field(_tags, l10n.percolateTagsField)],
+              ],
+            ),
+          ),
+          if (widget.owner && d.warningNames.isNotEmpty) ...[
+            PercolateHeading(l10n.percolateWarnings),
+            PercolateRows(
+              children: [
+                for (final MapEntry(:key, :value) in d.warningNames.entries)
+                  CheckboxListTile(
+                    title: Text(value),
+                    value: _warnings.contains(key),
+                    onChanged: (v) => setState(
+                      () => v == true
+                          ? _warnings.add(key)
+                          : _warnings.remove(key),
+                    ),
+                  ),
+              ],
             ),
           ],
-        ),
+          const SizedBox(height: 16),
+          if (_error != null) PercolateNote(_error!, error: true),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: PercolateMainButton(
+              label: l10n.save,
+              onPressed: _busy ? null : _save,
+            ),
+          ),
+        ]),
       ),
     );
   }
@@ -1375,23 +1425,31 @@ class PercolateDeletedScreen extends StatelessWidget {
     return PercolatePage<List<(String, String, DateTime)>>(
       title: l10n.percolateDeletedBooks,
       load: api.deletedBooks,
-      builder: (context, books, act) => ListView(
-        children: [
-          ListTile(title: Text(l10n.percolateDeletedKept)),
-          if (books.isEmpty) ListTile(title: Text(l10n.percolateNoDeleted)),
-          for (final (id, title, at) in books)
-            ListTile(
-              title: Text(title),
-              subtitle: Text(
-                MaterialLocalizations.of(context).formatMediumDate(at),
-              ),
-              trailing: TextButton(
-                onPressed: () => act(() => api.trashBook(id, restore: true)),
-                child: Text(l10n.percolateRestore),
-              ),
-            ),
-        ],
-      ),
+      builder: (context, books, act) => [
+        PercolateNote(
+          [
+            if (books.isEmpty) l10n.percolateNoDeleted,
+            l10n.percolateDeletedKept,
+          ].join(' '),
+        ),
+        if (books.isNotEmpty)
+          PercolateRows(
+            children: [
+              for (final (id, title, at) in books)
+                PercolateRow(
+                  title: title,
+                  subtitle: MaterialLocalizations.of(
+                    context,
+                  ).formatMediumDate(at),
+                  trailing: TextButton(
+                    onPressed: () =>
+                        act(() => api.trashBook(id, restore: true)),
+                    child: Text(l10n.percolateRestore),
+                  ),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }

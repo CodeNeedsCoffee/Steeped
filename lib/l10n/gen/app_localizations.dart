@@ -4567,6 +4567,12 @@ abstract class AppLocalizations {
   /// **'Open a book to follow its author or series.'**
   String get percolateNotFollowing;
 
+  /// No description provided for @percolateNoneToFollow.
+  ///
+  /// In en, this message translates to:
+  /// **'This book has no author or series to follow.'**
+  String get percolateNoneToFollow;
+
   /// No description provided for @percolateUnfollow.
   ///
   /// In en, this message translates to:
@@ -6138,6 +6144,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days} day streak, nothing yet today'**
   String percolateStreakNotToday(int days);
+
+  /// No description provided for @percolatePairCodeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign-in code'**
+  String get percolatePairCodeTitle;
+
+  /// No description provided for @percolateSyncTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio and ebook'**
+  String get percolateSyncTitle;
+
+  /// No description provided for @percolateUnread.
+  ///
+  /// In en, this message translates to:
+  /// **'Unread'**
+  String get percolateUnread;
+
+  /// No description provided for @percolateNewWish.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to your wish list'**
+  String get percolateNewWish;
+
+  /// No description provided for @percolateReadingNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading now'**
+  String get percolateReadingNow;
+
+  /// No description provided for @percolateInvitesMade.
+  ///
+  /// In en, this message translates to:
+  /// **'Invites you\'ve made'**
+  String get percolateInvitesMade;
+
+  /// No description provided for @percolateChange.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get percolateChange;
+
+  /// No description provided for @percolateRemoveShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this shelf?'**
+  String get percolateRemoveShelf;
+
+  /// No description provided for @percolateRemoveShelfBody.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} goes away. Its books stay in your library.'**
+  String percolateRemoveShelfBody(String name);
 
   /// No description provided for @percolateNoticesNew.
   ///

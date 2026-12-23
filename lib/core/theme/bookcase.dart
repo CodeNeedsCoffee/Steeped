@@ -376,6 +376,12 @@ class BookcasePaper extends StatelessWidget {
       fontFamilyFallback: around.textTheme.bodyMedium?.fontFamilyFallback,
       extensions: around.extensions.values,
       filledButtonTheme: around.filledButtonTheme,
+      // otherwise the cursor keeps the brass of the page around, unseen here
+      textSelectionTheme: TextSelectionThemeData(
+        cursorColor: Bookcase.paperLink,
+        selectionColor: Bookcase.paperLink.withValues(alpha: 0.3),
+        selectionHandleColor: Bookcase.paperLink,
+      ),
       dividerTheme: const DividerThemeData(color: Color(0x4D5A3410)),
     );
   }

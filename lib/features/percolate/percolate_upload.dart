@@ -43,8 +43,6 @@ class PercolateUploadScreen extends StatefulWidget {
 class _PercolateUploadScreenState extends State<PercolateUploadScreen> {
   PercolateApi get api => widget.api;
 
-  PercolatePermissions? _may;
-  (int, int)? _storage;
   File? _file;
   String _title = '';
 
@@ -52,27 +50,6 @@ class _PercolateUploadScreenState extends State<PercolateUploadScreen> {
   String? _upload;
   double? _progress;
   String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    try {
-      final may = await api.permissions();
-      final storage = await api.storage();
-      if (mounted) {
-        setState(() {
-          _may = may;
-          _storage = storage;
-        });
-      }
-    } on PercolateException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    }
-  }
 
   String get _name => _file!.uri.pathSegments.last;
 
@@ -139,71 +116,96 @@ class _PercolateUploadScreenState extends State<PercolateUploadScreen> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final may = _may, storage = _storage;
-    return Scaffold(
-      appBar: PercolateBar(title: l10n.percolateUpload),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            if (may == null && _error == null)
-              Center(
-                child: CircularProgressIndicator(
-                  semanticsLabel: l10n.percolateLoading,
-                ),
-              ),
-            if (may != null && !may.mayUpload) Text(l10n.percolateNoUpload),
-            if (may != null && may.mayUpload) ...[
-              if (storage != null)
-                // an admin with no cap has a limit too large to be worth showing
-                Text(
-                  storage.$2 > 1 << 50
-                      ? l10n.percolateStorageUsed(percolateSize(storage.$1))
-                      : l10n.percolateStorageOf(
-                          percolateSize(storage.$1),
-                          percolateSize(storage.$2),
-                        ),
-                ),
-              const SizedBox(height: 16),
-              OutlinedButton(
-                onPressed: _progress != null ? null : _choose,
-                child: Text(l10n.percolateChooseFile),
-              ),
-              if (_file != null) ...[
-                ListTile(title: Text(_name)),
-                TextField(
-                  enabled: _progress == null && _upload == null,
-                  onChanged: (v) => _title = v,
-                  decoration: InputDecoration(
-                    labelText: l10n.percolateTitleOptional,
+    return PercolatePage<(PercolatePermissions, (int, int))>(
+      title: l10n.percolateUpload,
+      load: () async => (await api.permissions(), await api.storage()),
+      builder: (context, data, act) {
+        final (may, (used, limit)) = data;
+        if (!may.mayUpload) return [PercolateNote(l10n.percolateNoUpload)];
+        // an admin with no cap has a limit too large to be worth showing
+        final capped = limit <= 1 << 50;
+        return [
+          PercolateCard(
+            child: Builder(
+              builder: (context) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    capped
+                        ? l10n.percolateStorageOf(
+                            percolateSize(used),
+                            percolateSize(limit),
+                          )
+                        : l10n.percolateStorageUsed(percolateSize(used)),
+                    style: percolateSoft(context).copyWith(fontSize: 15),
                   ),
-                ),
-                const SizedBox(height: 16),
-                if (_progress != null)
-                  LinearProgressIndicator(
-                    value: _progress,
-                    semanticsLabel: l10n.percolateUploading,
-                  )
-                else
-                  FilledButton(
-                    onPressed: _send,
-                    child: Text(
-                      _upload == null
-                          ? l10n.percolateUpload
-                          : l10n.percolateCarryOnUpload,
+                  if (capped && limit > 0) ...[
+                    const SizedBox(height: 8),
+                    ExcludeSemantics(
+                      child: PercolateProgress(used / limit * 100),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          PercolatePad(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_file != null) ...[
+                  PercolateRow(
+                    title: _name,
+                    trailing: _progress != null
+                        ? null
+                        : TextButton(
+                            onPressed: _choose,
+                            child: Text(l10n.percolateChange),
+                          ),
+                  ),
+                  TextField(
+                    enabled: _progress == null && _upload == null,
+                    onChanged: (v) => _title = v,
+                    decoration: InputDecoration(
+                      labelText: l10n.percolateTitleOptional,
                     ),
                   ),
+                  const SizedBox(height: 16),
+                  if (_progress case final part?)
+                    PercolateProgress(
+                      part * 100,
+                      label: l10n.percolateUploading,
+                    )
+                  else
+                    PercolateMainButton(
+                      label: _upload == null
+                          ? l10n.percolateUpload
+                          : l10n.percolateCarryOnUpload,
+                      onPressed: _send,
+                    ),
+                ] else
+                  PercolateMainButton(
+                    label: l10n.percolateChooseFile,
+                    onPressed: _choose,
+                  ),
+                const SizedBox(height: 12),
+                Builder(
+                  builder: (context) => Text(
+                    l10n.percolateUploadPrivate,
+                    style: percolateSoft(context),
+                  ),
+                ),
               ],
-              ListTile(title: Text(l10n.percolateUploadPrivate)),
-            ],
-            if (_error != null)
-              Text(
-                _error!,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-          ],
-        ),
-      ),
+            ),
+          ),
+          if (_error != null)
+            PercolateNote(
+              _error!,
+              error: true,
+              margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            ),
+        ];
+      },
     );
   }
 }

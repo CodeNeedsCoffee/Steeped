@@ -38,51 +38,60 @@ class PercolateReleasesScreen extends StatelessWidget {
       builder: (context, data, act) {
         final (follows, releases, wanted) = data;
         final dates = MaterialLocalizations.of(context);
-        return ListView(
-          children: [
-            PercolateHeading(l10n.percolateComingOut),
-            if (releases.isEmpty)
-              ListTile(title: Text(l10n.percolateNoReleases)),
-            for (final r in releases)
-              ListTile(
-                title: Text(r.title),
-                subtitle: Text(
-                  [
-                    r.date == null
-                        ? l10n.percolateDateUnknown
-                        : dates.formatMediumDate(r.date!),
-                    percolateFormat(l10n, r.format),
-                    ?r.publisher,
-                  ].join(' · '),
-                ),
-              ),
-            PercolateHeading(l10n.percolateFollowing),
-            if (follows.isEmpty)
-              ListTile(title: Text(l10n.percolateNotFollowing)),
-            for (final f in follows)
-              ListTile(
-                title: Text(f.name),
-                trailing: TextButton(
-                  onPressed: () => act(() => api.unfollow(f.id)),
-                  child: Text(l10n.percolateUnfollow),
-                ),
-              ),
-            PercolateHeading(l10n.percolateMostWanted),
-            if (wanted.isEmpty)
-              ListTile(title: Text(l10n.percolateNothingWanted)),
-            for (final (title, author, format, people) in wanted)
-              ListTile(
-                title: Text(title),
-                subtitle: Text(
-                  [
-                    if (author.isNotEmpty) author,
-                    percolateFormat(l10n, format),
-                  ].join(' · '),
-                ),
-                trailing: Text(l10n.percolatePeopleCount(people)),
-              ),
-          ],
-        );
+        return [
+          PercolateHeading(l10n.percolateComingOut),
+          if (releases.isEmpty)
+            PercolateNote(l10n.percolateNoReleases)
+          else
+            PercolateRows(
+              children: [
+                for (final r in releases)
+                  PercolateRow(
+                    title: r.title,
+                    subtitle: [
+                      r.date == null
+                          ? l10n.percolateDateUnknown
+                          : dates.formatMediumDate(r.date!),
+                      percolateFormat(l10n, r.format),
+                      ?r.publisher,
+                    ].join(' · '),
+                  ),
+              ],
+            ),
+          PercolateHeading(l10n.percolateFollowing),
+          if (follows.isEmpty)
+            PercolateNote(l10n.percolateNotFollowing)
+          else
+            PercolateRows(
+              children: [
+                for (final f in follows)
+                  PercolateRow(
+                    title: f.name,
+                    trailing: TextButton(
+                      onPressed: () => act(() => api.unfollow(f.id)),
+                      child: Text(l10n.percolateUnfollow),
+                    ),
+                  ),
+              ],
+            ),
+          PercolateHeading(l10n.percolateMostWanted),
+          if (wanted.isEmpty)
+            PercolateNote(l10n.percolateNothingWanted)
+          else
+            PercolateRows(
+              children: [
+                for (final (title, author, format, people) in wanted)
+                  PercolateRow(
+                    title: title,
+                    subtitle: [
+                      if (author.isNotEmpty) author,
+                      percolateFormat(l10n, format),
+                    ].join(' · '),
+                    trailing: Text(l10n.percolatePeopleCount(people)),
+                  ),
+              ],
+            ),
+        ];
       },
     );
   }

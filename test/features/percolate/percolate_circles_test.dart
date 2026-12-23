@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_circles.dart';
@@ -33,7 +33,7 @@ void main() {
       expect(find.text('you all have bad taste'), findsOneWidget);
       expect(find.textContaining('Reported: rude'), findsOneWidget);
       Future<void> choose(String entry) async {
-        await tester.tap(find.byType(PopupMenuButton<void>));
+        await tester.tap(find.byTooltip('More'));
         await tester.pumpAndSettle();
         await tester.tap(find.text(entry));
         await tester.pumpAndSettle();
@@ -83,9 +83,9 @@ void main() {
     }
 
     await open(owned: false);
-    expect(find.byType(PopupMenuButton<void>), findsNothing);
+    expect(find.byTooltip('More'), findsNothing);
     await open(owned: true);
-    await tester.tap(find.byType(PopupMenuButton<void>));
+    await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Make moderator'));
     await tester.pumpAndSettle();
@@ -94,7 +94,7 @@ void main() {
       'p_user': 'x',
       'p_role': 'moderator',
     });
-    await tester.tap(find.byType(PopupMenuButton<void>));
+    await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove'));
     await tester.pumpAndSettle();

@@ -399,6 +399,22 @@ class _RibbonShape extends CustomClipper<Path> {
   bool shouldReclip(_RibbonShape old) => false;
 }
 
+/// Switches, checkboxes and list tiles in [child] look like a [PercolateRow].
+Widget percolateTiles(BuildContext context, Widget child) => ListTileTheme(
+  data: ListTileThemeData(
+    contentPadding: EdgeInsets.zero,
+    minVerticalPadding: 9,
+    minLeadingWidth: 0,
+    horizontalTitleGap: 12,
+    titleTextStyle: Theme.of(
+      context,
+    ).textTheme.bodyLarge!.copyWith(fontSize: 15.5),
+    subtitleTextStyle: percolateSoft(context),
+    leadingAndTrailingTextStyle: percolateSoft(context),
+  ),
+  child: child,
+);
+
 /// Rows with a line between them; on paper in the bookcase.
 class PercolateRows extends StatelessWidget {
   const PercolateRows({required this.children, super.key});
@@ -407,26 +423,30 @@ class PercolateRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (children.isEmpty) return const SizedBox.shrink();
     final bookcase = percolateBookcase(context);
     final rows = Builder(
-      builder: (context) => Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (final (i, c) in children.indexed)
-            DecoratedBox(
-              decoration: BoxDecoration(
-                border: Border(
-                  top: i == 0 && !bookcase
-                      ? BorderSide(color: _line(context))
-                      : BorderSide.none,
-                  bottom: bookcase && i == children.length - 1
-                      ? BorderSide.none
-                      : BorderSide(color: _line(context)),
+      builder: (context) => percolateTiles(
+        context,
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (i, c) in children.indexed)
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  border: Border(
+                    top: i == 0 && !bookcase
+                        ? BorderSide(color: _line(context))
+                        : BorderSide.none,
+                    bottom: bookcase && i == children.length - 1
+                        ? BorderSide.none
+                        : BorderSide(color: _line(context)),
+                  ),
                 ),
+                child: c,
               ),
-              child: c,
-            ),
-        ],
+          ],
+        ),
       ),
     );
     return bookcase
@@ -455,6 +475,7 @@ class PercolateRow extends StatelessWidget {
     this.onTap,
     this.bold = true,
     this.danger = false,
+    this.struck = false,
     super.key,
   });
 
@@ -469,6 +490,9 @@ class PercolateRow extends StatelessWidget {
   final bool bold;
   final bool danger;
 
+  /// Crossed out: done with.
+  final bool struck;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -480,7 +504,17 @@ class PercolateRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 9),
           child: Row(
             children: [
-              if (leading != null) ...[leading!, const SizedBox(width: 12)],
+              if (leading != null) ...[
+                IconTheme.merge(
+                  data: IconThemeData(
+                    color: danger
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                  child: leading!,
+                ),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -492,6 +526,7 @@ class PercolateRow extends StatelessWidget {
                         fontSize: 15.5,
                         fontWeight: bold ? FontWeight.w600 : FontWeight.w400,
                         color: danger ? theme.colorScheme.error : null,
+                        decoration: struck ? TextDecoration.lineThrough : null,
                       ),
                     ),
                     if (subtitle case final text? when text.isNotEmpty)
@@ -509,7 +544,20 @@ class PercolateRow extends StatelessWidget {
                   child: DefaultTextStyle.merge(
                     style: percolateSoft(context),
                     textAlign: TextAlign.end,
-                    child: trailing!,
+                    child: TextButtonTheme(
+                      data: TextButtonThemeData(
+                        style: _flushEnd.merge(theme.textButtonTheme.style),
+                      ),
+                      child: IconButtonTheme(
+                        data: IconButtonThemeData(
+                          style: IconButton.styleFrom(
+                            alignment: AlignmentDirectional.centerEnd,
+                            padding: EdgeInsets.zero,
+                          ),
+                        ),
+                        child: trailing!,
+                      ),
+                    ),
                   ),
                 ),
               ],
@@ -520,6 +568,16 @@ class PercolateRow extends StatelessWidget {
     );
   }
 }
+
+/// Words to press that start, or end, exactly where the text around them does.
+final percolateFlush = TextButton.styleFrom(
+  padding: const EdgeInsetsDirectional.only(end: 16),
+  alignment: AlignmentDirectional.centerStart,
+);
+final _flushEnd = TextButton.styleFrom(
+  padding: const EdgeInsetsDirectional.only(start: 12),
+  alignment: AlignmentDirectional.centerEnd,
+);
 
 /// A heading, with something to do at the end of its line.
 class PercolateHeading extends StatelessWidget {
@@ -571,9 +629,7 @@ class PercolateHeading extends StatelessWidget {
           if (action != null)
             TextButton(
               // its words end where the content does
-              style: TextButton.styleFrom(
-                padding: const EdgeInsetsDirectional.only(start: 12),
-              ),
+              style: _flushEnd,
               onPressed: onAction,
               child: Text(
                 action!,
@@ -664,6 +720,20 @@ class PercolateProgress extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The dots that open a menu.
+class PercolateMore extends StatelessWidget {
+  const PercolateMore({required this.onPressed, super.key});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: context.l10n.percolateMore,
+    icon: const Icon(Icons.more_vert),
+    onPressed: onPressed,
+  );
 }
 
 /// Someone's initial in a circle.
@@ -890,23 +960,61 @@ class _Choice extends StatelessWidget {
             horizontal: underline ? 4 : 11,
             vertical: 11,
           ),
-          child: Text(
-            label,
-            maxLines: 1,
-            overflow: underline ? TextOverflow.ellipsis : null,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyMedium!.copyWith(
-              fontSize: 14.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
-              color: brass
-                  ? Bookcase.onBrass
-                  : selected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.onSurfaceVariant,
+          // tabs share the width evenly, so a long word shrinks to fit
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyMedium!.copyWith(
+                fontSize: 14.5,
+                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                color: brass
+                    ? Bookcase.onBrass
+                    : selected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// One of several things that can be on: outlined, or filled when it is.
+class PercolateChip extends StatelessWidget {
+  const PercolateChip({
+    required this.label,
+    required this.selected,
+    required this.onSelected,
+    super.key,
+  });
+
+  final String label;
+  final bool selected;
+  final ValueChanged<bool> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final ink = selected ? scheme.onPrimary : scheme.onSurface;
+    return FilterChip(
+      label: Text(label),
+      labelStyle: theme.textTheme.bodyMedium!.copyWith(
+        fontSize: 14,
+        color: ink,
+        fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+      ),
+      selected: selected,
+      checkmarkColor: ink,
+      backgroundColor: Colors.transparent,
+      selectedColor: scheme.primary,
+      side: BorderSide(color: selected ? scheme.primary : _line(context)),
+      onSelected: onSelected,
     );
   }
 }
@@ -1058,6 +1166,9 @@ class PercolateMainButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => FilledButton(
     style: FilledButton.styleFrom(
+      disabledForegroundColor: Theme.of(
+        context,
+      ).colorScheme.onSurface.withValues(alpha: 0.6),
       minimumSize: const Size(64, 48),
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
       textStyle: Theme.of(context).textTheme.labelLarge!.copyWith(
@@ -1184,11 +1295,14 @@ class PercolateControl extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 3),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  label,
-                  style: percolateSoft(context).copyWith(fontSize: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    style: percolateSoft(context).copyWith(fontSize: 12),
+                  ),
                 ),
               ),
             ],
@@ -1337,7 +1451,7 @@ class _PercolateSkeletonState extends State<PercolateSkeleton>
   @override
   Widget build(BuildContext context) {
     final color = percolateBookcase(context)
-        ? const Color(0x57140800)
+        ? const Color(0x1FFDF0D8)
         : Theme.of(context).colorScheme.surfaceContainerHighest;
     Widget block(double height, {double? width, double radius = 12}) =>
         Container(

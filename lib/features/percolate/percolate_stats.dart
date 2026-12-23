@@ -74,88 +74,51 @@ int streakOf(Iterable<DateTime> days, DateTime today) {
 }
 
 /// Hours listened, the current run of days and this year's goal.
-class PercolateStatsScreen extends StatefulWidget {
+class PercolateStatsScreen extends StatelessWidget {
   const PercolateStatsScreen({required this.api, super.key});
 
   final PercolateApi api;
 
   @override
-  State<PercolateStatsScreen> createState() => _PercolateStatsScreenState();
-}
-
-class _PercolateStatsScreenState extends State<PercolateStatsScreen> {
-  final _year = DateTime.now().year;
-  PercolateStats? _stats;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load([int? goal]) async {
-    try {
-      if (goal != null) await widget.api.setGoal(_year, goal);
-      final stats = await widget.api.stats(_year);
-      if (mounted) {
-        setState(() {
-          _stats = stats;
-          _error = null;
-        });
-      }
-    } on PercolateException catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    }
-  }
-
-  Future<void> _setGoal() async {
-    var text = '';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: TextField(
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: context.l10n.percolateGoalQuestion,
-          ),
-          onChanged: (v) => text = v,
-          onSubmitted: (_) => Navigator.pop(context, true),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(MaterialLocalizations.of(context).okButtonLabel),
-          ),
-        ],
-      ),
-    );
-    final books = int.tryParse(text.trim());
-    if (ok == true && books != null && books > 0 && books <= 1000) {
-      await _load(books);
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final stats = _stats;
-    Widget row(String label, String value) =>
-        ListTile(title: Text(label), trailing: Text(value));
-    return Scaffold(
-      appBar: PercolateBar(title: l10n.percolateStats),
-      body: SafeArea(
-        child: ListView(
-          children: [
-            if (_error != null) ListTile(title: Text(_error!)),
-            if (stats == null && _error == null)
-              const Center(child: CircularProgressIndicator()),
-            if (stats != null) ...[
+    final year = DateTime.now().year;
+    Widget row(String label, String value) => PercolateRow(
+      title: label,
+      bold: false,
+      trailing: Builder(
+        builder: (context) => Text(
+          value,
+          style: Theme.of(context).textTheme.titleMedium!.copyWith(
+            fontSize: 19,
+            fontWeight: FontWeight.w700,
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+      ),
+    );
+    return PercolatePage<PercolateStats>(
+      title: l10n.percolateStats,
+      load: () => api.stats(year),
+      builder: (context, stats, act) {
+        Future<void> setGoal() async {
+          final books = int.tryParse(
+            await percolateAsk(
+                  context,
+                  l10n.percolateGoalQuestion,
+                  initial: stats.goal?.toString() ?? '',
+                  keyboard: TextInputType.number,
+                ) ??
+                '',
+          );
+          if (books != null && books > 0 && books <= 1000) {
+            await act(() => api.setGoal(year, books));
+          }
+        }
+
+        return [
+          PercolateRows(
+            children: [
               row(l10n.percolateHoursThisYear, '${stats.thisYear.inHours}'),
               row(l10n.percolateHoursAllTime, '${stats.total.inHours}'),
               row(
@@ -163,24 +126,23 @@ class _PercolateStatsScreenState extends State<PercolateStatsScreen> {
                 '${streakOf(stats.days, DateTime.now())}',
               ),
               row(l10n.percolateFinishedThisYear, '${stats.finished}'),
-              if (stats.goal case final goal?) ...[
-                ListTile(
-                  title: Text(l10n.percolateGoal(stats.finished, goal)),
-                  subtitle: LinearProgressIndicator(
-                    value: (stats.finished / goal).clamp(0.0, 1.0),
-                  ),
-                  onTap: _setGoal,
-                ),
-              ] else
+              if (stats.goal case final goal?)
+                PercolateRow(
+                  title: l10n.percolateGoal(stats.finished, goal),
+                  below: PercolateProgress(stats.finished / goal * 100),
+                  trailing: const Icon(Icons.edit_outlined),
+                  onTap: setGoal,
+                )
+              else
                 ListTile(
                   leading: const Icon(Icons.add),
                   title: Text(l10n.percolateSetGoal),
-                  onTap: _setGoal,
+                  onTap: setGoal,
                 ),
             ],
-          ],
-        ),
-      ),
+          ),
+        ];
+      },
     );
   }
 }

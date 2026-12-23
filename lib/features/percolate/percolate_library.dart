@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
-import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_widgets.dart';
 
@@ -199,12 +198,9 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
     PercolateFilter.mild => l10n.percolateSpiceOne,
   };
 
-  Future<void> _chooseFilters() => showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) => StatefulBuilder(
+  Future<void> _chooseFilters() => percolateSheet<void>(
+    context,
+    (context) => StatefulBuilder(
       builder: (context, set) {
         final l10n = context.l10n;
         void change(Set<PercolateFilter> to) {
@@ -222,8 +218,8 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
                 runSpacing: 4,
                 children: [
                   for (final f in PercolateFilter.values)
-                    FilterChip(
-                      label: Text(_filterName(l10n, f)),
+                    PercolateChip(
+                      label: _filterName(l10n, f),
                       selected: _filters.contains(f),
                       onSelected: (on) => change(
                         on ? {..._filters, f} : ({..._filters}..remove(f)),
@@ -254,48 +250,40 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
     ),
   );
 
-  Future<void> _chooseOrder() => showModalBottomSheet<void>(
-    context: context,
-    useRootNavigator: true,
-    isScrollControlled: true,
-    useSafeArea: true,
-    builder: (context) {
-      final l10n = context.l10n;
-      return PercolateSheet(
-        title: l10n.percolateSort,
-        child: Column(
-          children: [
-            for (final (order, name) in [
-              (PercolateOrder.title, l10n.percolateTitleField),
-              (PercolateOrder.author, l10n.percolateWishAuthor),
-              (PercolateOrder.added, l10n.percolateDateAdded),
-              (PercolateOrder.length, l10n.percolateLength),
-            ])
-              PercolateRow(
-                title: name,
-                bold: order == _order,
-                trailing: order == _order ? const Icon(Icons.check) : null,
-                onTap: () {
-                  setState(() => _order = order);
-                  Navigator.pop(context);
-                },
-              ),
-            const Divider(),
+  Future<void> _chooseOrder() => percolateSheet<void>(context, (context) {
+    final l10n = context.l10n;
+    return PercolateSheet(
+      title: l10n.percolateSort,
+      child: Column(
+        children: [
+          for (final (order, name) in [
+            (PercolateOrder.title, l10n.percolateTitleField),
+            (PercolateOrder.author, l10n.percolateWishAuthor),
+            (PercolateOrder.added, l10n.percolateDateAdded),
+            (PercolateOrder.length, l10n.percolateLength),
+          ])
             PercolateRow(
-              title: _asList
-                  ? l10n.percolateShowCovers
-                  : l10n.percolateShowList,
-              bold: false,
+              title: name,
+              bold: order == _order,
+              trailing: order == _order ? const Icon(Icons.check) : null,
               onTap: () {
-                setState(() => _asList = !_asList);
+                setState(() => _order = order);
                 Navigator.pop(context);
               },
             ),
-          ],
-        ),
-      );
-    },
-  );
+          const Divider(),
+          PercolateRow(
+            title: _asList ? l10n.percolateShowCovers : l10n.percolateShowList,
+            bold: false,
+            onTap: () {
+              setState(() => _asList = !_asList);
+              Navigator.pop(context);
+            },
+          ),
+        ],
+      ),
+    );
+  });
 
   List<PercolateBook> _sorted(List<PercolateBook> books) => switch (_order) {
     // already in this order, with a series kept together
@@ -408,7 +396,11 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
 
   List<Widget> _gathered(Map<String, List<PercolateBook>> groups, bool series) {
     final l10n = context.l10n;
-    if (groups.isEmpty) return [_note(l10n.percolateNoBooks)];
+    if (groups.isEmpty) {
+      return [
+        _note(_looking ? l10n.percolateNoMatches : l10n.percolateNoBooks),
+      ];
+    }
     final all = groups.entries.toList();
     if (series) {
       return [
@@ -441,6 +433,9 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
     ];
   }
 
+  /// Whether something is typed in the search field.
+  bool get _looking => widget.searching && _search.trim().isNotEmpty;
+
   Widget _collectionRows(List<PercolateBook> found) => FutureBuilder(
     future: _collections ??= widget.api.sharedCollections(),
     builder: (context, snapshot) {
@@ -469,7 +464,7 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
                 for (final b in found)
                   if (ids.contains(b.id)) b,
               ]
-              case final inside)
+              case final inside when inside.isNotEmpty || !_looking)
             PercolateRow(
               leading: PercolateThumb(
                 child: inside.isEmpty
@@ -485,7 +480,11 @@ class _PercolateLibraryState extends State<PercolateLibrary> {
               onTap: () => _openGroup(name, inside),
             ),
       ];
-      return rows.isEmpty ? _note(l10n.percolateNoCollections) : _rows(rows);
+      return rows.isNotEmpty
+          ? _rows(rows)
+          : _note(
+              _looking ? l10n.percolateNoMatches : l10n.percolateNoCollections,
+            );
     },
   );
 

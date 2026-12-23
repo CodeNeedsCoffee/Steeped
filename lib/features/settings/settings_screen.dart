@@ -914,66 +914,69 @@ class SyncModeTile extends StatelessWidget {
       subtitle: Text(switch (mode) {
         'off' => l10n.linkSyncOffHint,
         'precise' =>
-          Platform.isIOS
-              ? l10n.preciseDownloadFirst
-              : l10n.linkSyncPreciseHint,
+          Platform.isIOS ? l10n.preciseDownloadFirst : l10n.linkSyncPreciseHint,
         _ => l10n.linkSyncEstimatedHint,
       }),
-      trailing: SizedBox(
-        width: 140,
-        child: DropdownButton<String>(
-          isExpanded: true,
-          value: mode,
-          underline: const SizedBox.shrink(),
-          onChanged: (v) async {
-            if (v == null) return;
-            final messenger = ScaffoldMessenger.of(context);
-            if (v == SyncMode.precise.name) {
-              if (!await preciseAvailable()) {
-                messenger.showSnackBar(
-                  SnackBar(content: Text(l10n.preciseUnavailable)),
-                );
-                return;
-              }
-              if (!await preciseHasPermission(ask: true)) {
-                messenger.showSnackBar(
-                  SnackBar(
-                    content: Text(
-                      Platform.isIOS
-                          ? l10n.preciseNeedsSpeechPermission
-                          : l10n.preciseNeedsPermission,
-                    ),
-                  ),
-                );
-                return;
-              }
-              if (!await preciseModelReady()) {
-                if (!context.mounted) return;
-                if (!await _prepareSpeechModel(context)) {
+      // as wide as its longest choice, so no font breaks a word in it
+      trailing: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxWidth: MediaQuery.sizeOf(context).width * 0.34,
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: DropdownButton<String>(
+            value: mode,
+            underline: const SizedBox.shrink(),
+            onChanged: (v) async {
+              if (v == null) return;
+              final messenger = ScaffoldMessenger.of(context);
+              if (v == SyncMode.precise.name) {
+                if (!await preciseAvailable()) {
                   messenger.showSnackBar(
-                    SnackBar(content: Text(l10n.preciseModelFailed)),
+                    SnackBar(content: Text(l10n.preciseUnavailable)),
                   );
                   return;
                 }
+                if (!await preciseHasPermission(ask: true)) {
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        Platform.isIOS
+                            ? l10n.preciseNeedsSpeechPermission
+                            : l10n.preciseNeedsPermission,
+                      ),
+                    ),
+                  );
+                  return;
+                }
+                if (!await preciseModelReady()) {
+                  if (!context.mounted) return;
+                  if (!await _prepareSpeechModel(context)) {
+                    messenger.showSnackBar(
+                      SnackBar(content: Text(l10n.preciseModelFailed)),
+                    );
+                    return;
+                  }
+                }
               }
-            }
-            onSave(v);
-          },
-          items: [
-            DropdownMenuItem(
-              value: SyncMode.off.name,
-              child: Text(l10n.linkSyncOff),
-            ),
-            DropdownMenuItem(
-              value: SyncMode.estimated.name,
-              child: Text(l10n.linkSyncEstimated),
-            ),
-            if (NativeFeatures.preciseSync)
+              onSave(v);
+            },
+            items: [
               DropdownMenuItem(
-                value: SyncMode.precise.name,
-                child: Text(l10n.linkSyncPrecise),
+                value: SyncMode.off.name,
+                child: Text(l10n.linkSyncOff),
               ),
-          ],
+              DropdownMenuItem(
+                value: SyncMode.estimated.name,
+                child: Text(l10n.linkSyncEstimated),
+              ),
+              if (NativeFeatures.preciseSync)
+                DropdownMenuItem(
+                  value: SyncMode.precise.name,
+                  child: Text(l10n.linkSyncPrecise),
+                ),
+            ],
+          ),
         ),
       ),
     );

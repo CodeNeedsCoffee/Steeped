@@ -243,13 +243,7 @@ const percolateReactions = ['❤️', '😮', '😂', '😢', '👏'];
 
 /// Invite friends, react, chat, leave.
 Future<void> showPercolateJamSheet(BuildContext context, WidgetRef ref) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => const _JamSheet(),
-    );
+    percolateSheet<void>(context, (context) => const _JamSheet());
 
 class _JamSheet extends ConsumerStatefulWidget {
   const _JamSheet();

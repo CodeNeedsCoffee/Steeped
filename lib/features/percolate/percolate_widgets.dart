@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../core/theme/bookcase.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_look.dart';
@@ -141,7 +143,7 @@ class PercolatePage<T> extends StatelessWidget {
 
   final String title;
   final Future<T> Function() load;
-  final Widget Function(
+  final List<Widget> Function(
     BuildContext context,
     T data,
     Future<void> Function(Future<void> Function()) act,
@@ -150,17 +152,27 @@ class PercolatePage<T> extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
+    extendBodyBehindAppBar: true,
     appBar: PercolateBar(title: title),
-    body: SafeArea(
-      child: percolateMeasure(
-        percolateOnPaper(
-          context,
-          PercolateLoaded<T>(load: load, builder: builder),
-        ),
-      ),
+    body: PercolateLoaded<T>(
+      load: load,
+      waiting: percolateMeasure(const PercolateSkeleton()),
+      builder: (context, data, act) =>
+          percolateList(context, builder(context, data, act)),
     ),
   );
 }
+
+/// The scrolling body of a page whose bar it runs under.
+Widget percolateList(BuildContext context, List<Widget> children) =>
+    percolateMeasure(
+      ListView(
+        padding:
+            MediaQuery.paddingOf(context) +
+            const EdgeInsets.only(top: 12, bottom: 24),
+        children: children,
+      ),
+    );
 
 /// Keeps a page's lines short enough to read on a wide screen.
 Widget percolateMeasure(Widget child) => Align(
@@ -181,25 +193,133 @@ Future<void> percolateOpen(
   rootNavigator: over && MediaQuery.sizeOf(context).width < percolateWide,
 ).push(MaterialPageRoute<void>(builder: (_) => page));
 
-/// One line of text from a dialog, or null when cancelled or left empty.
+/// Outside any sheet of paper, so popups look alike wherever they open from.
+BuildContext _plain(BuildContext context) =>
+    Navigator.of(context, rootNavigator: true).context;
+
+/// Says something briefly at the bottom of the screen.
+void percolateSay(BuildContext context, String text) {
+  if (!context.mounted) return;
+  // a short line on a tablet doesn't need its whole width
+  final wide = MediaQuery.sizeOf(context).width >= percolateWide;
+  ScaffoldMessenger.of(context).showSnackBar(
+    SnackBar(
+      behavior: SnackBarBehavior.floating,
+      width: wide ? 480 : null,
+      margin: wide ? null : const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      // the bookcase answers on paper
+      backgroundColor: percolateBookcase(_plain(context))
+          ? Bookcase.paper
+          : null,
+      content: Builder(
+        builder: (context) => Text(
+          text,
+          style: percolateBookcase(_plain(context))
+              ? const TextStyle(color: Bookcase.onPaper)
+              : null,
+        ),
+      ),
+    ),
+  );
+}
+
+/// Runs one thing someone asked for, and says so if it goes wrong. Returns
+/// whether it worked.
+Future<bool> percolateTry(
+  BuildContext context,
+  Future<void> Function() action,
+) async {
+  try {
+    await action();
+    return true;
+  } on PercolateException catch (e) {
+    if (context.mounted) percolateSay(context, e.message);
+  } catch (_) {
+    // read only now: this may have been called from initState
+    if (context.mounted) {
+      percolateSay(context, context.l10n.percolateWentWrong);
+    }
+  }
+  return false;
+}
+
+/// Copies [text] and says so.
+Future<void> percolateCopy(BuildContext context, String text) async {
+  final copied = context.l10n.percolateCopied;
+  await Clipboard.setData(ClipboardData(text: text));
+  if (context.mounted) percolateSay(context, copied);
+}
+
+/// The outline that sets a popup apart when contrast has flattened the
+/// colours: black on black has no edge of its own.
+BorderSide _popupEdge(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  return scheme.outlineVariant == scheme.onSurface
+      ? BorderSide(color: scheme.onSurface, width: 1.5)
+      : BorderSide.none;
+}
+
+/// Shows an [AlertDialog]: in the bookcase on a slip of paper.
+Future<T?> percolateDialog<T>(
+  BuildContext context,
+  WidgetBuilder builder, {
+  bool dismissible = true,
+}) {
+  final root = _plain(context);
+  final around = Theme.of(root);
+  final edge = _popupEdge(root);
+  final theme = percolateBookcase(root)
+      ? BookcasePaper.ink(around).copyWith(
+          dialogTheme: const DialogThemeData(
+            backgroundColor: Bookcase.paper,
+            shape: RoundedRectangleBorder(borderRadius: BookcasePaper.shape),
+          ),
+        )
+      : edge == BorderSide.none
+      ? around
+      : around.copyWith(
+          dialogTheme: DialogThemeData(
+            shape: RoundedRectangleBorder(
+              side: edge,
+              borderRadius: BorderRadius.circular(28),
+            ),
+          ),
+        );
+  return showDialog<T>(
+    context: root,
+    barrierDismissible: dismissible,
+    builder: (_) => Theme(
+      data: theme,
+      child: Builder(builder: builder),
+    ),
+  );
+}
+
+/// One piece of text from a dialog, or null when cancelled or left empty.
 Future<String?> percolateAsk(
   BuildContext context,
   String label, {
   String initial = '',
+  String? action,
   TextInputType? keyboard,
   int lines = 1,
+  int? maxLength,
 }) async {
   var text = initial;
-  final ok = await showDialog<bool>(
-    context: context,
-    builder: (context) => AlertDialog(
+  final ok = await percolateDialog<bool>(
+    context,
+    (context) => AlertDialog(
+      scrollable: true,
       content: TextFormField(
         initialValue: initial,
         autofocus: true,
         keyboardType: keyboard,
+        maxLength: maxLength,
         maxLines: lines,
         minLines: 1,
-        decoration: InputDecoration(labelText: label),
+        decoration: InputDecoration(labelText: label, counterText: ''),
         onChanged: (v) => text = v,
         onFieldSubmitted: (_) => Navigator.pop(context, true),
       ),
@@ -210,7 +330,9 @@ Future<String?> percolateAsk(
         ),
         TextButton(
           onPressed: () => Navigator.pop(context, true),
-          child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          child: Text(
+            action ?? MaterialLocalizations.of(context).okButtonLabel,
+          ),
         ),
       ],
     ),
@@ -218,17 +340,19 @@ Future<String?> percolateAsk(
   return ok == true && text.trim().isNotEmpty ? text.trim() : null;
 }
 
-/// Asks before something that can't be taken back.
+/// Asks before going ahead; [danger] when it can't be taken back.
 Future<bool> percolateConfirm(
   BuildContext context, {
   required String title,
   required String body,
   required String action,
+  bool danger = true,
 }) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(title),
+    await percolateDialog<bool>(
+      context,
+      (context) => AlertDialog(
+        scrollable: true,
+        title: PercolateSheetTitle(title),
         content: Text(body),
         actions: [
           TextButton(
@@ -236,6 +360,11 @@ Future<bool> percolateConfirm(
             child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
           ),
           TextButton(
+            style: danger
+                ? TextButton.styleFrom(
+                    foregroundColor: Theme.of(context).colorScheme.error,
+                  )
+                : null,
             onPressed: () => Navigator.pop(context, true),
             child: Text(action),
           ),
@@ -243,6 +372,82 @@ Future<bool> percolateConfirm(
       ),
     ) ??
     false;
+
+/// Shows something to pass on, such as a code, which stays until closed.
+Future<void> percolateShow(BuildContext context, String title, String text) =>
+    percolateDialog<void>(
+      context,
+      dismissible: false,
+      (context) => AlertDialog(
+        scrollable: true,
+        title: PercolateSheetTitle(title),
+        content: SelectableText(
+          text,
+          // a code on its own is there to be read out
+          style: text.length > 24
+              ? null
+              : Theme.of(context).textTheme.headlineSmall!.copyWith(
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1,
+                ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => percolateCopy(context, text),
+            child: Text(context.l10n.percolateCopy),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(context.l10n.percolateDone),
+          ),
+        ],
+      ),
+    );
+
+/// Opens a sheet from the bottom, over the tabs: in the bookcase, of paper.
+Future<T?> percolateSheet<T>(BuildContext context, WidgetBuilder builder) {
+  final root = _plain(context);
+  final paper = percolateBookcase(root);
+  final edge = _popupEdge(root);
+  return showModalBottomSheet<T>(
+    context: root,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: paper ? Colors.transparent : null,
+    elevation: paper ? 0 : null,
+    shape: edge == BorderSide.none
+        ? null
+        : RoundedRectangleBorder(
+            side: edge,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          ),
+    builder: !paper
+        ? builder
+        : (_) => BookcasePaper(
+            margin: EdgeInsets.zero,
+            child: Builder(builder: builder),
+          ),
+  );
+}
+
+/// The title of a sheet or dialog.
+class PercolateSheetTitle extends StatelessWidget {
+  const PercolateSheetTitle(this.text, {super.key});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    header: true,
+    child: Text(
+      text,
+      style: Theme.of(context).textTheme.titleMedium!.copyWith(
+        fontSize: 17,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
+}
 
 /// What a bottom sheet holds: a title, a line about it, and the rest. It
 /// scrolls when it is taller than the screen.
@@ -271,19 +476,10 @@ class PercolateSheet extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Semantics(
-            header: true,
-            child: Text(
-              title,
-              style: Theme.of(context).textTheme.titleMedium!.copyWith(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
+          PercolateSheetTitle(title),
           if (body != null) Text(body!, style: percolateSoft(context)),
           const SizedBox(height: 12),
-          child,
+          percolateTiles(context, child),
         ],
       ),
     ),
@@ -298,12 +494,9 @@ Future<void> percolateMenu(
   BuildContext context,
   String title,
   List<PercolateDo> choices,
-) => showModalBottomSheet<void>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  builder: (context) => PercolateSheet(
+) => percolateSheet<void>(
+  context,
+  (context) => PercolateSheet(
     title: title,
     child: Column(
       children: [
@@ -327,26 +520,16 @@ Future<T?> percolatePick<T>(
   List<(T, String)> choices, {
   T? current,
   String? title,
-}) => showModalBottomSheet<T>(
-  context: context,
-  useRootNavigator: true,
-  isScrollControlled: true,
-  useSafeArea: true,
-  builder: (context) => ListView(
+}) => percolateSheet<T>(
+  context,
+  (context) => ListView(
     shrinkWrap: true,
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+    padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
     children: [
-      if (title != null)
-        Semantics(
-          header: true,
-          child: Text(
-            title,
-            style: Theme.of(context).textTheme.titleMedium!.copyWith(
-              fontSize: 17,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
+      if (title != null) ...[
+        PercolateSheetTitle(title),
+        const SizedBox(height: 12),
+      ],
       for (final (value, label) in choices)
         PercolateRow(
           title: label,

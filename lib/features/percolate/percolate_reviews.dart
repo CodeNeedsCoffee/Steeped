@@ -35,9 +35,9 @@ class PercolateReviews extends StatelessWidget {
               ? l10n.percolateWriteReview
               : l10n.percolateChangeReview,
           onPressed: () async {
-            final made = await showDialog<(double, String, bool, bool)>(
-              context: context,
-              builder: (_) => _WriteReview(mine),
+            final made = await percolateSheet<(double, String, bool, bool)>(
+              context,
+              (_) => _WriteReview(mine),
             );
             if (made == null) return;
             await act(
@@ -154,53 +154,51 @@ class _WriteReviewState extends State<_WriteReview> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AlertDialog(
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(l10n.percolateRating(percolateStars(_rating))),
-            Slider(
-              value: _rating,
-              min: 0.5,
-              max: 5,
-              divisions: 9,
-              onChanged: (v) => setState(() => _rating = v),
-            ),
-            TextField(
-              controller: _body,
-              maxLines: 6,
-              minLines: 3,
-              decoration: InputDecoration(labelText: l10n.percolateReviewText),
-            ),
-            SwitchListTile(
-              title: Text(l10n.percolateSpoiler),
-              value: _spoiler,
-              onChanged: (v) => setState(() => _spoiler = v),
-            ),
-            SwitchListTile(
-              title: Text(l10n.percolateFriendsOnly),
-              value: _friends,
-              onChanged: (v) => setState(() => _friends = v),
-            ),
-          ],
-        ),
+    final stars = l10n.percolateRating(percolateStars(_rating));
+    return PercolateSheet(
+      title: widget.current == null
+          ? l10n.percolateWriteReview
+          : l10n.percolateChangeReview,
+      body: stars,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Slider(
+            value: _rating,
+            min: 0.5,
+            max: 5,
+            divisions: 9,
+            semanticFormatterCallback: (_) => stars,
+            onChanged: (v) => setState(() => _rating = v),
+          ),
+          TextField(
+            controller: _body,
+            maxLines: 6,
+            minLines: 3,
+            decoration: InputDecoration(labelText: l10n.percolateReviewText),
+          ),
+          SwitchListTile(
+            title: Text(l10n.percolateSpoiler),
+            value: _spoiler,
+            onChanged: (v) => setState(() => _spoiler = v),
+          ),
+          SwitchListTile(
+            title: Text(l10n.percolateFriendsOnly),
+            value: _friends,
+            onChanged: (v) => setState(() => _friends = v),
+          ),
+          const SizedBox(height: 12),
+          PercolateMainButton(
+            label: l10n.percolateSave,
+            onPressed: () => Navigator.pop(context, (
+              _rating,
+              _body.text.trim(),
+              _spoiler,
+              _friends,
+            )),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-        ),
-        TextButton(
-          onPressed: () => Navigator.pop(context, (
-            _rating,
-            _body.text.trim(),
-            _spoiler,
-            _friends,
-          )),
-          child: Text(l10n.percolateSave),
-        ),
-      ],
     );
   }
 }

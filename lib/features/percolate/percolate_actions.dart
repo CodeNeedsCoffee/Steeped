@@ -17,29 +17,6 @@ import 'percolate_widgets.dart';
 /// Downloads under way: book id to how much of it has arrived.
 final percolateDownloading = ValueNotifier<Map<String, double>>(const {});
 
-void percolateSay(BuildContext context, String text) {
-  if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
-}
-
-/// Runs one thing someone asked for, and says so if it goes wrong. Returns
-/// whether it worked.
-Future<bool> percolateTry(
-  BuildContext context,
-  Future<void> Function() action,
-) async {
-  final wentWrong = context.l10n.percolateWentWrong;
-  try {
-    await action();
-    return true;
-  } on PercolateException catch (e) {
-    if (context.mounted) percolateSay(context, e.message);
-  } catch (_) {
-    if (context.mounted) percolateSay(context, wentWrong);
-  }
-  return false;
-}
-
 /// What can be opened of a book.
 class PercolateParts {
   PercolateParts(this.files, {this.kept = false});
@@ -197,27 +174,26 @@ Future<void> percolateListenTogether(
   if (jam.id.value == null) {
     final l10n = context.l10n;
     var hostOnly = false;
-    final go = await showDialog<bool>(
-      context: context,
-      builder: (context) => StatefulBuilder(
-        builder: (context, set) => AlertDialog(
-          title: Text(l10n.percolateListenTogether),
-          content: SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(l10n.percolateOnlyIControl),
-            value: hostOnly,
-            onChanged: (v) => set(() => hostOnly = v),
+    final go = await percolateSheet<bool>(
+      context,
+      (context) => StatefulBuilder(
+        builder: (context, set) => PercolateSheet(
+          title: l10n.percolateListenTogether,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SwitchListTile(
+                title: Text(l10n.percolateOnlyIControl),
+                value: hostOnly,
+                onChanged: (v) => set(() => hostOnly = v),
+              ),
+              const SizedBox(height: 12),
+              PercolateMainButton(
+                label: l10n.percolateStartTogether,
+                onPressed: () => Navigator.pop(context, true),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-            ),
-            TextButton(
-              onPressed: () => Navigator.pop(context, true),
-              child: Text(l10n.percolateStartTogether),
-            ),
-          ],
         ),
       ),
     );

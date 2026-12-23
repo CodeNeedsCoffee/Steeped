@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_widgets.dart';
 
 /// Report or block, on something another person wrote.
 class PercolateModerationMenu extends StatelessWidget {
@@ -30,85 +31,42 @@ class PercolateModerationMenu extends StatelessWidget {
 
   Future<void> _report(BuildContext context) async {
     final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    var reason = '';
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: TextField(
-          autofocus: true,
-          maxLength: 2000,
-          maxLines: 4,
-          minLines: 1,
-          decoration: InputDecoration(labelText: l10n.percolateReportWhy),
-          onChanged: (v) => reason = v,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.percolateReport),
-          ),
-        ],
-      ),
+    final reason = await percolateAsk(
+      context,
+      l10n.percolateReportWhy,
+      action: l10n.percolateReport,
+      lines: 4,
+      maxLength: 2000,
     );
-    if (ok != true || reason.trim().isEmpty) return;
-    try {
-      await api.report(kind, subject, reason.trim());
-      messenger.showSnackBar(SnackBar(content: Text(l10n.percolateReported)));
-    } on PercolateException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
-    }
+    if (reason == null || !context.mounted) return;
+    final sent = await percolateTry(
+      context,
+      () => api.report(kind, subject, reason),
+    );
+    if (sent && context.mounted) percolateSay(context, l10n.percolateReported);
   }
 
   Future<void> _block(BuildContext context) async {
     final l10n = context.l10n;
-    final messenger = ScaffoldMessenger.of(context);
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.percolateBlock(author)),
-        content: Text(l10n.percolateBlockBody),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(MaterialLocalizations.of(context).cancelButtonLabel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(l10n.percolateBlock(author)),
-          ),
-        ],
-      ),
-    );
-    if (ok != true) return;
-    try {
-      await api.block(authorId);
-      onBlocked();
-    } on PercolateException catch (e) {
-      messenger.showSnackBar(SnackBar(content: Text(e.message)));
+    if (!await percolateConfirm(
+          context,
+          title: l10n.percolateBlock(author),
+          body: l10n.percolateBlockBody,
+          action: l10n.percolateBlock(author),
+        ) ||
+        !context.mounted) {
+      return;
     }
+    if (await percolateTry(context, () => api.block(authorId))) onBlocked();
   }
 
   @override
-  Widget build(BuildContext context) => PopupMenuButton<void>(
-    itemBuilder: (_) => [
-      PopupMenuItem(
-        onTap: () => _report(context),
-        child: Text(context.l10n.percolateReport),
-      ),
-      PopupMenuItem(
-        onTap: () => _block(context),
-        child: Text(context.l10n.percolateBlock(author)),
-      ),
-      if (onRemove != null)
-        PopupMenuItem(
-          onTap: onRemove,
-          child: Text(context.l10n.percolateRemovePost),
-        ),
-    ],
+  Widget build(BuildContext context) => PercolateMore(
+    onPressed: () => percolateMenu(context, author, [
+      (context.l10n.percolateReport, () => _report(context)),
+      (context.l10n.percolateBlock(author), () => _block(context)),
+      if (onRemove case final remove?)
+        (context.l10n.percolateRemovePost, remove),
+    ]),
   );
 }

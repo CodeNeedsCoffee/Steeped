@@ -26,61 +26,58 @@ String? percolateNoticeText(AppLocalizations l10n, PercolateNotice notice) {
 }
 
 /// Notices, newest first. Opening the list marks them read.
-class PercolateNoticesScreen extends StatefulWidget {
+class PercolateNoticesScreen extends StatelessWidget {
   const PercolateNoticesScreen({required this.api, super.key});
 
   final PercolateApi api;
 
-  @override
-  State<PercolateNoticesScreen> createState() => _PercolateNoticesScreenState();
-}
-
-class _PercolateNoticesScreenState extends State<PercolateNoticesScreen> {
-  List<PercolateNotice>? _notices;
-  String? _error;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
+  Future<List<PercolateNotice>> _load() async {
+    final notices = await api.notices();
     try {
-      final notices = await widget.api.notices();
-      if (mounted) setState(() => _notices = notices);
-      await widget.api.markNoticesRead();
-    } on PercolateException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      await api.markNoticesRead();
+    } on PercolateException {
+      // still new the next time
     }
+    return notices;
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final notices = _notices;
-    return Scaffold(
-      appBar: PercolateBar(title: l10n.percolateNotices),
-      body: SafeArea(
-        child: ListView(
-          children: [
-            if (_error != null) ListTile(title: Text(_error!)),
-            if (notices == null && _error == null)
-              const Center(child: CircularProgressIndicator()),
-            if (notices != null && notices.isEmpty)
-              ListTile(title: Text(l10n.percolateNoNotices)),
-            for (final n in notices ?? const <PercolateNotice>[])
-              if (percolateNoticeText(l10n, n) case final text?)
-                ListTile(
-                  leading: Icon(n.read ? Icons.circle_outlined : Icons.circle),
-                  title: Text(text),
-                  subtitle: Text(
-                    MaterialLocalizations.of(context).formatMediumDate(n.at),
-                  ),
+    return PercolatePage<List<PercolateNotice>>(
+      title: l10n.percolateNotices,
+      load: _load,
+      builder: (context, notices, act) {
+        final known = [
+          for (final n in notices)
+            if (percolateNoticeText(l10n, n) case final text?) (n, text),
+        ];
+        if (known.isEmpty) return [PercolateNote(l10n.percolateNoNotices)];
+        return [
+          PercolateRows(
+            children: [
+              for (final (n, text) in known)
+                PercolateRow(
+                  title: text,
+                  bold: !n.read,
+                  subtitle: MaterialLocalizations.of(
+                    context,
+                  ).formatMediumDate(n.at),
+                  trailing: n.read
+                      ? null
+                      : Builder(
+                          builder: (context) => Icon(
+                            Icons.circle,
+                            size: 10,
+                            color: Theme.of(context).colorScheme.primary,
+                            semanticLabel: l10n.percolateUnread,
+                          ),
+                        ),
                 ),
-          ],
-        ),
-      ),
+            ],
+          ),
+        ];
+      },
     );
   }
 }

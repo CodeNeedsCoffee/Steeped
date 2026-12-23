@@ -7,7 +7,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../core/patch_icons.dart';
 import '../../l10n/l10n.dart';
-import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_controls.dart';
@@ -396,10 +395,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     });
     if (!read || !mounted) return;
     final l10n = context.l10n;
-    final agreed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: Text(l10n.percolateDeleteTitle),
+    final agreed = await percolateDialog<bool>(
+      context,
+      (context) => AlertDialog(
+        title: PercolateSheetTitle(l10n.percolateDeleteTitle),
         content: SingleChildScrollView(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -552,7 +551,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         onOther: () => setState(() => _invited = true),
         last: TextButton(
           onPressed: _busy ? null : _pair,
-          child: Text(l10n.percolateUseGuardianCode),
+          child: Text(
+            l10n.percolateUseGuardianCode,
+            textAlign: TextAlign.center,
+          ),
         ),
       ),
       _Step.code => _form(

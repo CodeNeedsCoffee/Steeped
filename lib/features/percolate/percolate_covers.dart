@@ -1,3 +1,5 @@
+import 'dart:math' show max, min;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme/bookcase.dart';
@@ -42,6 +44,35 @@ class PercolateNoCover extends StatelessWidget {
                 builder: (context, box) {
                   final side = box.biggest.shortestSide;
                   final bookcase = percolateBookcase(context);
+                  final scaler = MediaQuery.textScalerOf(
+                    context,
+                  ).clamp(maxScaleFactor: 1.3);
+                  final body = Theme.of(context).textTheme.bodyMedium!;
+                  final full = body.copyWith(
+                    fontFamily: body.fontFamily == 'OpenDyslexic'
+                        ? null
+                        : 'serif',
+                    fontSize: 8.5 + side * 0.038,
+                    height: 1.15,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  );
+                  // small enough that the longest word stays in one piece:
+                  // with a word to a line, the widest line is that word
+                  final words = TextPainter(
+                    text: TextSpan(
+                      text: title.trim().split(RegExp(r'\s+')).join('\n'),
+                      style: DefaultTextStyle.of(context).style.merge(full),
+                    ),
+                    textDirection: Directionality.of(context),
+                    textScaler: scaler,
+                  )..layout();
+                  final room = side * (bookcase ? 0.88 : 0.92) - 9;
+                  final style = full.copyWith(
+                    fontSize:
+                        full.fontSize! * min(1, max(1, room) / words.width),
+                  );
+                  words.dispose();
                   return Padding(
                     padding: EdgeInsets.fromLTRB(
                       side * (bookcase ? 0.12 : 0.08),
@@ -55,22 +86,8 @@ class PercolateNoCover extends StatelessWidget {
                         title,
                         maxLines: 5,
                         overflow: TextOverflow.ellipsis,
-                        textScaler: MediaQuery.textScalerOf(
-                          context,
-                        ).clamp(maxScaleFactor: 1.3),
-                        style: Theme.of(context).textTheme.bodyMedium!.copyWith(
-                          fontFamily:
-                              Theme.of(
-                                    context,
-                                  ).textTheme.bodyMedium!.fontFamily ==
-                                  'OpenDyslexic'
-                              ? null
-                              : 'serif',
-                          fontSize: 8.5 + side * 0.038,
-                          height: 1.15,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                        ),
+                        textScaler: scaler,
+                        style: style,
                       ),
                     ),
                   );

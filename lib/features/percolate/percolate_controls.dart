@@ -424,12 +424,9 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
 
   Future<void> _chapters() async {
     final now = _player.chapter;
-    final at = await showModalBottomSheet<Duration>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => _ChapterList(chapters: _player.chapters, now: now),
+    final at = await percolateSheet<Duration>(
+      context,
+      (context) => _ChapterList(chapters: _player.chapters, now: now),
     );
     if (at != null) await _player.seek(at);
   }
@@ -722,6 +719,7 @@ class _Trouble extends StatelessWidget {
               style: percolateSoft(context),
             ),
             TextButton(
+              style: percolateFlush,
               onPressed: () => percolateTry(context, onRetry),
               child: Text(l10n.percolateTryAgain),
             ),
@@ -870,9 +868,9 @@ class _ChapterList extends StatelessWidget {
       itemCount: chapters.length + 1,
       itemBuilder: (context, row) {
         if (row == 0) {
-          return PercolateHeading(
-            context.l10n.chapters,
-            padding: const EdgeInsets.only(bottom: 8),
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(0, 4, 0, 12),
+            child: PercolateSheetTitle(context.l10n.chapters),
           );
         }
         final i = row - 1;

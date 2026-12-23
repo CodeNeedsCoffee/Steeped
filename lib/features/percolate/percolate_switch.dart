@@ -12,6 +12,7 @@ import '../settings/state/settings_providers.dart';
 import 'percolate_api.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
+import 'percolate_widgets.dart';
 
 /// Chapter titles and starts as spans of seconds, for the book's [total].
 List<ChapterSpan> percolateAudioSpans(
@@ -42,20 +43,24 @@ Duration? audioPlaceFor(
 }
 
 Future<bool> _agreed(BuildContext context, String question) async =>
-    await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        content: Text(question),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: Text(context.l10n.percolateStayHere),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: Text(context.l10n.percolateJumpThere),
-          ),
-        ],
+    await percolateSheet<bool>(
+      context,
+      (context) => PercolateSheet(
+        title: question,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            PercolateMainButton(
+              label: context.l10n.percolateJumpThere,
+              onPressed: () => Navigator.pop(context, true),
+            ),
+            const SizedBox(height: 8),
+            TextButton(
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(context.l10n.percolateStayHere),
+            ),
+          ],
+        ),
       ),
     ) ??
     false;

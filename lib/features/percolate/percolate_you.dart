@@ -179,31 +179,41 @@ class PercolateDownloadsScreen extends ConsumerWidget {
     return PercolatePage<List<PercolateDownload>>(
       title: l10n.percolateDownloads,
       load: downloads.all,
-      builder: (context, kept, act) => ListView(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        children: [
+      builder: (context, kept, act) => [
+        if (kept.isEmpty)
+          PercolateNote(l10n.percolateNoDownloads)
+        else ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Text(
-              kept.isEmpty
-                  ? l10n.percolateNoDownloads
-                  : l10n.percolateOnThisDevice(
-                      percolateSize(kept.fold(0, (sum, d) => sum + size(d))),
-                    ),
+              l10n.percolateOnThisDevice(
+                percolateSize(kept.fold(0, (sum, d) => sum + size(d))),
+              ),
               style: percolateSoft(context).copyWith(fontSize: 15),
             ),
           ),
-          for (final d in kept)
-            ListTile(
-              title: Text(d.book.title),
-              subtitle: Text(percolateSize(size(d))),
-              trailing: TextButton(
-                onPressed: () => act(() => downloads.remove(d.book.id)),
-                child: Text(l10n.percolateTakeOut),
-              ),
-            ),
+          PercolateRows(
+            children: [
+              for (final d in kept)
+                PercolateRow(
+                  leading: PercolateThumb(
+                    child: PercolateCover(
+                      api: ref.read(percolateApiProvider),
+                      book: d.book,
+                      label: false,
+                    ),
+                  ),
+                  title: d.book.title,
+                  subtitle: percolateSize(size(d)),
+                  trailing: TextButton(
+                    onPressed: () => act(() => downloads.remove(d.book.id)),
+                    child: Text(l10n.percolateTakeOut),
+                  ),
+                ),
+            ],
+          ),
         ],
-      ),
+      ],
     );
   }
 }

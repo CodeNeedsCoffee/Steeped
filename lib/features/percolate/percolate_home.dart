@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
-import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_hero.dart';
 import 'percolate_releases.dart';
@@ -391,12 +390,9 @@ class PercolateHome extends StatelessWidget {
 
 /// Puts Home's sections in order and hides the ones not wanted.
 Future<void> showPercolateArrange(BuildContext context, PercolateApi api) =>
-    showModalBottomSheet<void>(
-      context: context,
-      useRootNavigator: true,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (context) => PercolateSheet(
+    percolateSheet<void>(
+      context,
+      (context) => PercolateSheet(
         title: context.l10n.percolateArrange,
         body: context.l10n.percolateArrangeBody,
         child: PercolateArrange(api: api),
@@ -455,14 +451,7 @@ class _PercolateArrangeState extends State<PercolateArrange> {
     final l10n = context.l10n;
     final order = _order;
     if (order == null) {
-      return Padding(
-        padding: const EdgeInsets.all(24),
-        child: Center(
-          child: CircularProgressIndicator(
-            semanticsLabel: l10n.percolateLoading,
-          ),
-        ),
-      );
+      return const SizedBox(height: 320, child: PercolateSkeleton());
     }
     void move(int i, int by) {
       final next = [...order];

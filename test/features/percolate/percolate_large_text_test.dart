@@ -106,6 +106,19 @@ void main() {
     'together': () => Scaffold(body: PercolateTogether(api: api)),
     'book': () => PercolateBookScreen(api: api, book: _book),
     'access': () => PercolateBookAccessScreen(api: api, book: _book),
+    'members': () => PercolateMembersScreen(
+      api: api,
+      circle: const PercolateCircle(
+        id: 'g',
+        name: _long,
+        open: false,
+        owned: true,
+        joined: true,
+      ),
+    ),
+    'progress shares': () =>
+        PercolateProgressSharesScreen(api: api, book: _book),
+    'follow': () => PercolateFollowScreen(api: api, book: _book),
     'readers': () => PercolateReadersScreen(api: api),
     'privacy': () => PercolatePrivacyScreen(api: api),
     'security': () => PercolateSecurityScreen(api: api),

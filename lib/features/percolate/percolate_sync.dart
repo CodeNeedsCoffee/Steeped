@@ -17,25 +17,32 @@ class PercolateSyncScreen extends ConsumerWidget {
     final settings = ref.watch(appSettingsProvider).valueOrNull;
     final controller = ref.read(appSettingsProvider.notifier);
     return Scaffold(
-      appBar: PercolateBar(title: l10n.percolateSync),
-      body: settings == null
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              children: [
-                SyncModeTile(
-                  title: l10n.linkSyncToAudio,
-                  value: settings.linkSyncToAudio,
-                  onSave: (v) =>
-                      controller.save(settings.copyWith(linkSyncToAudio: v)),
+      extendBodyBehindAppBar: true,
+      appBar: PercolateBar(title: l10n.percolateSyncTitle),
+      body: Builder(
+        builder: (context) => settings == null
+            ? const PercolateSkeleton()
+            : percolateList(context, [
+                PercolateRows(
+                  children: [
+                    SyncModeTile(
+                      title: l10n.linkSyncToAudio,
+                      value: settings.linkSyncToAudio,
+                      onSave: (v) => controller.save(
+                        settings.copyWith(linkSyncToAudio: v),
+                      ),
+                    ),
+                    SyncModeTile(
+                      title: l10n.linkSyncToEbook,
+                      value: settings.linkSyncToEbook,
+                      onSave: (v) => controller.save(
+                        settings.copyWith(linkSyncToEbook: v),
+                      ),
+                    ),
+                  ],
                 ),
-                SyncModeTile(
-                  title: l10n.linkSyncToEbook,
-                  value: settings.linkSyncToEbook,
-                  onSave: (v) =>
-                      controller.save(settings.copyWith(linkSyncToEbook: v)),
-                ),
-              ],
-            ),
+              ]),
+      ),
     );
   }
 }
