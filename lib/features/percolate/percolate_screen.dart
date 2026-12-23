@@ -458,7 +458,13 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     title: title,
     body: body,
     action: action,
-    onAction: _busy ? null : onPressed,
+    busy: _busy,
+    // a second tap can land before the button is drawn disabled
+    onAction: _busy
+        ? null
+        : () {
+            if (!_busy) onPressed();
+          },
     other: other,
     onOther: _busy ? null : onOther,
     last: last,
@@ -496,7 +502,11 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       keyboardType: keyboard,
       autofillHints: fills,
       autocorrect: false,
-      onSubmitted: onDone == null ? null : (_) => onDone(),
+      onSubmitted: onDone == null
+          ? null
+          : (_) {
+              if (!_busy) onDone();
+            },
       decoration: InputDecoration(labelText: label),
     ),
   );

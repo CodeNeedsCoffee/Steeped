@@ -1156,12 +1156,16 @@ class PercolateMainButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.icon,
+    this.busy = false,
     super.key,
   });
 
   final String label;
   final IconData? icon;
   final VoidCallback? onPressed;
+
+  /// Shows that the press is being worked on.
+  final bool busy;
 
   @override
   Widget build(BuildContext context) => FilledButton(
@@ -1177,7 +1181,19 @@ class PercolateMainButton extends StatelessWidget {
       ),
     ),
     onPressed: onPressed,
-    child: _iconed(icon, label),
+    child: busy
+        ? Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 10),
+              Flexible(child: Text(label, textAlign: TextAlign.center)),
+            ],
+          )
+        : _iconed(icon, label),
   );
 }
 
@@ -1326,8 +1342,12 @@ class PercolateFlow extends StatelessWidget {
     this.onOther,
     this.actionLast = false,
     this.last,
+    this.busy = false,
     super.key,
   });
+
+  /// The main button's press is being worked on.
+  final bool busy;
 
   /// Under everything else.
   final Widget? last;
@@ -1391,6 +1411,7 @@ class PercolateFlow extends StatelessWidget {
                         PercolateMainButton(
                           label: action!,
                           onPressed: onAction,
+                          busy: busy,
                         ),
                       if (other != null) ...[
                         const SizedBox(height: 8),

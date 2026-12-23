@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -178,6 +179,58 @@ void main() {
     expect(find.text("You're offline. Showing downloads."), findsOne);
     expect(find.text('Emma'), findsWidgets);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('asking for a code shows it is working and sends once', (
+    tester,
+  ) async {
+    final fake = FakeServer({
+      '/api/v1/server': {
+        'name': 'Home',
+        'supabase_url': 'https://s.test',
+        'supabase_anon_key': 'anon',
+        'auth_url': 'https://s.test/auth/v1',
+      },
+    });
+    final answer = Completer<void>();
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          percolateDioProvider.overrideWithValue(
+            Dio()
+              ..httpClientAdapter = fake
+              ..interceptors.add(
+                InterceptorsWrapper(
+                  onRequest: (options, handler) async {
+                    if (options.path.endsWith('/otp')) await answer.future;
+                    handler.next(options);
+                  },
+                ),
+              ),
+          ),
+        ],
+        child: const MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: PercolateScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'p.test');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).first, 'a@b.test');
+    // twice before the button is drawn disabled
+    await tester.tap(find.text('Email me a code'));
+    await tester.tap(find.text('Email me a code'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    answer.complete();
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(fake.sent.where((r) => r.path.endsWith('/otp')), hasLength(1));
   });
 }
 
