@@ -4089,4 +4089,23 @@ class AppLocalizationsEn extends AppLocalizations {
     );
     return '$_temp0 reached the server yet and would be lost.';
   }
+
+  @override
+  String get finishedAndOffList => 'Finished, and off your To be read list';
+
+  @override
+  String get putBack => 'Put back';
+
+  @override
+  String get toBeReadHow =>
+      'Use the To be read button on a book’s page, or hold a book’s cover.';
+
+  @override
+  String nextOnList(String title) {
+    return 'Next on your To be read list: $title';
+  }
+
+  @override
+  String get nothingToAdd =>
+      'Everything left in this series is already on the list.';
 }

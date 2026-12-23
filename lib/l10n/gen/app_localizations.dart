@@ -6948,6 +6948,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count, plural, =1{Your place in one book hasn’t} other{Your place in {count} books hasn’t}} reached the server yet and would be lost.'**
   String signOutUnsent(int count);
+
+  /// No description provided for @finishedAndOffList.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished, and off your To be read list'**
+  String get finishedAndOffList;
+
+  /// No description provided for @putBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Put back'**
+  String get putBack;
+
+  /// No description provided for @toBeReadHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the To be read button on a book’s page, or hold a book’s cover.'**
+  String get toBeReadHow;
+
+  /// No description provided for @nextOnList.
+  ///
+  /// In en, this message translates to:
+  /// **'Next on your To be read list: {title}'**
+  String nextOnList(String title);
+
+  /// No description provided for @nothingToAdd.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything left in this series is already on the list.'**
+  String get nothingToAdd;
 }
 
 class _AppLocalizationsDelegate

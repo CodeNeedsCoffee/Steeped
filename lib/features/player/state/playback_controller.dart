@@ -24,6 +24,7 @@ import '../../auth/state/session_controller.dart';
 import '../../auth/state/session_state.dart';
 import '../../downloads/state/download_controller.dart';
 import '../../library/state/library_providers.dart';
+import '../../library/state/to_be_read.dart';
 import '../../localmedia/state/local_media_providers.dart';
 import '../../settings/data/app_settings.dart';
 import '../../settings/state/settings_providers.dart';
@@ -1340,6 +1341,8 @@ class PlaybackController extends Notifier<void> {
       await _advanceQueue(item);
       return;
     }
+    // Something else is up next when a queue is running.
+    final queued = ref.read(playQueueProvider) != null;
     try {
       await ref
           .read(progressRepositoryProvider)
@@ -1364,6 +1367,17 @@ class PlaybackController extends Notifier<void> {
           );
     }
     await _advanceQueue(item);
+    if (item.isEpisode || item.isPodcast) return;
+    final left = await ref
+        .read(toBeReadProvider)
+        .finished(item.id, libraryId: item.libraryId);
+    final next = left.next;
+    if (next != null &&
+        !queued &&
+        next.libraryItemId != item.id &&
+        ref.read(currentPlaybackItemProvider)?.downloadId == item.downloadId) {
+      ref.read(nextOfferProvider.notifier).state = NextOffer(next);
+    }
   }
 
   /// Starts [queue] at [startIndex] (books only; an episode entry ends the

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -6,6 +8,7 @@ import '../../../core/storage/app_database.dart';
 import '../../auth/state/session_controller.dart' show activeProfileIdProvider;
 import '../data/ebook_repository.dart';
 import '../data/pending_ebook_progress_store.dart';
+import '../../library/state/to_be_read.dart';
 import '../../../models/media_progress.dart';
 import '../../player/state/playback_controller.dart' show progressRepositoryProvider;
 import '../data/ereader_settings.dart';
@@ -93,10 +96,12 @@ Future<void> saveReadingPosition(
   final repository = ref.read(ebookRepositoryProvider);
   final queue = ref.read(pendingEbookProgressStoreProvider);
   final progress = ref.read(progressRepositoryProvider);
+  final toBeRead = ref.read(toBeReadProvider);
   await repository.savePosition(
     itemId,
     ReadingPosition(location: location, fraction: f, updatedAt: DateTime.now()),
   );
+  if (isFinished == true) unawaited(toBeRead.finished(itemId, once: true));
   final at = DateTime.now();
   try {
     await progress.updateEbookProgress(

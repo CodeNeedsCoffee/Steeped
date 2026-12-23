@@ -2067,5 +2067,17 @@
         "type": "int"
       }
     }
-  }
+  },
+  "finishedAndOffList": "Finished, and off your To be read list",
+  "putBack": "Put back",
+  "toBeReadHow": "Use the To be read button on a book’s page, or hold a book’s cover.",
+  "nextOnList": "Next on your To be read list: {title}",
+  "@nextOnList": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "nothingToAdd": "Everything left in this series is already on the list."
 }

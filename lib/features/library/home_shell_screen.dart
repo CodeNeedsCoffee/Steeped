@@ -11,6 +11,7 @@ import '../../core/network/cover_image_url.dart';
 import '../../core/network/socket_service.dart';
 import '../../core/storage/app_database.dart';
 import '../../models/library.dart';
+import '../../models/library_browse.dart';
 import '../../models/library_item.dart';
 import '../../models/library_series.dart';
 import '../../models/personalized_shelf.dart';
@@ -30,6 +31,7 @@ import '../player/state/playback_controller.dart';
 import 'library_actions.dart';
 import 'library_browse_tab.dart';
 import 'state/library_providers.dart';
+import 'state/to_be_read.dart';
 import '../../l10n/l10n.dart';
 
 /// PLAN.md Phase 4.2 (libraries + switcher), 4.3 (personalized home
@@ -375,6 +377,39 @@ class _LibraryPicker extends ConsumerWidget {
   }
 }
 
+const nextUpShelf = 'next-up';
+
+/// Adds the to-be-read list to Home's shelves, right after what is being
+/// listened to or read. A book already under Continue isn't shown twice.
+List<PersonalizedShelf> withNextUp(
+  List<PersonalizedShelf> shelves,
+  Playlist? list,
+  String label,
+) {
+  const going = {'continue-listening', 'continue-reading'};
+  final started = {
+    for (final s in shelves)
+      if (going.contains(s.id))
+        for (final i in s.items) i.id,
+  };
+  final next = [
+    for (final i in list?.items ?? const <PlaylistItem>[])
+      if (i.episodeId == null && !started.contains(i.libraryItemId)) ?i.item,
+  ];
+  if (next.isEmpty) return shelves;
+  return [...shelves]..insert(
+    shelves.lastIndexWhere((s) => going.contains(s.id)) + 1,
+    PersonalizedShelf(
+      id: nextUpShelf,
+      label: label,
+      type: ShelfEntityType.item,
+      items: next.take(20).toList(),
+      seriesEntries: const [],
+      authorEntries: const [],
+    ),
+  );
+}
+
 class _HomeTab extends ConsumerWidget {
   const _HomeTab({
     required this.libraryId,
@@ -436,7 +471,10 @@ class _HomeTab extends ConsumerWidget {
     final topInset = MediaQuery.paddingOf(context).top + 16;
 
     return RefreshIndicator(
-      onRefresh: () => ref.refresh(personalizedShelvesProvider(libraryId).future),
+      onRefresh: () {
+        ref.invalidate(playlistsProvider(libraryId));
+        return ref.refresh(personalizedShelvesProvider(libraryId).future);
+      },
       child: ListView(
         padding: EdgeInsets.fromLTRB(0, topInset, 0, 16),
         children: [
@@ -467,7 +505,13 @@ class _HomeTab extends ConsumerWidget {
               child: Text(context.l10n.failedToLoadHomeShelves(error)),
             ),
             data: (shelves) {
-              final visible = shelves.where((s) => !s.isEmpty).toList();
+              final visible = withNextUp(
+                shelves.where((s) => !s.isEmpty).toList(),
+                isPodcast
+                    ? null
+                    : ref.watch(toBeReadListProvider(libraryId)).valueOrNull,
+                context.l10n.percolateNextUp,
+              );
               if (visible.isEmpty) {
                 return Padding(
                   padding: EdgeInsets.all(32),
@@ -481,6 +525,9 @@ class _HomeTab extends ConsumerWidget {
                         shelf: shelf,
                         serverUrl: serverUrl,
                         token: token,
+                        onOpen: shelf.id == nextUpShelf
+                            ? () => context.push('/to-be-read/$libraryId')
+                            : null,
                       ),
                     )
                     .toList(),
@@ -575,7 +622,15 @@ class _SeriesTabState extends ConsumerState<_SeriesTab> {
 }
 
 class _ShelfRow extends StatelessWidget {
-  const _ShelfRow({required this.shelf, required this.serverUrl, required this.token});
+  const _ShelfRow({
+    required this.shelf,
+    required this.serverUrl,
+    required this.token,
+    this.onOpen,
+  });
+
+  /// Opens the whole list, for a shelf that has a page of its own.
+  final VoidCallback? onOpen;
 
   final PersonalizedShelf shelf;
   final String serverUrl;
@@ -586,9 +641,22 @@ class _ShelfRow extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-          child: Text(shelf.label, style: Theme.of(context).textTheme.titleMedium),
+        InkWell(
+          onTap: onOpen,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+            child: Row(
+              children: [
+                Flexible(
+                  child: Text(
+                    shelf.label,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                ),
+                if (onOpen != null) const Icon(Icons.chevron_right),
+              ],
+            ),
+          ),
         ),
         SizedBox(
           height: 200,

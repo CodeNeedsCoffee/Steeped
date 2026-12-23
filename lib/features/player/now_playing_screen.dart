@@ -20,6 +20,8 @@ import '../settings/state/settings_providers.dart';
 import 'data/playback_speed.dart';
 import 'data/sleep_timer_duration.dart';
 import 'discard_progress_dialog.dart';
+import '../library/state/to_be_read.dart';
+import '../library/to_be_read_screen.dart';
 import 'start_over_dialog.dart';
 import 'sync_failed_badge.dart';
 import 'state/playback_controller.dart';
@@ -184,7 +186,7 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
             onSelected: (action) {
               switch (action) {
                 case _OverflowAction.markFinished:
-                  controller.markFinished(true);
+                  _markFinished(item);
                 case _OverflowAction.startOver:
                   confirmAndStartOver(
                     context,
@@ -509,6 +511,19 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
   }
 
   /// LIBRARY_PLAN.md L7: the playlist/collection being played through.
+  Future<void> _markFinished(LibraryItemDetail item) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final list = ref.read(toBeReadProvider);
+    await ref.read(playbackControllerProvider.notifier).markFinished(true);
+    if (item.isEpisode || item.isPodcast || item.isLocalOnly) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.markedFinished)));
+      return;
+    }
+    final left = await list.finished(item.id, libraryId: item.libraryId);
+    sayFinished(messenger, l10n, list, item.id, left);
+  }
+
   void _showQueueSheet(BuildContext context) {
     showModalBottomSheet<void>(
       context: context,

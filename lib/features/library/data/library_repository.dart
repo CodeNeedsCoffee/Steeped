@@ -259,6 +259,16 @@ class LibraryRepository {
         .toList();
   }
 
+  /// The books this account has finished.
+  Future<Set<String>> fetchFinishedIds() async {
+    final r = await _dio.get<Map<String, dynamic>>('/api/me');
+    return {
+      for (final p in (r.data?['mediaProgress'] as List<dynamic>?) ?? const [])
+        if (p is Map && p['isFinished'] == true && p['episodeId'] == null)
+          p['libraryItemId'].toString(),
+    };
+  }
+
   Future<Playlist> fetchPlaylist(String id) async {
     final r = await _dio.get<Map<String, dynamic>>('/api/playlists/$id');
     return Playlist.fromJson(r.data ?? const {});

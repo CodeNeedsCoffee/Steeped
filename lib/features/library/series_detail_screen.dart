@@ -10,6 +10,7 @@ import '../auth/state/session_controller.dart';
 import '../auth/state/session_state.dart';
 import '../player/mini_player.dart';
 import 'state/library_providers.dart';
+import 'state/to_be_read.dart';
 import '../../l10n/l10n.dart';
 
 /// PLAN.md Phase 4.10: reached from a [LibrarySeries] tile (Home shelf or
@@ -23,6 +24,40 @@ class SeriesDetailScreen extends ConsumerWidget {
 
   final LibrarySeries series;
 
+  String? _libraryId(WidgetRef ref) =>
+      series.books.firstOrNull?.libraryId ??
+      ref.watch(selectedLibraryIdProvider);
+
+  /// Puts what isn't finished on the to-be-read list, in order.
+  Future<void> _addRest(
+    BuildContext context,
+    WidgetRef ref,
+    String libraryId,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    final list = ref.read(toBeReadProvider);
+    try {
+      final finished = await ref
+          .read(libraryRepositoryProvider)
+          .fetchFinishedIds();
+      final rest = [
+        for (final b in series.books)
+          if (!finished.contains(b.id)) b.id,
+      ];
+      final added = rest.isEmpty ? 0 : await list.add(libraryId, rest);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            added == 0 ? l10n.nothingToAdd : l10n.percolateToBeReadCount(added),
+          ),
+        ),
+      );
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotUpdate(e))));
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionControllerProvider);
@@ -35,7 +70,18 @@ class SeriesDetailScreen extends ConsumerWidget {
     };
 
     return Scaffold(
-      appBar: AppBar(title: Text(series.name)),
+      appBar: AppBar(
+        title: Text(series.name),
+        actions: [
+          if (_libraryId(ref) case final libraryId?
+              when series.books.isNotEmpty)
+            IconButton(
+              tooltip: context.l10n.percolateAddSeriesRest,
+              icon: const Icon(Icons.bookmark_add_outlined),
+              onPressed: () => _addRest(context, ref, libraryId),
+            ),
+        ],
+      ),
       body: serverUrl == null
           ? const SizedBox.shrink()
           : GridView.builder(

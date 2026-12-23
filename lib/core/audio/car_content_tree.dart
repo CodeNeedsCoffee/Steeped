@@ -5,11 +5,13 @@ import '../../features/auth/state/session_controller.dart';
 import '../../features/auth/state/session_state.dart';
 import '../../features/downloads/state/download_controller.dart';
 import '../../features/library/state/library_providers.dart';
+import '../../features/library/state/to_be_read.dart';
 import '../../features/localmedia/state/local_media_providers.dart';
 import '../../features/percolate/percolate_car.dart';
 import '../../features/player/state/playback_controller.dart';
 import '../../features/settings/data/app_settings.dart';
 import '../../features/settings/state/settings_providers.dart';
+import '../../models/library_browse.dart';
 import '../../models/library_item.dart';
 import '../../models/podcast_episode.dart';
 import '../network/cover_image_url.dart';
@@ -41,6 +43,7 @@ class CarContentTree {
   static const _downloadedId = 'downloaded';
   static const _localMediaId = 'local-media';
   static const _continueListeningId = 'continue-listening';
+  static const _nextUpId = 'next-up';
   static const _librariesId = 'libraries';
   static const _libraryPrefix = 'library:';
   static const _podcastPrefix = 'podcast:';
@@ -59,6 +62,7 @@ class CarContentTree {
     if (parentMediaId == _continueListeningId) {
       return _continueListeningChildren();
     }
+    if (parentMediaId == _nextUpId) return _nextUpChildren();
     if (parentMediaId == _librariesId) return _librariesChildren();
     if (parentMediaId.startsWith(_libraryPrefix)) {
       return _libraryItemsChildren(
@@ -139,6 +143,7 @@ class CarContentTree {
         title: 'Continue Listening',
         playable: false,
       ),
+      MediaItem(id: _nextUpId, title: 'Next up', playable: false),
       MediaItem(id: _librariesId, title: 'Libraries', playable: false),
     ];
   }
@@ -257,6 +262,21 @@ class CarContentTree {
     return items
         .map((i) => _mediaItemForLibraryItem(i, serverUrl, token))
         .toList();
+  }
+
+  /// The to-be-read list, without ebooks: there is nothing to play in them.
+  Future<List<MediaItem>> _nextUpChildren() async {
+    final session = _session();
+    if (session == null) return const [];
+    final (serverUrl, token) = session;
+    final libraryId = await _resolveLibraryId();
+    if (libraryId == null) return const [];
+    final list = await _container.read(toBeReadListProvider(libraryId).future);
+    return [
+      for (final i in list?.items ?? const <PlaylistItem>[])
+        if (i.item case final item? when i.isPlayable)
+          _mediaItemForLibraryItem(item, serverUrl, token),
+    ];
   }
 
   Future<List<MediaItem>> _librariesChildren() async {

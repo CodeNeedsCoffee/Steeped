@@ -19,6 +19,7 @@ import '../../features/library/library_detail_screens.dart';
 import '../../features/library/library_grid_screen.dart';
 import '../../features/library/search_screen.dart';
 import '../../features/library/series_detail_screen.dart';
+import '../../features/library/to_be_read_screen.dart';
 import '../../features/localmedia/local_media_screen.dart';
 import '../../features/player/now_playing_navigation.dart';
 import '../../features/player/now_playing_screen.dart';
@@ -158,6 +159,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => PlaylistDetailScreen(
           playlistId: state.pathParameters['playlistId']!,
         ),
+      ),
+      GoRoute(
+        path: '/to-be-read/:libraryId',
+        builder: (context, state) =>
+            ToBeReadScreen(libraryId: state.pathParameters['libraryId']!),
       ),
       GoRoute(
         path: '/series/:seriesId',

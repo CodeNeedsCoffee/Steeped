@@ -10,6 +10,7 @@ import '../auth/state/session_controller.dart';
 import '../auth/state/session_state.dart';
 import 'library_actions.dart';
 import 'state/library_providers.dart';
+import 'state/to_be_read.dart';
 import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
 
@@ -244,6 +245,7 @@ class PlaylistsView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final auth = sessionAuth(ref);
     final async = ref.watch(playlistsProvider(libraryId));
+    final next = ref.watch(toBeReadListProvider(libraryId)).valueOrNull;
     if (auth == null) return const SizedBox.shrink();
     return RefreshIndicator(
       onRefresh: () async => ref.refresh(playlistsProvider(libraryId).future),
@@ -271,12 +273,35 @@ class PlaylistsView extends ConsumerWidget {
                 ref.invalidate(playlistsProvider(libraryId));
               },
             ),
-            if (playlists.isEmpty)
+            ListTile(
+              leading: next == null || next.items.isEmpty
+                  ? const SizedBox(
+                      width: 56,
+                      height: 56,
+                      child: Icon(Icons.bookmark_outline),
+                    )
+                  : CoverMosaic(
+                      items: [for (final i in next.items) ?i.item],
+                      serverUrl: auth.serverUrl,
+                      token: auth.token,
+                    ),
+              title: Text(context.l10n.percolateToBeRead),
+              subtitle: Text(
+                next == null || next.items.isEmpty
+                    ? context.l10n.percolateToBeReadEmpty
+                    : context.l10n.itemCountDuration(
+                        next.items.length,
+                        formatDuration(context, next.totalDuration),
+                      ),
+              ),
+              onTap: () => context.push('/to-be-read/$libraryId'),
+            ),
+            if (playlists.every((p) => p.id == next?.id))
               Padding(
                 padding: EdgeInsets.all(32),
                 child: Center(child: Text(context.l10n.noPlaylistsYet)),
               ),
-            for (final p in playlists)
+            for (final p in playlists.where((p) => p.id != next?.id))
               ListTile(
                 leading: CoverMosaic(
                   items: [for (final i in p.items) ?i.item],

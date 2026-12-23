@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/network/cellular_gate.dart' show CellularAction;
 import '../../core/network/cover_image_url.dart';
@@ -11,6 +12,7 @@ import '../../widgets/glass_surface.dart';
 import '../../widgets/playback_loading_badge.dart';
 import '../auth/state/session_controller.dart';
 import '../auth/state/session_state.dart';
+import '../library/state/to_be_read.dart';
 import '../settings/data/app_settings.dart';
 import '../settings/state/settings_providers.dart';
 import 'now_playing_navigation.dart';
@@ -49,6 +51,28 @@ class MiniPlayer extends ConsumerWidget {
       );
       Future.microtask(
         () => ref.read(cellularBlockNoticeProvider.notifier).state = null,
+      );
+    });
+
+    // A book ended: offer the next one on the to-be-read list.
+    ref.listen(nextOfferProvider, (_, offer) {
+      if (offer == null || offer.taken) return;
+      offer.taken = true;
+      final next = offer.item;
+      final playback = ref.read(playbackControllerProvider.notifier);
+      final router = GoRouter.of(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(context.l10n.nextOnList(next.title)),
+          duration: const Duration(seconds: 12),
+          persist: false,
+          action: SnackBarAction(
+            label: next.isPlayable ? context.l10n.play : context.l10n.read,
+            onPressed: () => next.isPlayable
+                ? playback.playItem(next.libraryItemId)
+                : router.push('/item/${next.libraryItemId}'),
+          ),
+        ),
       );
     });
 

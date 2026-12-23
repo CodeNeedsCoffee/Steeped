@@ -19,6 +19,7 @@ import '../player/now_playing_navigation.dart';
 import '../player/state/playback_controller.dart';
 import '../podcasts/podcast_detail_view.dart';
 import 'state/library_providers.dart';
+import 'to_be_read_screen.dart';
 import '../../l10n/l10n.dart';
 import '../../core/utils/format_duration.dart';
 
@@ -251,6 +252,10 @@ class _ItemDetailBody extends ConsumerWidget {
             ],
           ],
         ),
+        if (item.libraryId case final libraryId? when !item.isLocalOnly)
+          Center(
+            child: ToBeReadButton(libraryId: libraryId, itemId: item.id),
+          ),
         LinkedBookSection(item: item),
         if (item.genres.isNotEmpty) ...[
           const SizedBox(height: 20),

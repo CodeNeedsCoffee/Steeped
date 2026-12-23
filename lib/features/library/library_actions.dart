@@ -14,6 +14,8 @@ import '../player/now_playing_navigation.dart';
 import '../player/start_over_dialog.dart';
 import '../player/state/playback_controller.dart';
 import 'state/library_providers.dart';
+import 'state/to_be_read.dart';
+import 'to_be_read_screen.dart';
 import '../../l10n/l10n.dart';
 
 /// Whether the signed-in account may change shared server data
@@ -386,6 +388,62 @@ Future<void> showItemQuickActions(
                 },
               ),
             if (isBook && libraryId != null)
+              Consumer(
+                builder: (_, sheetRef, _) {
+                  final list = sheetRef.watch(toBeReadListProvider(libraryId));
+                  final at =
+                      list.valueOrNull?.items.indexWhere(
+                        (i) =>
+                            i.libraryItemId == item.id && i.episodeId == null,
+                      ) ??
+                      -1;
+                  return Column(
+                    children: [
+                      ListTile(
+                        enabled: list.hasValue,
+                        leading: Icon(
+                          at >= 0
+                              ? Icons.bookmark_remove_outlined
+                              : Icons.bookmark_add_outlined,
+                        ),
+                        title: Text(
+                          at >= 0
+                              ? context.l10n.percolateToBeReadRemove
+                              : context.l10n.percolateToBeReadAdd,
+                        ),
+                        onTap: () {
+                          Navigator.of(sheetContext).pop();
+                          toggleToBeRead(
+                            context,
+                            ref,
+                            libraryId: libraryId,
+                            itemId: item.id,
+                            on: at < 0,
+                          );
+                        },
+                      ),
+                      if (at > 0)
+                        ListTile(
+                          leading: const Icon(Icons.vertical_align_top),
+                          title: Text(context.l10n.percolateToBeReadTop),
+                          onTap: () async {
+                            Navigator.of(sheetContext).pop();
+                            try {
+                              await ref
+                                  .read(toBeReadProvider)
+                                  .add(libraryId, [item.id], at: 0);
+                            } catch (e) {
+                              if (context.mounted) {
+                                _snack(context, context.l10n.couldNotUpdate(e));
+                              }
+                            }
+                          },
+                        ),
+                    ],
+                  );
+                },
+              ),
+            if (isBook && libraryId != null)
               ListTile(
                 leading: const Icon(Icons.playlist_add),
                 title: Text(context.l10n.addToPlaylist),
@@ -518,6 +576,7 @@ Future<void> _markFinished(
 ) async {
   final messenger = ScaffoldMessenger.of(context);
   final l10n = context.l10n;
+  final list = ref.read(toBeReadProvider);
   Navigator.of(sheetContext).pop();
   try {
     await ref
@@ -532,7 +591,8 @@ Future<void> _markFinished(
       ref.invalidate(itemDetailProvider(item.id));
       ref.invalidate(personalizedShelvesProvider);
     }
-    messenger.showSnackBar(SnackBar(content: Text(l10n.markedFinished)));
+    final left = await list.finished(item.id, libraryId: item.libraryId);
+    sayFinished(messenger, l10n, list, item.id, left);
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotUpdate(e))));
   }
