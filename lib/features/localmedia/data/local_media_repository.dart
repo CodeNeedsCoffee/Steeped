@@ -6,6 +6,7 @@ import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../../core/storage/app_database.dart';
+import '../../../core/storage/local_audio_files.dart';
 import '../../../models/audio_track.dart';
 import '../../../models/library_item_detail.dart';
 import '../../../models/media_progress.dart';
@@ -20,9 +21,16 @@ import '../../../models/media_progress.dart';
 /// (import audio that never lived on the server) without that reliability
 /// risk — tap "Import" once per file.
 class LocalMediaRepository {
-  LocalMediaRepository(this._db);
+  LocalMediaRepository(
+    this._db, {
+    this.documentsDir = getApplicationDocumentsDirectory,
+  });
 
   final AppDatabase _db;
+  final Future<Directory> Function() documentsDir;
+
+  Future<String> _pathOf(LocalMediaItem row) async =>
+      currentFilePath(row.localPath, (await documentsDir()).path);
 
   static const _dirName = 'steeped_local_media';
 
@@ -47,7 +55,7 @@ class LocalMediaRepository {
     );
     if (pickedPath == null) return null;
 
-    final docsDir = await getApplicationDocumentsDirectory();
+    final docsDir = await documentsDir();
     final targetDir = Directory('${docsDir.path}/$_dirName');
     await targetDir.create(recursive: true);
 
@@ -96,7 +104,7 @@ class LocalMediaRepository {
           _db.localMediaItems,
         )..where((t) => t.id.equals(id))).getSingleOrNull();
     if (row != null) {
-      final file = File(row.localPath);
+      final file = File(await _pathOf(row));
       if (await file.exists()) await file.delete();
     }
     await (_db.delete(
@@ -154,7 +162,7 @@ class LocalMediaRepository {
       tracks: [
         AudioTrack(
           index: 0,
-          contentUrl: row.localPath,
+          contentUrl: await _pathOf(row),
           duration: row.durationSeconds ?? 0,
           startOffset: 0,
         ),

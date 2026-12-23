@@ -8,6 +8,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../../core/network/audio_stream_url.dart';
 import '../../../core/network/cover_image_url.dart';
 import '../../../core/storage/app_database.dart';
+import '../../../core/storage/local_audio_files.dart';
 import '../../../models/audio_track.dart';
 import '../../../models/library_item_detail.dart';
 import '../../../models/media_progress.dart';
@@ -19,9 +20,20 @@ import '../../../models/podcast_episode.dart';
 /// playback genuinely work with zero connectivity, not just "play from
 /// cache while still checking the server."
 class DownloadRepository {
-  DownloadRepository(this._db, {this.profileId = ''});
+  DownloadRepository(
+    this._db, {
+    this.profileId = '',
+    this.documentsDir = getApplicationDocumentsDirectory,
+    bool? needsExtension,
+  }) : _needsExtension = needsExtension ?? audioFilesNeedExtension;
 
   final AppDatabase _db;
+  final Future<Directory> Function() documentsDir;
+  final bool _needsExtension;
+
+  /// Repairs run one at a time, across instances: two renaming the same file
+  /// would trip over each other.
+  static Future<void> _repairs = Future.value();
 
   /// QOL_PLAN E2: the server profile new downloads are tagged with (the
   /// active account when the download starts).
@@ -191,6 +203,40 @@ class DownloadRepository {
     await FileDownloader().enqueue(coverTask);
   }
 
+  /// Makes the stored paths of [itemId] (or of every download) point at files
+  /// this device can open: see [currentFilePath] and [withAudioExtension].
+  /// Cheap when there is nothing to do.
+  Future<void> repairFiles([String? itemId]) {
+    final repair = _repairs.then((_) => _repairFiles(itemId));
+    _repairs = repair.catchError((_) {});
+    return repair;
+  }
+
+  Future<void> _repairFiles(String? itemId) async {
+    final docs = (await documentsDir()).path;
+    final tracks = _db.select(_db.downloadedTracks)
+      ..where((t) => t.localPath.isNotNull());
+    if (itemId != null) tracks.where((t) => t.itemId.equals(itemId));
+    for (final track in await tracks.get()) {
+      var path = await currentFilePath(track.localPath!, docs);
+      if (_needsExtension) path = await withAudioExtension(path);
+      if (path == track.localPath) continue;
+      await (_db.update(_db.downloadedTracks)
+            ..where((t) => t.id.equals(track.id)))
+          .write(DownloadedTracksCompanion(localPath: Value(path)));
+    }
+    final items = _db.select(_db.downloadedItems)
+      ..where((i) => i.coverLocalPath.isNotNull());
+    if (itemId != null) items.where((i) => i.itemId.equals(itemId));
+    for (final item in await items.get()) {
+      final path = await currentFilePath(item.coverLocalPath!, docs);
+      if (path == item.coverLocalPath) continue;
+      await (_db.update(_db.downloadedItems)
+            ..where((i) => i.itemId.equals(item.itemId)))
+          .write(DownloadedItemsCompanion(coverLocalPath: Value(path)));
+    }
+  }
+
   Future<void> onTrackComplete(Task task) async {
     final itemId = task.metaData;
     if (itemId.isEmpty) return;
@@ -353,7 +399,7 @@ class DownloadRepository {
   /// is tracking any more — which strands a partial file and a live task id.
   Future<void> _discardInFlight(String downloadId) async {
     await FileDownloader().cancelAll(group: groupFor(downloadId));
-    final docsDir = await getApplicationDocumentsDirectory();
+    final docsDir = await documentsDir();
     final itemDir = Directory('${docsDir.path}/${_dirFor(downloadId)}');
     if (await itemDir.exists()) await itemDir.delete(recursive: true);
   }

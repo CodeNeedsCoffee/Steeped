@@ -552,6 +552,12 @@ class PlaybackController extends Notifier<void> {
       SessionAuthenticated? session;
 
       if (await downloadRepo.isDownloaded(itemId)) {
+        try {
+          await downloadRepo.repairFiles(itemId);
+        } catch (e) {
+          // The files may well play as they are.
+          _log('warning', 'Could not update the files of $itemId: $e');
+        }
         final offlineItem = await downloadRepo.buildOfflineItemDetail(itemId);
         final localTracks = await downloadRepo.localTracksFor(itemId);
         if (offlineItem == null ||

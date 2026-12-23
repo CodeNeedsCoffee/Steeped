@@ -81,7 +81,15 @@ class DownloadController extends Notifier<void> {
   @override
   void build() {
     FileDownloader().updates.listen(_onUpdate);
+    // Covers are read straight from their stored paths, so fix those up front.
+    unawaited(ref.read(downloadRepositoryProvider).repairFiles().catchError(_repairFailed));
   }
+
+  void _repairFailed(Object e) => unawaited(
+    ref
+        .read(logRepositoryProvider)
+        .log('error', 'download', 'Could not update downloaded files: $e'),
+  );
 
   void _onUpdate(TaskUpdate update) {
     switch (update) {
