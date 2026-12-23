@@ -5574,6 +5574,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Join me on Percolate: {link}\nIf that doesn\'t open, use the server {server} and the invite code {code} in Steeped.'**
   String percolateInviteLink(String link, String server, String code);
+
+  /// No description provided for @percolateSync.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching between audio and ebook'**
+  String get percolateSync;
 }
 
 class _AppLocalizationsDelegate

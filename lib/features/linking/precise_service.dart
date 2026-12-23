@@ -118,9 +118,52 @@ Future<void> _onChannelCall(MethodCall call) async {
   );
 }
 
-/// A [PreciseListener] for [audio] streaming from the signed-in server, or
-/// null when Precise can't run (not selected, no permission, no recogniser,
-/// no track).
+/// What Precise can hear of a book: its tracks, and where one's audio is, as
+/// the recogniser takes it (a 'url', or on iOS a file 'path'). Null when that
+/// track can't be heard.
+typedef PreciseAudio = ({
+  List<AudioTrack> tracks,
+  Future<Map<String, String>?> Function(AudioTrack track) source,
+});
+
+/// The signed-in Audiobookshelf server's audio. Percolate's reader overrides
+/// it with its own.
+final preciseAudioProvider =
+    Provider<Future<PreciseAudio?> Function(LibraryItemDetail audio)>(
+      (ref) => (audio) async {
+        final session = ref.read(sessionControllerProvider);
+        if (session is! SessionAuthenticated) return null;
+        // iOS listens to the downloaded files (no streaming path there yet); a
+        // book that isn't fully downloaded can't use Precise.
+        final local = Platform.isIOS
+            ? await ref
+                  .read(downloadRepositoryProvider)
+                  .buildOfflineItemDetail(audio.id)
+            : null;
+        if (Platform.isIOS && local == null) return null;
+        return (
+          tracks: audio.tracks,
+          source: (AudioTrack track) async {
+            if (local == null) {
+              return {
+                'url': audioStreamUrl(
+                  serverUrl: session.serverUrl,
+                  relativeContentUrl: track.contentUrl,
+                  token: session.user.effectiveToken,
+                ),
+              };
+            }
+            final kept = local.tracks
+                .where((t) => t.index == track.index)
+                .firstOrNull;
+            return kept == null ? null : {'path': kept.contentUrl};
+          },
+        );
+      },
+    );
+
+/// A [PreciseListener] for [audio], or null when Precise can't run (not
+/// selected, no permission, no recogniser, no audio).
 Future<PreciseListener?> preciseListener(
   ProviderContainer container,
   LibraryItemDetail audio, {
@@ -131,32 +174,20 @@ Future<PreciseListener?> preciseListener(
     (toAudio ? settings?.linkSyncToAudio : settings?.linkSyncToEbook) ?? '',
   );
   if (mode != SyncMode.precise) return null;
-  final session = container.read(sessionControllerProvider);
-  if (session is! SessionAuthenticated || audio.tracks.isEmpty) return null;
   if (!await preciseHasPermission() || !await preciseAvailable()) return null;
   _ensureHandler();
-  // iOS listens to the downloaded files (no streaming path there yet); a
-  // book that isn't fully downloaded can't use Precise.
-  final local = Platform.isIOS
-      ? await container
-            .read(downloadRepositoryProvider)
-            .buildOfflineItemDetail(audio.id)
-      : null;
-  if (Platform.isIOS && local == null) return null;
+  final heard = await container.read(preciseAudioProvider)(audio);
+  if (heard == null || heard.tracks.isEmpty) return null;
   Future<String?> listen(
     double startSec,
     double maxSec,
     bool Function(String text, double audioSec) enough,
   ) async {
-    final track = trackAt(audio.tracks, startSec);
+    final track = trackAt(heard.tracks, startSec);
     if (track == null) return null;
     final offset = (startSec - track.startOffset).clamp(0.0, track.duration);
     final dur = (track.duration - offset).clamp(0.0, maxSec);
     if (dur < 5) return null;
-    final localTrack = local?.tracks
-        .where((t) => t.index == track.index)
-        .firstOrNull;
-    if (Platform.isIOS && localTrack == null) return null;
     final id = ++_nextListenId;
     _activeListenId = id;
     var stopped = false;
@@ -171,16 +202,11 @@ Future<PreciseListener?> preciseListener(
       }
     };
     try {
+      final source = await heard.source(track);
+      if (source == null) return null;
       final r = await _channel.invokeMapMethod<String, dynamic>('recognize', {
         'id': id,
-        if (localTrack != null)
-          'path': localTrack.contentUrl
-        else
-          'url': audioStreamUrl(
-            serverUrl: session.serverUrl,
-            relativeContentUrl: track.contentUrl,
-            token: session.user.effectiveToken,
-          ),
+        ...source,
         'startMs': (offset * 1000).round(),
         'durMs': (dur * 1000).round(),
         'lang': 'en-US',

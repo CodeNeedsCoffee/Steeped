@@ -3204,4 +3204,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String percolateInviteLink(String link, String server, String code) {
     return 'Join me on Percolate: $link\nIf that doesn\'t open, use the server $server and the invite code $code in Steeped.';
   }
+
+  @override
+  String get percolateSync => 'Switching between audio and ebook';
 }

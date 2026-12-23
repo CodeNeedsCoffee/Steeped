@@ -28,6 +28,7 @@ import 'percolate_readers.dart';
 import 'percolate_reader.dart';
 import 'percolate_releases.dart';
 import 'percolate_security.dart';
+import 'percolate_sync.dart';
 import 'percolate_sharing.dart';
 import 'percolate_social.dart';
 import 'percolate_stats.dart';
@@ -749,6 +750,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         (l10n.percolateReports, page(PercolateReportsScreen(api: _api))),
       (l10n.percolateGuardian, page(PercolateGuardianScreen(api: _api))),
       (l10n.percolatePrivacy, page(PercolatePrivacyScreen(api: _api))),
+      (l10n.percolateSync, page(const PercolateSyncScreen())),
       (l10n.percolateSecurity, page(PercolateSecurityScreen(api: _api))),
       (l10n.percolateDeleteAccount, _deleteAccount),
     ];

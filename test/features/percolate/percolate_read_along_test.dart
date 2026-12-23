@@ -1,10 +1,15 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/linking/link_switch.dart';
 import 'package:steeped/features/linking/read_along.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
+import 'package:steeped/features/percolate/percolate_downloads.dart';
 import 'package:steeped/features/percolate/percolate_reader.dart';
+
+import 'fake_server.dart';
 
 void main() {
   test('the playing book is described to the reader by its chapters', () {
@@ -17,8 +22,43 @@ void main() {
       [for (final s in audioSpansOf(item)) (s.title, s.start, s.end)],
       [('One', 0.0, 60.0), ('Two', 60.0, 90.0)],
     );
-    // nothing to stream or match against on another server
+    // its audio comes from preciseAudioProvider instead
     expect(item.tracks, isEmpty);
+  });
+
+  test('Precise hears the server\'s audio, or only files on iOS', () async {
+    final root = Directory.systemTemp.createTempSync('precise');
+    addTearDown(() => root.deleteSync(recursive: true));
+    final api = fakeApi(
+      FakeServer({
+        '/api/v1/books/b/files': {
+          'files': [
+            {'id': 'e', 'kind': 'ebook'},
+            {'id': 'one', 'kind': 'audio', 'duration_ms': 60000},
+            {'id': 'two', 'kind': 'audio', 'duration_ms': 30000},
+          ],
+        },
+        '/api/v1/files/two/link': {'url': '/stream/two'},
+      }),
+    );
+    final downloads = PercolateDownloads(api, root: () async => root);
+    final heard = await percolatePreciseAudio(
+      api,
+      downloads,
+      'b',
+      onIos: false,
+    );
+    expect(
+      [for (final t in heard!.tracks) (t.startOffset, t.duration)],
+      [(0.0, 60.0), (60.0, 30.0)],
+    );
+    expect(await heard.source(heard.tracks[1]), {
+      'url': 'https://p.test/stream/two',
+    });
+    expect(
+      await percolatePreciseAudio(api, downloads, 'b', onIos: true),
+      isNull,
+    );
   });
 
   testWidgets('the reader hears when the book starts and stops', (

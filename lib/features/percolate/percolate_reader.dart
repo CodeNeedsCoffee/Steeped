@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path_provider/path_provider.dart';
 
 import '../../core/storage/app_database.dart';
+import '../../models/audio_track.dart';
 import '../../models/ebook_file.dart';
 import '../../models/library_item_detail.dart';
 import '../../models/media_progress.dart';
@@ -19,12 +20,14 @@ import '../ebook/pdf_reader_screen.dart';
 import '../ebook/state/ebook_providers.dart';
 import '../linking/link_providers.dart';
 import '../linking/link_switch.dart';
+import '../linking/precise_service.dart';
 import '../linking/read_along.dart';
 import '../linking/reader_dock.dart';
 import '../library/state/library_providers.dart';
 import '../player/data/progress_repository.dart';
 import '../player/state/playback_controller.dart';
 import 'percolate_api.dart';
+import 'percolate_downloads.dart';
 import 'percolate_notes.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
@@ -91,6 +94,14 @@ Future<void> openPercolateReader(
             PendingEbookProgressStore(db, profileId: 'percolate'),
           ),
           ...percolateReadAlong(player.book, listening),
+          preciseAudioProvider.overrideWithValue(
+            (_) => percolatePreciseAudio(
+              api,
+              ref.read(percolateDownloadsProvider),
+              book.id,
+              onIos: Platform.isIOS,
+            ),
+          ),
           readerShowsCoverProvider.overrideWithValue(false),
         ],
         child: switch (format) {
@@ -132,6 +143,58 @@ LibraryItemDetail percolateEbookItem(PercolateBook book, PercolateFile file) {
       format: format,
       size: file.size,
     ),
+  );
+}
+
+/// The book's audio for Precise to listen to: the downloaded files, or else
+/// the server's (not on iOS, which only hears files).
+Future<PreciseAudio?> percolatePreciseAudio(
+  PercolateApi api,
+  PercolateDownloads downloads,
+  String book, {
+  required bool onIos,
+}) async {
+  final local = await downloads.find(book);
+  if (local == null && onIos) return null;
+  final List<PercolateFile> files;
+  try {
+    files =
+        local?.files ??
+        [
+          for (final f in await api.files(book))
+            if (f.kind == 'audio') f,
+        ];
+  } on PercolateException {
+    return null;
+  }
+  var start = 0.0;
+  final tracks = <AudioTrack>[];
+  for (final (i, f) in files.indexed) {
+    final seconds = f.duration.inMilliseconds / 1000;
+    tracks.add(
+      AudioTrack(
+        index: i,
+        contentUrl: '',
+        duration: seconds,
+        startOffset: start,
+      ),
+    );
+    start += seconds;
+  }
+  return (
+    tracks: tracks,
+    source: (AudioTrack t) async {
+      if (local != null) {
+        final path = local.paths[t.index];
+        // Android takes a file's path where it takes a link
+        return {onIos ? 'path' : 'url': path};
+      }
+      try {
+        return {'url': await api.streamUrl(files[t.index].id)};
+      } on PercolateException {
+        return null;
+      }
+    },
   );
 }
 

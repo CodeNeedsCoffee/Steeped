@@ -518,13 +518,13 @@ class SettingsScreen extends ConsumerWidget {
             value: settings.linkFollow,
             onChanged: (v) => controller.save(settings.copyWith(linkFollow: v)),
           ),
-          _SyncModeTile(
+          SyncModeTile(
             title: context.l10n.linkSyncToAudio,
             value: settings.linkSyncToAudio,
             onSave: (v) =>
                 controller.save(settings.copyWith(linkSyncToAudio: v)),
           ),
-          _SyncModeTile(
+          SyncModeTile(
             title: context.l10n.linkSyncToEbook,
             value: settings.linkSyncToEbook,
             onSave: (v) =>
@@ -889,11 +889,12 @@ Future<bool> _enableReminder(BuildContext context) async {
 /// A dropdown for how a switch finds its place (off, estimated or precise),
 /// used once for each direction. Turning on Precise checks that this phone can
 /// do it and asks for the microphone permission the recogniser needs.
-class _SyncModeTile extends StatelessWidget {
-  const _SyncModeTile({
+class SyncModeTile extends StatelessWidget {
+  const SyncModeTile({
     required this.title,
     required this.value,
     required this.onSave,
+    super.key,
   });
 
   final String title;

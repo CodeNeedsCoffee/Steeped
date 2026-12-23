@@ -8,6 +8,7 @@ import '../linking/ebook_spans.dart';
 import '../linking/link_providers.dart';
 import '../linking/link_switch.dart';
 import '../linking/sync_strategy.dart';
+import '../settings/state/settings_providers.dart';
 import 'percolate_api.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
@@ -135,10 +136,16 @@ Future<void> offerReadFrom(
         )) {
       return;
     }
+    final chapters = await api.chapters(book.id);
+    final settings = ref.read(appSettingsProvider).valueOrNull;
+    final precise =
+        syncModeFromName(settings?.linkSyncToEbook ?? '') == SyncMode.precise;
     final point = AudioPoint(
       seconds: heard.$1.inMilliseconds / 1000,
-      spans: percolateAudioSpans(await api.chapters(book.id), total),
-      mode: SyncMode.estimated,
+      spans: percolateAudioSpans(chapters, total),
+      mode: precise ? SyncMode.precise : SyncMode.estimated,
+      // what Precise listens to
+      audio: percolateListeningItem(book, chapters, total),
     );
     if (ebook.ebookFormat == 'epub') {
       // the reader maps it onto the chapters once the book is open
