@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/router/app_router.dart';
+import 'core/theme/dyslexia_font.dart';
 import 'core/theme/high_contrast.dart';
 import 'core/theme/skin.dart';
 import 'core/theme/skin_registry.dart';
@@ -40,15 +41,17 @@ class SteepedApp extends ConsumerWidget {
       variant == ThemeVariant.black ? ThemeVariant.black : ThemeVariant.dark,
     );
     // phones don't all tell apps their contrast setting, so there's our own
+    ThemeData font(ThemeData theme) =>
+        settings.dyslexiaFont ? dyslexiaFont(theme) : theme;
     ThemeData contrast(ThemeData theme) =>
-        settings.highContrast ? highContrast(theme) : theme;
+        font(settings.highContrast ? highContrast(theme) : theme);
     return MaterialApp.router(
       onGenerateTitle: (context) => context.l10n.appName,
       debugShowCheckedModeBanner: false,
       theme: contrast(light),
       darkTheme: contrast(dark),
-      highContrastTheme: highContrast(light),
-      highContrastDarkTheme: highContrast(dark),
+      highContrastTheme: font(highContrast(light)),
+      highContrastDarkTheme: font(highContrast(dark)),
       themeMode: switch (variant) {
         ThemeVariant.system => ThemeMode.system,
         ThemeVariant.light => ThemeMode.light,

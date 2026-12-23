@@ -53,6 +53,13 @@ class AppearanceScreen extends ConsumerWidget {
             onChanged: (v) =>
                 controller.save(settings.copyWith(highContrast: v)),
           ),
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.dyslexiaFont),
+            value: settings.dyslexiaFont,
+            onChanged: (v) =>
+                controller.save(settings.copyWith(dyslexiaFont: v)),
+          ),
           const SizedBox(height: 20),
           Text(context.l10n.skin, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),

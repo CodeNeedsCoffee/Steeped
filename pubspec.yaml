@@ -121,7 +121,16 @@ flutter:
   assets:
     - assets/icon/steeped_logo.png
     - assets/audio/sleep_chime.wav
+    - assets/fonts/OpenDyslexic-OFL.txt
     - shorebird.yaml
+
+  # SIL Open Font License; its text is bundled above.
+  fonts:
+    - family: OpenDyslexic
+      fonts:
+        - asset: assets/fonts/OpenDyslexic-Regular.otf
+        - asset: assets/fonts/OpenDyslexic-Bold.otf
+          weight: 700
 
   # To add assets to your application, add an assets section, like this:
   # assets:

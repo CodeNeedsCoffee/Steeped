@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import '../../l10n/l10n.dart';
+import '../settings/appearance_screen.dart';
 import 'percolate_alerts.dart';
 import 'percolate_push.dart';
 import 'percolate_api.dart';
@@ -750,6 +751,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         (l10n.percolateReports, page(PercolateReportsScreen(api: _api))),
       (l10n.percolateGuardian, page(PercolateGuardianScreen(api: _api))),
       (l10n.percolatePrivacy, page(PercolatePrivacyScreen(api: _api))),
+      (l10n.appearance, page(const AppearanceScreen())),
       (l10n.percolateSync, page(const PercolateSyncScreen())),
       (l10n.percolateSecurity, page(PercolateSecurityScreen(api: _api))),
       (l10n.percolateDeleteAccount, _deleteAccount),

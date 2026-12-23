@@ -34,6 +34,7 @@ class AppSettings {
     this.keepScreenAwake = false,
     this.lockPortrait = false,
     this.highContrast = false,
+    this.dyslexiaFont = false,
     this.sleepTimerDefaultMinutes = 30,
     this.rememberLibrarySection = true,
     this.collapseSeries = false,
@@ -104,6 +105,7 @@ class AppSettings {
       keepScreenAwake: json['keepScreenAwake'] as bool? ?? false,
       lockPortrait: json['lockPortrait'] as bool? ?? false,
       highContrast: json['highContrast'] as bool? ?? false,
+      dyslexiaFont: json['dyslexiaFont'] as bool? ?? false,
       sleepTimerDefaultMinutes: json['sleepTimerDefaultMinutes'] as int? ?? 30,
       rememberLibrarySection: json['rememberLibrarySection'] as bool? ?? true,
       collapseSeries: json['collapseSeries'] as bool? ?? false,
@@ -202,6 +204,7 @@ class AppSettings {
 
   /// Stronger text and outlines, whatever the skin.
   final bool highContrast;
+  final bool dyslexiaFont;
 
   /// Sleep Timer: default duration offered when starting a timer.
   final int sleepTimerDefaultMinutes;
@@ -310,6 +313,7 @@ class AppSettings {
     'keepScreenAwake': keepScreenAwake,
     'lockPortrait': lockPortrait,
     'highContrast': highContrast,
+    'dyslexiaFont': dyslexiaFont,
     'sleepTimerDefaultMinutes': sleepTimerDefaultMinutes,
     'rememberLibrarySection': rememberLibrarySection,
     'collapseSeries': collapseSeries,
@@ -360,6 +364,7 @@ class AppSettings {
     bool? keepScreenAwake,
     bool? lockPortrait,
     bool? highContrast,
+    bool? dyslexiaFont,
     int? sleepTimerDefaultMinutes,
     bool? rememberLibrarySection,
     bool? collapseSeries,
@@ -415,6 +420,7 @@ class AppSettings {
       keepScreenAwake: keepScreenAwake ?? this.keepScreenAwake,
       lockPortrait: lockPortrait ?? this.lockPortrait,
       highContrast: highContrast ?? this.highContrast,
+      dyslexiaFont: dyslexiaFont ?? this.dyslexiaFont,
       sleepTimerDefaultMinutes:
           sleepTimerDefaultMinutes ?? this.sleepTimerDefaultMinutes,
       rememberLibrarySection:

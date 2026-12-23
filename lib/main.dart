@@ -3,7 +3,9 @@ import 'dart:io' show Platform;
 
 import 'package:audio_service/audio_service.dart';
 import 'package:background_downloader/background_downloader.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -17,6 +19,11 @@ import 'core/storage/database_backup.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const [
+      'OpenDyslexic',
+    ], await rootBundle.loadString('assets/fonts/OpenDyslexic-OFL.txt'));
+  });
   startFrameLog();
 
   // Keep a copy of the database before a schema upgrade can rewrite it.

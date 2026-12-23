@@ -5580,6 +5580,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Switching between audio and ebook'**
   String get percolateSync;
+
+  /// No description provided for @dyslexiaFont.
+  ///
+  /// In en, this message translates to:
+  /// **'Dyslexia-friendly font'**
+  String get dyslexiaFont;
 }
 
 class _AppLocalizationsDelegate

@@ -3207,4 +3207,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateSync => 'Switching between audio and ebook';
+
+  @override
+  String get dyslexiaFont => 'Dyslexia-friendly font';
 }
