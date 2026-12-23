@@ -77,7 +77,7 @@ class SeriesDetailScreen extends ConsumerWidget {
               when series.books.isNotEmpty)
             IconButton(
               tooltip: context.l10n.percolateAddSeriesRest,
-              icon: const Icon(Icons.bookmark_add_outlined),
+              icon: const Icon(Icons.bookmark_border),
               onPressed: () => _addRest(context, ref, libraryId),
             ),
         ],

@@ -504,7 +504,7 @@ class _SpeedSheetState extends State<_SpeedSheet> {
               IconButton(
                 tooltip: l10n.percolateSlower,
                 iconSize: 28,
-                icon: const Icon(Icons.remove),
+                icon: const PatchIcon(PercolateIcons.minus),
                 onPressed: _speed <= minPlaybackSpeed
                     ? null
                     : () => _to(_speed - 0.05),

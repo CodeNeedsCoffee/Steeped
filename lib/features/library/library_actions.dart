@@ -328,7 +328,7 @@ Future<void> showItemQuickActions(
               ),
             if (isBook && item.hasAudio && _canPlayNext(ref, item))
               ListTile(
-                leading: const Icon(Icons.queue_play_next),
+                leading: const Icon(Icons.queue_music),
                 title: Text(context.l10n.playNext),
                 onTap: () {
                   Navigator.of(sheetContext).pop();
@@ -403,8 +403,8 @@ Future<void> showItemQuickActions(
                         enabled: list.hasValue,
                         leading: Icon(
                           at >= 0
-                              ? Icons.bookmark_remove_outlined
-                              : Icons.bookmark_add_outlined,
+                              ? Icons.bookmark
+                              : Icons.bookmark_border,
                         ),
                         title: Text(
                           at >= 0
@@ -424,7 +424,7 @@ Future<void> showItemQuickActions(
                       ),
                       if (at > 0)
                         ListTile(
-                          leading: const Icon(Icons.vertical_align_top),
+                          leading: const Icon(Icons.arrow_upward),
                           title: Text(context.l10n.percolateToBeReadTop),
                           onTap: () async {
                             Navigator.of(sheetContext).pop();

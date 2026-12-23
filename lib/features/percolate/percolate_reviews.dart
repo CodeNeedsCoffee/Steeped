@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../core/patch_icons.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_icons.dart';
 import 'percolate_moderation.dart';
 import 'percolate_widgets.dart';
 
@@ -214,12 +216,12 @@ class _WriteReviewState extends State<_WriteReview> {
                     onPressed: () => setState(
                       () => _rating = rating == i ? i - 0.5 : i.toDouble(),
                     ),
-                    icon: Icon(
+                    icon: PatchIcon(
                       (rating ?? 0) >= i
-                          ? Icons.star
+                          ? PatchIcons.star
                           : (rating ?? 0) >= i - 0.5
-                          ? Icons.star_half
-                          : Icons.star_border,
+                          ? PercolateIcons.starHalf
+                          : PercolateIcons.starOpen,
                     ),
                   ),
               ],

@@ -140,7 +140,7 @@ class _ToBeReadButtonState extends ConsumerState<ToBeReadButton> {
                 );
                 if (mounted) setState(() => _busy = false);
               },
-        icon: Icon(on ? Icons.bookmark_added : Icons.bookmark_add_outlined),
+        icon: Icon(on ? Icons.bookmark : Icons.bookmark_border),
         label: Text(
           on
               ? context.l10n.percolateToBeReadAdded

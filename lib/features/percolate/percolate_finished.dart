@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/patch_icons.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
+import 'percolate_icons.dart';
 import 'percolate_desk.dart';
 import 'percolate_reviews.dart';
 import 'percolate_widgets.dart';
@@ -80,7 +82,7 @@ Future<void> showPercolateFinished(
               if (listed != null) next(l10n.percolateNextToBeRead, listed),
               if (book.workId case final work?)
                 PercolateRow(
-                  leading: const Icon(Icons.star_outline),
+                  leading: const PatchIcon(PercolateIcons.starOpen),
                   title: l10n.percolateRateIt,
                   onTap: () async {
                     Navigator.pop(sheet);
