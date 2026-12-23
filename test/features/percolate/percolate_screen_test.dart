@@ -6,7 +6,6 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:steeped/core/audio/audio_handler_provider.dart';
-import 'package:steeped/core/audio/steeped_audio_handler.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_downloads.dart';
 import 'package:steeped/features/percolate/percolate_providers.dart';
@@ -55,30 +54,17 @@ void main() {
   testWidgets('deleting names the child accounts and waits for a yes', (
     tester,
   ) async {
-    FlutterSecureStorage.setMockInitialValues({
-      'percolate_server': jsonEncode({
-        'url': 'https://p.test',
-        'name': 'Home',
-        'supabase_url': 'https://s.test',
-        'supabase_anon_key': 'anon',
-      }),
-      'percolate_session': jsonEncode({
-        'user_id': 'u1',
-        'access_token': 'a',
-        'refresh_token': 'r',
-        'expires_at': DateTime.now()
-            .add(const Duration(hours: 1))
-            .toIso8601String(),
-      }),
-    });
+    FlutterSecureStorage.setMockInitialValues({});
+    final account = fakeApi(FakeServer());
     final fake = _Fake();
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          ...signedIn(account),
           percolateDioProvider.overrideWithValue(
             Dio()..httpClientAdapter = fake,
           ),
-          audioHandlerProvider.overrideWithValue(_NoAudio()),
+          audioHandlerProvider.overrideWithValue(FakeAudio()),
           // real file access never finishes inside a widget test
           percolateDownloadsProvider.overrideWithValue(_NoDownloads()),
         ],
@@ -117,7 +103,9 @@ void main() {
     expect(fake.deleted, isTrue);
     expect(find.text('Your account was deleted.'), findsOneWidget);
     expect(
-      await const FlutterSecureStorage().read(key: 'percolate_session'),
+      await const FlutterSecureStorage().read(
+        key: 'profile:p:percolateSession',
+      ),
       isNull,
     );
     expect(tester.takeException(), isNull);
@@ -127,10 +115,7 @@ void main() {
     final api = fakeApi(
       FakeServer({'/auth/v1/user': (_) => throw Exception('no connection')}),
     );
-    FlutterSecureStorage.setMockInitialValues({
-      'percolate_server': jsonEncode(api.server!.toJson()),
-      'percolate_session': jsonEncode(api.session!.toJson()),
-    });
+    FlutterSecureStorage.setMockInitialValues({});
     tester.view.physicalSize = const Size(390, 844);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
@@ -271,8 +256,6 @@ class _Fake implements HttpClientAdapter {
 }
 
 /// The player is never touched in this test beyond being stopped.
-class _NoAudio extends Fake implements SteepedAudioHandler {}
-
 class _NoDownloads extends Fake implements PercolateDownloads {
   @override
   Future<List<PercolateDownload>> all() async => const [];

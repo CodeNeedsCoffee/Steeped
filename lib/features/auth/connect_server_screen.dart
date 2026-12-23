@@ -4,14 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../core/storage/session_storage.dart';
+import '../percolate/percolate_api.dart';
+import '../percolate/percolate_providers.dart';
 import 'data/server_profile_repository.dart';
 import 'state/profile_switcher.dart';
 import 'state/session_controller.dart';
 import '../../l10n/l10n.dart';
 
-/// PLAN.md Phase 3.1 + 3.7: enter a server URL, validate it's reachable and
-/// really is an Audiobookshelf server via `GET /status`, then move on to
-/// login. Offline/unreachable states are surfaced inline rather than
+/// PLAN.md Phase 3.1 + 3.7: enter a server URL, find out whether it is an
+/// Audiobookshelf or a Percolate server, then move on to that kind's sign-in. Offline/unreachable states are surfaced inline rather than
 /// crashing or hanging.
 class ConnectServerScreen extends ConsumerStatefulWidget {
   const ConnectServerScreen({this.addMode = false, super.key});
@@ -48,32 +49,58 @@ class _ConnectServerScreenState extends ConsumerState<ConnectServerScreen> {
       _errorMessage = null;
     });
 
+    // the address says which kind it is: Audiobookshelf is asked first
+    final controller = ref.read(sessionControllerProvider.notifier);
+    DioException? failure;
+    var wrongKind = false;
     try {
-      final (url, status) = await ref
-          .read(sessionControllerProvider.notifier)
-          .checkServer(rawUrl);
-
-      if (!status.looksLikeAudiobookshelf) {
-        setState(() => _errorMessage = context.l10n.notAudiobookshelf);
+      final (url, status) = await controller.checkServer(rawUrl);
+      if (status.looksLikeAudiobookshelf) {
+        if (!status.isInit) {
+          _fail((l10n) => l10n.serverNotInitialized);
+        } else if (mounted) {
+          await context.push(
+            widget.addMode ? '/add-server/login' : '/login',
+            extra: url,
+          );
+        }
+        _done();
         return;
       }
-      if (!status.isInit) {
-        setState(() => _errorMessage = context.l10n.serverNotInitialized);
-        return;
-      }
-
-      if (!mounted) return;
-      await context.push(
-        widget.addMode ? '/add-server/login' : '/login',
-        extra: url,
-      );
+      wrongKind = true;
     } on DioException catch (e) {
-      setState(() => _errorMessage = _messageFor(e));
+      failure = e;
     } catch (_) {
-      setState(() => _errorMessage = context.l10n.somethingWentWrong);
-    } finally {
-      if (mounted) setState(() => _isChecking = false);
+      wrongKind = true;
     }
+    final percolate = await _percolateAt(rawUrl);
+    if (!mounted) return;
+    if (percolate != null) {
+      await context.push('/add-percolate', extra: percolate);
+    } else if (wrongKind || failure?.type == DioExceptionType.badResponse) {
+      // something answers there, but it is neither kind
+      _fail((l10n) => l10n.notAKnownServer);
+    } else if (failure != null) {
+      setState(() => _errorMessage = _messageFor(failure!));
+    }
+    _done();
+  }
+
+  Future<PercolateServer?> _percolateAt(String address) async {
+    final api = PercolateApi(dio: ref.read(percolateDioProvider));
+    try {
+      return await api.discover(address);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _fail(String Function(AppLocalizations) message) {
+    if (mounted) setState(() => _errorMessage = message(context.l10n));
+  }
+
+  void _done() {
+    if (mounted) setState(() => _isChecking = false);
   }
 
   String _messageFor(DioException e) {
@@ -110,7 +137,7 @@ class _ConnectServerScreenState extends ConsumerState<ConnectServerScreen> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              context.l10n.enterYourAudiobookshelfServerAddress,
+              context.l10n.enterYourServerAddress,
               style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
@@ -146,10 +173,6 @@ class _ConnectServerScreenState extends ConsumerState<ConnectServerScreen> {
                     )
                   : Text(context.l10n.continueLabel),
             ),
-            TextButton(
-              onPressed: () => context.push('/percolate'),
-              child: Text(context.l10n.percolateUse),
-            ),
             if (!widget.addMode) const _SavedAccounts(),
           ],
         ),
@@ -181,8 +204,10 @@ class _SavedAccounts extends ConsumerWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.person_outline),
-              title: Text(context.l10n.continueAsAccount(p.username)),
-              subtitle: Text(hostOfServerUrl(p.serverUrl)),
+              title: Text(context.l10n.continueAsAccount(accountName(p))),
+              subtitle: Text(
+                '${accountType(p)} · ${hostOfServerUrl(p.serverUrl)}',
+              ),
               onTap: () => ref.read(profileSwitcherProvider).switchTo(p.id),
             ),
         ],

@@ -1,8 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:path_provider/path_provider.dart';
-
 import 'percolate_api.dart';
 
 /// An audiobook kept on the device, with the place last reached in it.
@@ -28,15 +26,11 @@ class PercolateDownload {
 /// with a `book.json` that is written last, so a half-finished download is
 /// never listed.
 class PercolateDownloads {
-  PercolateDownloads(this._api, {Future<Directory> Function()? root})
-    : _root = root ?? _defaultRoot;
+  PercolateDownloads(this._api, {required Future<Directory> Function() root})
+    : _root = root;
 
   final PercolateApi _api;
   final Future<Directory> Function() _root;
-
-  static Future<Directory> _defaultRoot() async => Directory(
-    '${(await getApplicationDocumentsDirectory()).path}/percolate_audio',
-  );
 
   Future<Directory> _folder(String bookId) async =>
       Directory('${(await _root()).path}/$bookId');

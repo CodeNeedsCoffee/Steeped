@@ -29,3 +29,11 @@ class SessionAuthenticated extends SessionState {
   /// Which saved server profile (QOL_PLAN E2) this session belongs to.
   final String profileId;
 }
+
+/// Signed in to a Percolate server. Its server and tokens are held by the
+/// Percolate connection, not here.
+class SessionPercolate extends SessionState {
+  const SessionPercolate({required this.profileId});
+
+  final String profileId;
+}

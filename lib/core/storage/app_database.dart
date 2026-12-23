@@ -25,6 +25,9 @@ class ServerProfiles extends Table {
   TextColumn get username => text()();
   TextColumn get userId => text().withDefault(const Constant(''))();
   TextColumn get displayName => text().withDefault(const Constant(''))();
+  /// 'audiobookshelf' or 'percolate'.
+  TextColumn get type =>
+      text().withDefault(const Constant('audiobookshelf'))();
   IntColumn get lastUsedAt => integer().withDefault(const Constant(0))();
 
   @override
@@ -177,7 +180,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTesting(super.executor);
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -215,6 +218,10 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from < 10) {
         await m.createTable(pendingListeningSessions);
+      }
+      // before 9 the table is only just made, with the column already there
+      if (from >= 9 && from < 11) {
+        await m.addColumn(serverProfiles, serverProfiles.type);
       }
     },
   );

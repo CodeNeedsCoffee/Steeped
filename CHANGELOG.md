@@ -5,6 +5,11 @@ Notable changes to Steeped, newest first. Versions follow `pubspec.yaml` (`MAJOR
 
 ## Unreleased
 
+### Added
+- **Several servers of both kinds:** one list of Audiobookshelf and Percolate servers and accounts, with add, switch and
+  remove. Adding finds out which kind the address is, the app reopens on the one used last, and a Percolate invite link
+  adds an account beside the current one. An existing Percolate sign-in and its downloads move into the list.
+
 ## 1.1.0 - 2026-12-14
 
 ### Added

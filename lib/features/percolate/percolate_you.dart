@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import '../auth/accounts_list.dart';
 import '../settings/appearance_screen.dart';
 import 'percolate_alerts.dart';
 import 'percolate_api.dart';
@@ -136,8 +137,12 @@ class PercolateYouScreen extends ConsumerWidget {
                     PercolateSecurityScreen(api: api),
                   ),
                   PercolateRow(
-                    title: l10n.percolateServer,
+                    title: l10n.percolateAccounts,
                     bold: false,
+                    onTap: () => percolateOpen(
+                      context,
+                      const PercolateAccountsScreen(),
+                    ),
                     trailing: Text(api.server?.name ?? ''),
                   ),
                   PercolateRow(
@@ -165,6 +170,32 @@ class PercolateYouScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The saved servers and accounts, of either kind.
+class PercolateAccountsScreen extends StatelessWidget {
+  const PercolateAccountsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    extendBodyBehindAppBar: true,
+    appBar: PercolateBar(title: context.l10n.percolateAccounts),
+    body: Builder(
+      builder: (context) => percolateList(context, const [
+        PercolateRows(
+          children: [
+            Material(
+              type: MaterialType.transparency,
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
+                child: AccountsList(),
+              ),
+            ),
+          ],
+        ),
+      ]),
+    ),
+  );
 }
 
 /// The books kept on this device.

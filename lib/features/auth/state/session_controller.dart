@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,8 +8,12 @@ import '../../../core/logging/log_repository.dart';
 import '../../../core/network/dio_client.dart';
 import '../../../core/network/socket_service.dart';
 import '../../../core/storage/app_database.dart';
+import '../../../core/storage/secure_storage.dart';
 import '../../../core/storage/session_storage.dart';
 import '../../../models/server_status.dart';
+import '../../percolate/percolate_accounts.dart';
+import '../../percolate/percolate_api.dart';
+import '../../percolate/percolate_providers.dart';
 import '../../settings/data/account_repository.dart';
 import '../data/auth_repository.dart';
 import '../data/profile_migrator.dart';
@@ -37,7 +42,9 @@ class SessionController extends Notifier<SessionState> {
     // AuthInterceptor fires this when a background token refresh fails on
     // some unrelated API call; react by forcing the user back to login.
     ref.listen(sessionExpiredSignalProvider, (previous, next) {
-      if (previous != null && next != previous) {
+      // a late refusal from an Audiobookshelf server just switched away from
+      // says nothing about the Percolate one now open
+      if (previous != null && next != previous && state is! SessionPercolate) {
         state = const SessionUnauthenticated();
       }
     });
@@ -49,11 +56,30 @@ class SessionController extends Notifier<SessionState> {
   Future<void> _bootstrap() async {
     // QOL_PLAN E2.1: moves a pre-profile single session into profile #1
     // (no-op once done, or when there's no session).
-    final profileId = await ProfileMigrator(
+    var profileId = await ProfileMigrator(
       db: ref.read(appDatabaseProvider),
       storage: _storage,
       profiles: _profiles,
     ).migrateIfNeeded();
+    try {
+      final percolate = await PercolateMigrator(
+        db: ref.read(appDatabaseProvider),
+        storage: _storage,
+        profiles: _profiles,
+        secure: ref.read(secureStorageProvider),
+        documents: ref.read(percolateDocumentsProvider),
+      ).migrateIfNeeded();
+      // Audiobookshelf is what opened before, so it stays the one that opens
+      if (profileId == null && percolate != null) {
+        profileId = percolate;
+        await _storage.setActiveProfileId(percolate);
+      }
+    } catch (e) {
+      // the old keys are still there, so the next start tries again
+      await ref
+          .read(logRepositoryProvider)
+          .log('error', 'session', 'Percolate sign-in not moved: $e');
+    }
     if (profileId == null) {
       state = const SessionUnauthenticated();
       return;
@@ -64,6 +90,12 @@ class SessionController extends Notifier<SessionState> {
   /// Restores the session of [profileId] (already the active profile in
   /// storage) -- shared by app start and account switching.
   Future<void> _bootstrapProfile(String profileId) async {
+    final profile = await _profiles.find(profileId);
+    if (profile?.type == percolateType) {
+      await _openPercolate(profile!);
+      return;
+    }
+    _percolate = null;
     final serverUrl = await _storage.readServerUrl(profileId: profileId);
     if (serverUrl == null) {
       state = const SessionUnauthenticated();
@@ -165,6 +197,61 @@ class SessionController extends Notifier<SessionState> {
     }
   }
 
+  set _percolate(PercolateAccount? account) =>
+      ref.read(percolateAccountProvider.notifier).state = account;
+
+  /// Needs no network: the screen finds out whether the server is there.
+  Future<void> _openPercolate(ServerProfile profile) async {
+    Map<String, dynamic>? read(String? raw) =>
+        raw == null ? null : jsonDecode(raw) as Map<String, dynamic>;
+    PercolateServer? server;
+    PercolateSession? session;
+    try {
+      final j = read(await _storage.readPercolateServer(profile.id));
+      if (j != null) server = PercolateServer.fromJson(j);
+      final s = read(await _storage.readPercolateSession(profile.id));
+      if (s != null) session = PercolateSession.fromJson(s);
+    } catch (_) {
+      // unreadable: ask to sign in again
+    }
+    await _profiles.touch(profile.id);
+    _percolate = PercolateAccount(
+      profileId: profile.id,
+      url: profile.serverUrl,
+      name: profile.username,
+      server: server,
+      session: session,
+    );
+    state = SessionPercolate(profileId: profile.id);
+  }
+
+  /// Saves a Percolate sign-in that has just succeeded and opens it. Signing
+  /// in as someone already saved on that server reuses the account (and its
+  /// downloads); anything else is a new one.
+  Future<void> addPercolate({
+    required PercolateServer server,
+    required PercolateSession session,
+    String name = '',
+    Future<void> Function()? beforeActivate,
+  }) async {
+    final existing = await _profiles.findPercolate(server.url, session.userId);
+    final id = existing?.id ?? ServerProfileRepository.newId();
+    await beforeActivate?.call();
+    state = const SessionBootstrapping();
+    await _storage.savePercolateServer(id, jsonEncode(server.toJson()));
+    await _storage.savePercolateSession(id, jsonEncode(session.toJson()));
+    await _profiles.upsert(
+      id: id,
+      type: percolateType,
+      serverUrl: server.url,
+      username: name.isEmpty ? existing?.username ?? '' : name,
+      userId: session.userId,
+      displayName: server.name,
+    );
+    await _storage.setActiveProfileId(id);
+    await _openPercolate((await _profiles.find(id))!);
+  }
+
   /// Normalizes [rawUrl] and checks `/status`. Returns the normalized URL
   /// alongside the result so callers (the connect-server screen) don't have
   /// to duplicate normalization when passing the URL on to [login].
@@ -217,6 +304,7 @@ class SessionController extends Notifier<SessionState> {
       result.user.username,
     );
     final id = existing?.id ?? ServerProfileRepository.newId();
+    _percolate = null;
     await _storage.setActiveProfileId(id);
     await _storage.save(serverUrl: serverUrl, user: result.user, profileId: id);
     await _profiles.upsert(
@@ -238,10 +326,7 @@ class SessionController extends Notifier<SessionState> {
   /// `ProfileSwitcher`). Passing through [SessionBootstrapping] unwinds the
   /// current screens, so the router rebuilds from the new account's home.
   Future<void> switchTo(String profileId) async {
-    final current = state;
-    if (current is SessionAuthenticated && current.profileId == profileId) {
-      return;
-    }
+    if (_profileOf(state) == profileId) return;
     state = const SessionBootstrapping();
     await _storage.setActiveProfileId(profileId);
     await _bootstrapProfile(profileId);
@@ -251,13 +336,13 @@ class SessionController extends Notifier<SessionState> {
   /// every other account is untouched. Its downloads stay on the device.
   /// Falls back to the most recently used other account, if any.
   Future<void> logout() async {
-    final current = state;
-    if (current is! SessionAuthenticated) {
+    final active = _profileOf(state);
+    if (active == null) {
       await _storage.clear();
       state = const SessionUnauthenticated();
       return;
     }
-    await removeProfile(current.profileId);
+    await removeProfile(active);
   }
 
   /// Forgets [profileId]: credentials, queued progress and caches. Downloads
@@ -265,9 +350,7 @@ class SessionController extends Notifier<SessionState> {
   /// `ProfileSwitcher.removeProfile`). If it was the active account, the next
   /// most recently used signed-in account takes over.
   Future<void> removeProfile(String profileId) async {
-    final current = state;
-    final wasActive =
-        current is SessionAuthenticated && current.profileId == profileId;
+    final wasActive = _profileOf(state) == profileId;
     await _storage.clear(profileId: profileId);
     await _profiles.delete(profileId);
     if (!wasActive) return;
@@ -280,6 +363,7 @@ class SessionController extends Notifier<SessionState> {
       }
     }
     if (next == null) {
+      _percolate = null;
       await _storage.setActiveProfileId(null);
       state = const SessionUnauthenticated();
     } else {
@@ -358,11 +442,17 @@ class SessionController extends Notifier<SessionState> {
   }
 }
 
+/// The saved account [session] is signed in to, if any.
+String? _profileOf(SessionState session) => switch (session) {
+  SessionAuthenticated(:final profileId) ||
+  SessionPercolate(:final profileId) => profileId,
+  _ => null,
+};
+
 final sessionControllerProvider =
     NotifierProvider<SessionController, SessionState>(SessionController.new);
 
 /// The active server profile's id, or null while signed out.
 final activeProfileIdProvider = Provider<String?>((ref) {
-  final session = ref.watch(sessionControllerProvider);
-  return session is SessionAuthenticated ? session.profileId : null;
+  return _profileOf(ref.watch(sessionControllerProvider));
 });

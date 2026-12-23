@@ -7,6 +7,10 @@ import '../../../core/storage/app_database.dart';
 
 export '../../../core/storage/app_database.dart' show ServerProfile;
 
+/// The kinds of server the app signs in to ([ServerProfile.type]).
+const audiobookshelfType = 'audiobookshelf';
+const percolateType = 'percolate';
+
 /// Key for a value in [KeyValueEntries] that belongs to one profile.
 String profileScopedKey(String profileId, String key) => 'p:$profileId:$key';
 
@@ -52,9 +56,26 @@ class ServerProfileRepository {
     String username,
   ) {
     return (_db.select(_db.serverProfiles)..where(
-          (t) => t.serverUrl.equals(serverUrl) & t.username.equals(username),
+          (t) =>
+              t.type.equals(audiobookshelfType) &
+              t.serverUrl.equals(serverUrl) &
+              t.username.equals(username),
         ))
         .getSingleOrNull();
+  }
+
+  /// The Percolate account of this person on this server. One saved without
+  /// knowing who it was (an empty user id) matches anyone.
+  Future<ServerProfile?> findPercolate(String serverUrl, String userId) async {
+    final found = await (_db.select(_db.serverProfiles)..where(
+          (t) =>
+              t.type.equals(percolateType) &
+              t.serverUrl.equals(serverUrl) &
+              t.userId.isIn([userId, '']),
+        ))
+        .get();
+    return found.where((p) => p.userId == userId).firstOrNull ??
+        found.firstOrNull;
   }
 
   Future<void> upsert({
@@ -63,6 +84,7 @@ class ServerProfileRepository {
     required String username,
     String userId = '',
     String displayName = '',
+    String type = audiobookshelfType,
     int? lastUsedAt,
   }) {
     return _db
@@ -74,6 +96,7 @@ class ServerProfileRepository {
             username: username,
             userId: Value(userId),
             displayName: Value(displayName),
+            type: Value(type),
             lastUsedAt: Value(
               lastUsedAt ?? DateTime.now().millisecondsSinceEpoch,
             ),
@@ -86,6 +109,16 @@ class ServerProfileRepository {
         .write(
           ServerProfilesCompanion(
             lastUsedAt: Value(DateTime.now().millisecondsSinceEpoch),
+          ),
+        );
+  }
+
+  Future<void> rename(String id, String username, String displayName) {
+    return (_db.update(_db.serverProfiles)..where((t) => t.id.equals(id)))
+        .write(
+          ServerProfilesCompanion(
+            username: Value(username),
+            displayName: Value(displayName),
           ),
         );
   }

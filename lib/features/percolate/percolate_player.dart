@@ -258,6 +258,8 @@ class PercolatePlayer {
 
   Future<void> stop() async {
     sleep(null);
+    // sent now, while the connection is still this account's
+    await _saveSitting(stop: true);
     await save();
     if (isLoaded) await _handler.stop();
     book.value = null;

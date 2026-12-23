@@ -47,8 +47,10 @@ class ProfileMenuButton extends ConsumerWidget {
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.check_circle),
-              title: Text(active.username),
-              subtitle: Text(hostOfServerUrl(active.serverUrl)),
+              title: Text(accountName(active)),
+              subtitle: Text(
+                '${accountType(active)} · ${hostOfServerUrl(active.serverUrl)}',
+              ),
             ),
           ),
         for (final p in others)
@@ -58,8 +60,10 @@ class ProfileMenuButton extends ConsumerWidget {
               dense: true,
               contentPadding: EdgeInsets.zero,
               leading: const Icon(Icons.person_outline),
-              title: Text(p.username),
-              subtitle: Text(hostOfServerUrl(p.serverUrl)),
+              title: Text(accountName(p)),
+              subtitle: Text(
+                '${accountType(p)} · ${hostOfServerUrl(p.serverUrl)}',
+              ),
             ),
           ),
         if (profiles.isNotEmpty) const PopupMenuDivider(),

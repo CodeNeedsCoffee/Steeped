@@ -1,12 +1,14 @@
 import 'dart:async';
-import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../core/patch_icons.dart';
 import '../../l10n/l10n.dart';
+import '../auth/data/server_profile_repository.dart';
+import '../auth/state/profile_switcher.dart';
+import '../auth/state/session_controller.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_controls.dart';
@@ -18,7 +20,6 @@ import 'percolate_library.dart';
 import 'percolate_notices.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
-import 'percolate_push.dart';
 import 'percolate_social.dart';
 import 'percolate_stats.dart';
 import 'percolate_upload.dart';
@@ -28,7 +29,19 @@ import 'percolate_you.dart';
 /// A Percolate server in Steeped: signing in, then Home, the library and
 /// Together, with the player beneath them.
 class PercolateScreen extends ConsumerStatefulWidget {
-  const PercolateScreen({this.server, this.invite, super.key});
+  const PercolateScreen({
+    this.adding = false,
+    this.found,
+    this.server,
+    this.invite,
+    super.key,
+  });
+
+  /// Signing in to another account, leaving the open one alone until it works.
+  final bool adding;
+
+  /// The server already found at the address typed.
+  final PercolateServer? found;
 
   /// From an invite link: they only fill in the sign-in form.
   final String? server;
@@ -41,9 +54,15 @@ class PercolateScreen extends ConsumerStatefulWidget {
 enum _Step { loading, server, email, code, factor, library }
 
 class _PercolateScreenState extends ConsumerState<PercolateScreen> {
-  static const _storage = FlutterSecureStorage();
+  /// The open account's connection, or one of its own while signing in: that
+  /// is saved only once the sign-in has worked.
+  late PercolateApi _api;
+  bool _draft = false;
 
-  late final PercolateApi _api = ref.read(percolateApiProvider);
+  void _useDraft(PercolateServer? server) {
+    _api = PercolateApi(dio: ref.read(percolateDioProvider))..server = server;
+    _draft = true;
+  }
 
   final _address = TextEditingController();
   final _email = TextEditingController();
@@ -104,40 +123,62 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   Future<void> _restore() async {
     _invite.text = widget.invite ?? '';
     _invited = _invite.text.isNotEmpty;
-    try {
-      final server = await _storage.read(key: percolateServerKey);
-      final session = await _storage.read(key: percolateSessionKey);
-      if (server != null) {
-        _api.server = PercolateServer.fromJson(
-          jsonDecode(server) as Map<String, dynamic>,
-        );
-        _address.text = _api.server!.url;
-      }
-      if (server != null && session != null) {
-        _api.session = PercolateSession.fromJson(
-          jsonDecode(session) as Map<String, dynamic>,
-        );
+    final account = widget.adding ? null : ref.read(percolateAccountProvider);
+    if (account != null) {
+      _api = ref.read(percolateApiProvider);
+      _name = account.name;
+      _address.text = account.url;
+      if (_api.session != null) {
         _step = _Step.library;
-        if (!mounted) return;
-        final already = context.l10n.percolateInviteSignedIn;
-        await _run(_enter);
-        if (widget.invite != null && mounted && _api.session != null) {
-          setState(() => _notice = already);
-        }
+        // after the first frame, which the localizations need
+        await Future<void>.value();
+        if (mounted) await _run(_enter);
         return;
       }
-    } catch (_) {
-      // unreadable saved state: start over
     }
-    // an invite to another server: show its address, to be accepted
+    _useDraft(widget.found ?? account?.server);
     final linked = widget.server;
-    if (linked != null && linked != _api.server?.url) {
-      _api.server = null;
-      _address.text = linked;
+    if (linked != null) _address.text = linked;
+    _step = _api.server == null ? _Step.server : _Step.email;
+    if (widget.invite != null) await _warnOfAccount(linked);
+  }
+
+  /// An invite to a server already signed in to would add a second account.
+  Future<void> _warnOfAccount(String? url) async {
+    await Future<void>.value();
+    if (!mounted) return;
+    final said = context.l10n.percolateInviteSignedIn;
+    try {
+      final saved = await ref.read(serverProfileRepositoryProvider).all();
+      if (mounted &&
+          saved.any((p) => p.type == percolateType && p.serverUrl == url)) {
+        setState(() => _notice = said);
+      }
+    } catch (_) {
+      // only a warning
     }
-    if (mounted) {
-      setState(() => _step = _api.server == null ? _Step.server : _Step.email);
+  }
+
+  /// Keeps the sign-in that has just worked, and opens it.
+  Future<void> _save() async {
+    var name = '';
+    try {
+      name = await _api.displayName();
+    } catch (_) {
+      // read again once it is open
     }
+    if (!mounted) return;
+    final router = GoRouter.maybeOf(context);
+    final switcher = ref.read(profileSwitcherProvider);
+    await ref
+        .read(sessionControllerProvider.notifier)
+        .addPercolate(
+          server: _api.server!,
+          session: _api.session!,
+          name: name,
+          beforeActivate: switcher.prepareForChange,
+        );
+    router?.go('/');
   }
 
   /// Asks for the second factor when one is due, otherwise opens the library.
@@ -163,6 +204,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       _step = _Step.factor;
       return;
     }
+    if (_draft) {
+      await _save();
+      return;
+    }
     _step = _Step.library;
     await _loadBooks();
   }
@@ -182,6 +227,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       if (_api.session == null &&
           (_step == _Step.library || _step == _Step.factor)) {
         _step = _Step.email;
+        if (!_draft) _useDraft(_api.server);
       }
     } catch (_) {
       _error = wentWrong;
@@ -195,11 +241,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   }
 
   Future<void> _connect() => _run(() async {
-    final server = await _api.discover(_address.text);
-    await _storage.write(
-      key: percolateServerKey,
-      value: jsonEncode(server.toJson()),
-    );
+    await _api.discover(_address.text);
     _step = _Step.email;
   });
 
@@ -233,10 +275,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     );
     if (code == null || !mounted) return;
     final removed = context.l10n.percolateRecoveryUsed;
+    // outlives this screen, which signing in may replace
+    final messenger = ScaffoldMessenger.of(context);
     await _run(() async {
       await _api.useRecoveryCode(code);
       await _enter();
-      _notice = removed;
+      messenger.showSnackBar(SnackBar(content: Text(removed)));
     });
   }
 
@@ -270,7 +314,15 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       ),
       extra(() async => _unread = await _api.unreadNotices()),
       extra(() async => _mayUpload = (await _api.permissions()).mayUpload),
-      extra(() async => _name = await _api.displayName()),
+      extra(() async {
+        _name = await _api.displayName();
+        final account = ref.read(percolateAccountProvider);
+        if (account != null && _name != account.name) {
+          await ref
+              .read(serverProfileRepositoryProvider)
+              .rename(account.profileId, _name, _api.server!.name);
+        }
+      }),
       extra(() async {
         final now = DateTime.now();
         final days = (await _api.stats(now.year)).days;
@@ -362,28 +414,11 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
 
   String get _notYours => context.l10n.percolateNotYourBook;
 
+  /// Forgets this account; the app moves on to another saved one, if any.
   Future<void> _signOut() async {
-    await ref.read(percolateJamProvider).leave();
-    await ref.read(percolatePlayerProvider).stop();
-    await _downloads.removeAll();
-    await percolateForgetPush(_api, ref.read(percolatePushProvider));
-    _api.signOut();
-    setState(() {
-      _forget();
-      _step = _Step.email;
-    });
-  }
-
-  /// Nothing of one account is shown to the next.
-  void _forget() {
-    _books = const [];
-    _downloaded = const {};
-    _loaded = _offline = _hasReports = _mayUpload = _heardToday = false;
-    _unread = _streak = _tab = 0;
-    _name = _serverNotice = '';
-    _opened
-      ..clear()
-      ..add(0);
+    final account = ref.read(percolateAccountProvider);
+    if (account == null) return;
+    await ref.read(profileSwitcherProvider).removePercolate(account.profileId);
   }
 
   Future<void> _deleteAccount() async {
@@ -430,18 +465,15 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       ),
     );
     if (agreed != true || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    var deleted = false;
     await _run(() async {
       await _api.deleteAccount();
-      await ref.read(percolatePlayerProvider).stop();
-      await _downloads.removeAll();
-      _forget();
-      _email.clear();
-      _code.clear();
-      _invite.clear();
-      _username.clear();
-      _step = _Step.email;
-      _notice = l10n.percolateDeleted;
+      deleted = true;
     });
+    if (!deleted || !mounted) return;
+    messenger.showSnackBar(SnackBar(content: Text(l10n.percolateDeleted)));
+    await _signOut();
   }
 
   /// One step of signing in.
@@ -929,9 +961,27 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
           ? _tablet()
           : _phone();
     }
+    // opened by a link with nothing under it, there is still a way out
+    final router = GoRouter.maybeOf(context);
     return Scaffold(
       extendBodyBehindAppBar: true,
-      appBar: const PercolateBar(),
+      appBar: PercolateBar(
+        leading: widget.adding && router != null && !router.canPop()
+            ? CloseButton(onPressed: () => router.go('/'))
+            : null,
+        actions: [
+          // signed out of this one: the others are still within reach
+          if (!widget.adding &&
+              ref.watch(percolateAccountProvider) != null &&
+              _step != _Step.loading)
+            IconButton(
+              tooltip: context.l10n.percolateAccounts,
+              icon: const Icon(Icons.account_circle_outlined),
+              onPressed: () =>
+                  percolateOpen(context, const PercolateAccountsScreen()),
+            ),
+        ],
+      ),
       body: _step == _Step.loading
           ? const PercolateSkeleton(shelves: true)
           : _signingIn(),

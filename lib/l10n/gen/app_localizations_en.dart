@@ -15,10 +15,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get connectToServer => 'Connect to Server';
 
   @override
-  String get enterYourAudiobookshelfServerAddress =>
-      'Enter your Audiobookshelf server address';
-
-  @override
   String get serverAddress => 'Server address';
 
   @override
@@ -1732,10 +1728,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get enterServerAddress => 'Enter a server address.';
 
   @override
-  String get notAudiobookshelf =>
-      'That doesn\'t look like an Audiobookshelf server.';
-
-  @override
   String get serverNotInitialized =>
       'This server has no admin account set up yet — finish setup in a browser first.';
 
@@ -1974,9 +1966,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String readingPercent(int percent) {
     return 'Continue reading ($percent%)';
   }
-
-  @override
-  String get percolateUse => 'Use a Percolate server';
 
   @override
   String get percolateWhere => 'Where is your library?';
@@ -3531,9 +3520,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get percolateServer => 'Server';
-
-  @override
   String get percolateNoStreak => 'No streak yet';
 
   @override
@@ -3625,5 +3611,24 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String percolateDayStreak(int days) {
     return '$days day streak';
+  }
+
+  @override
+  String get accountInUse => 'In use';
+
+  @override
+  String get enterYourServerAddress =>
+      'Enter the address of your Audiobookshelf or Percolate server';
+
+  @override
+  String get notAKnownServer =>
+      'There\'s no Audiobookshelf or Percolate server at that address.';
+
+  @override
+  String get percolateAccounts => 'Servers and accounts';
+
+  @override
+  String removePercolateMessage(String server) {
+    return 'This signs you out of $server and deletes its downloads from this device.';
   }
 }

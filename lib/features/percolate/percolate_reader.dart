@@ -92,7 +92,11 @@ Future<void> openPercolateReader(
           ),
           // its own key, so the Audiobookshelf retry queue never sees these
           pendingEbookProgressStoreProvider.overrideWithValue(
-            PendingEbookProgressStore(db, profileId: 'percolate'),
+            PendingEbookProgressStore(
+              db,
+              profileId:
+                  ref.read(percolateAccountProvider)?.profileId ?? 'percolate',
+            ),
           ),
           ...percolateReadAlong(player.book, listening),
           preciseAudioProvider.overrideWithValue(

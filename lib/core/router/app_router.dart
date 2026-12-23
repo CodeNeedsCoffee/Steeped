@@ -1,3 +1,5 @@
+import '../../features/percolate/percolate_api.dart';
+import '../../features/percolate/percolate_providers.dart';
 import '../../features/percolate/percolate_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -44,20 +46,36 @@ final appRouterProvider = Provider<GoRouter>((ref) {
     redirect: (context, state) {
       final session = ref.read(sessionControllerProvider);
       final location = state.matchedLocation;
-      // Percolate has its own sign-in, separate from Audiobookshelf's.
-      if (location == '/percolate') return null;
+      // An invite link adds an account beside whatever is open.
+      if (location == '/percolate' && state.uri.hasQuery) {
+        return '/add-percolate?${state.uri.query}';
+      }
+      final adding = location == '/add-percolate';
 
       switch (session) {
         case SessionBootstrapping():
-          return location == '/' ? null : '/';
+          return location == '/' || adding ? null : '/';
+        case SessionPercolate():
+          // the Audiobookshelf screens have no server to read from
+          if (location == '/percolate' ||
+              adding ||
+              location.startsWith('/add-server') ||
+              location == '/settings/appearance' ||
+              location == '/logs') {
+            return null;
+          }
+          return '/percolate';
         case SessionUnauthenticated():
-          if (location == '/connect-server' || location == '/login') {
+          if (adding ||
+              location == '/connect-server' ||
+              location == '/login') {
             return null;
           }
           return '/connect-server';
         case SessionAuthenticated():
           // `/add-server*` is the signed-in "Add server or account" flow.
           if (location == '/' ||
+              location == '/percolate' ||
               location == '/connect-server' ||
               location == '/login') {
             return '/home';
@@ -73,9 +91,23 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/percolate',
+        // a fresh screen for each account opened, even where the router would
+        // keep the page
+        builder: (context, state) => Consumer(
+          builder: (context, ref, _) => PercolateScreen(
+            key: ObjectKey(ref.watch(percolateAccountProvider)),
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/add-percolate',
         builder: (context, state) => PercolateScreen(
           // a second invite link starts the screen again
           key: ValueKey(state.uri.query),
+          adding: true,
+          found: state.extra is PercolateServer
+              ? state.extra as PercolateServer
+              : null,
           server: state.uri.queryParameters['server'],
           invite: state.uri.queryParameters['invite'],
         ),
@@ -223,6 +255,14 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/logs', builder: (context, state) => const LogsScreen()),
     ],
   );
+
+  // Pages opened over a Percolate account hold its connection, and the router
+  // can keep them when one account gives way to another: close them.
+  ref.listen(percolateAccountProvider, (previous, next) {
+    if (previous != null) {
+      rootNavigatorKey.currentState?.popUntil((r) => r.settings is Page);
+    }
+  });
 
   // See nowPlayingOpenProvider's doc comment: keeps that flag in sync with
   // the router's real current stack, so it's correct whether `/now-playing`

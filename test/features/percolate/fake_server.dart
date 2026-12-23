@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:dio/dio.dart';
+import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -10,6 +11,7 @@ import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:rxdart/rxdart.dart';
 import 'package:steeped/core/audio/audio_handler_provider.dart';
 import 'package:steeped/core/audio/steeped_audio_handler.dart';
+import 'package:steeped/core/storage/app_database.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_downloads.dart';
 import 'package:steeped/features/percolate/percolate_player.dart';
@@ -68,6 +70,24 @@ class FakeServer implements HttpClientAdapter {
   @override
   void close({bool force = false}) {}
 }
+
+/// What the app holds when a Percolate account is open, with [api]'s sign-in.
+List<Override> signedIn(PercolateApi api, {String name = ''}) => [
+  percolateAccountProvider.overrideWith(
+    (ref) => PercolateAccount(
+      profileId: 'p',
+      url: api.server!.url,
+      name: name,
+      server: api.server,
+      session: api.session,
+    ),
+  ),
+  appDatabaseProvider.overrideWith((ref) {
+    final db = AppDatabase.forTesting(NativeDatabase.memory());
+    ref.onDispose(db.close);
+    return db;
+  }),
+];
 
 /// A token whose "aal" claim is [aal].
 String fakeToken([String aal = 'aal1']) =>
@@ -182,7 +202,10 @@ Widget app(
   PercolatePlayer Function(Ref)? player,
 }) => ProviderScope(
   overrides: [
-    if (api != null) percolateApiProvider.overrideWithValue(api),
+    if (api != null) ...[
+      ...signedIn(api),
+      percolateApiProvider.overrideWithValue(api),
+    ],
     if (player != null) percolatePlayerProvider.overrideWith(player),
     audioHandlerProvider.overrideWithValue(audio ?? FakeAudio()),
     percolateDownloadsProvider.overrideWithValue(downloads ?? FakeDownloads()),

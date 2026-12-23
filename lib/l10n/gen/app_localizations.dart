@@ -103,12 +103,6 @@ abstract class AppLocalizations {
   /// **'Connect to Server'**
   String get connectToServer;
 
-  /// No description provided for @enterYourAudiobookshelfServerAddress.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter your Audiobookshelf server address'**
-  String get enterYourAudiobookshelfServerAddress;
-
   /// No description provided for @serverAddress.
   ///
   /// In en, this message translates to:
@@ -2929,12 +2923,6 @@ abstract class AppLocalizations {
   /// **'Enter a server address.'**
   String get enterServerAddress;
 
-  /// No description provided for @notAudiobookshelf.
-  ///
-  /// In en, this message translates to:
-  /// **'That doesn\'t look like an Audiobookshelf server.'**
-  String get notAudiobookshelf;
-
   /// No description provided for @serverNotInitialized.
   ///
   /// In en, this message translates to:
@@ -3348,12 +3336,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Continue reading ({percent}%)'**
   String readingPercent(int percent);
-
-  /// No description provided for @percolateUse.
-  ///
-  /// In en, this message translates to:
-  /// **'Use a Percolate server'**
-  String get percolateUse;
 
   /// No description provided for @percolateWhere.
   ///
@@ -6127,12 +6109,6 @@ abstract class AppLocalizations {
   /// **'{size} on this device'**
   String percolateOnThisDevice(String size);
 
-  /// No description provided for @percolateServer.
-  ///
-  /// In en, this message translates to:
-  /// **'Server'**
-  String get percolateServer;
-
   /// No description provided for @percolateNoStreak.
   ///
   /// In en, this message translates to:
@@ -6252,6 +6228,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{days} day streak'**
   String percolateDayStreak(int days);
+
+  /// No description provided for @accountInUse.
+  ///
+  /// In en, this message translates to:
+  /// **'In use'**
+  String get accountInUse;
+
+  /// No description provided for @enterYourServerAddress.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the address of your Audiobookshelf or Percolate server'**
+  String get enterYourServerAddress;
+
+  /// No description provided for @notAKnownServer.
+  ///
+  /// In en, this message translates to:
+  /// **'There\'s no Audiobookshelf or Percolate server at that address.'**
+  String get notAKnownServer;
+
+  /// No description provided for @percolateAccounts.
+  ///
+  /// In en, this message translates to:
+  /// **'Servers and accounts'**
+  String get percolateAccounts;
+
+  /// No description provided for @removePercolateMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This signs you out of {server} and deletes its downloads from this device.'**
+  String removePercolateMessage(String server);
 }
 
 class _AppLocalizationsDelegate

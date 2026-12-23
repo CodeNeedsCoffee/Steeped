@@ -8,7 +8,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'percolate_api.dart';
 
-const percolateDeviceKey = 'percolate_device';
+/// This phone's id as one person's device. Each account needs its own: a
+/// server won't let a second person take over the first one's row.
+String percolateDeviceKey(String? userId) =>
+    userId == null ? 'percolate_device' : 'percolate_device:$userId';
 
 /// The phone's push service. A build without Firebase settings has none, so
 /// every call just says so. Replaced in tests.
@@ -77,10 +80,11 @@ Future<bool> percolateRegisterPush(PercolateApi api, PercolatePush push) async {
   final token = await push.token();
   if (token == null) return false;
   const storage = FlutterSecureStorage();
-  var device = await storage.read(key: percolateDeviceKey);
+  final key = percolateDeviceKey(api.session?.userId);
+  var device = await storage.read(key: key);
   if (device == null) {
     device = _newId();
-    await storage.write(key: percolateDeviceKey, value: device);
+    await storage.write(key: key, value: device);
   }
   await api.registerPush(
     device: device,
@@ -90,16 +94,22 @@ Future<bool> percolateRegisterPush(PercolateApi api, PercolatePush push) async {
   return true;
 }
 
-/// Stops notifications to this phone, before signing out.
-Future<void> percolateForgetPush(PercolateApi api, PercolatePush push) async {
+/// Stops notifications to this phone, before signing out. [keepPhone] leaves
+/// the phone's address alone, for the other accounts still using it.
+Future<void> percolateForgetPush(
+  PercolateApi api,
+  PercolatePush push, {
+  bool keepPhone = false,
+}) async {
   const storage = FlutterSecureStorage();
-  final device = await storage.read(key: percolateDeviceKey);
+  final key = percolateDeviceKey(api.session?.userId);
+  final device = await storage.read(key: key);
   if (device == null) return;
   try {
     await api.removeDevice(device);
   } on PercolateException {
     // signing out must still work without a connection
   }
-  await push.forget();
-  await storage.delete(key: percolateDeviceKey);
+  if (!keepPhone) await push.forget();
+  await storage.delete(key: key);
 }

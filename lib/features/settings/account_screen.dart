@@ -2,9 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../auth/data/server_profile_repository.dart';
+import '../auth/accounts_list.dart';
 import '../auth/masked_server_address.dart';
-import '../auth/state/profile_switcher.dart';
 import '../auth/state/session_controller.dart';
 import '../auth/state/session_state.dart';
 import '../../l10n/l10n.dart';
@@ -82,7 +81,11 @@ class AccountScreen extends ConsumerWidget {
             trailing: Icon(user.permissions.delete ? Icons.check : Icons.close),
           ),
           const SizedBox(height: 24),
-          _AccountsSection(activeProfileId: session.profileId),
+          Text(
+            context.l10n.accounts,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const AccountsList(),
           const SizedBox(height: 24),
           // Hidden for guests: the server rejects their password change with
           // a 403 (`MeController.updatePassword`), so offering it would only
@@ -103,69 +106,6 @@ class AccountScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-/// QOL_PLAN E2.4: every saved server/account, with switch and remove, plus
-/// the entry point for adding another.
-class _AccountsSection extends ConsumerWidget {
-  const _AccountsSection({required this.activeProfileId});
-
-  final String activeProfileId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final profiles = ref.watch(serverProfilesProvider).valueOrNull ?? const [];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.accounts,
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        for (final p in profiles)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: Icon(
-              p.id == activeProfileId
-                  ? Icons.check_circle
-                  : Icons.person_outline,
-              color: p.id == activeProfileId
-                  ? Theme.of(context).colorScheme.primary
-                  : null,
-            ),
-            title: Text(p.username),
-            subtitle: MaskedServerAddress(
-              hostOfServerUrl(p.serverUrl),
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-            onTap: p.id == activeProfileId
-                ? null
-                : () => confirmAndSwitchProfile(context, ref, p),
-            trailing: PopupMenuButton<String>(
-              tooltip: context.l10n.more,
-              onSelected: (v) {
-                if (v == 'switch') confirmAndSwitchProfile(context, ref, p);
-                if (v == 'remove') confirmAndRemoveProfile(context, ref, p);
-              },
-              itemBuilder: (ctx) => [
-                if (p.id != activeProfileId)
-                  PopupMenuItem(
-                    value: 'switch',
-                    child: Text(ctx.l10n.switchAction),
-                  ),
-                PopupMenuItem(value: 'remove', child: Text(ctx.l10n.remove)),
-              ],
-            ),
-          ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.add),
-          title: Text(context.l10n.addServerOrAccount),
-          onTap: () => context.push('/add-server'),
-        ),
-      ],
     );
   }
 }

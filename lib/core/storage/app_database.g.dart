@@ -2890,6 +2890,16 @@ class $ServerProfilesTable extends ServerProfiles
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('audiobookshelf'),
+  );
   static const VerificationMeta _lastUsedAtMeta = const VerificationMeta(
     'lastUsedAt',
   );
@@ -2909,6 +2919,7 @@ class $ServerProfilesTable extends ServerProfiles
     username,
     userId,
     displayName,
+    type,
     lastUsedAt,
   ];
   @override
@@ -2959,6 +2970,12 @@ class $ServerProfilesTable extends ServerProfiles
         ),
       );
     }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
     if (data.containsKey('last_used_at')) {
       context.handle(
         _lastUsedAtMeta,
@@ -2997,6 +3014,10 @@ class $ServerProfilesTable extends ServerProfiles
         DriftSqlType.string,
         data['${effectivePrefix}display_name'],
       )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
       lastUsedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}last_used_at'],
@@ -3016,6 +3037,9 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
   final String username;
   final String userId;
   final String displayName;
+
+  /// 'audiobookshelf' or 'percolate'.
+  final String type;
   final int lastUsedAt;
   const ServerProfile({
     required this.id,
@@ -3023,6 +3047,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
     required this.username,
     required this.userId,
     required this.displayName,
+    required this.type,
     required this.lastUsedAt,
   });
   @override
@@ -3033,6 +3058,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
     map['username'] = Variable<String>(username);
     map['user_id'] = Variable<String>(userId);
     map['display_name'] = Variable<String>(displayName);
+    map['type'] = Variable<String>(type);
     map['last_used_at'] = Variable<int>(lastUsedAt);
     return map;
   }
@@ -3044,6 +3070,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
       username: Value(username),
       userId: Value(userId),
       displayName: Value(displayName),
+      type: Value(type),
       lastUsedAt: Value(lastUsedAt),
     );
   }
@@ -3059,6 +3086,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
       username: serializer.fromJson<String>(json['username']),
       userId: serializer.fromJson<String>(json['userId']),
       displayName: serializer.fromJson<String>(json['displayName']),
+      type: serializer.fromJson<String>(json['type']),
       lastUsedAt: serializer.fromJson<int>(json['lastUsedAt']),
     );
   }
@@ -3071,6 +3099,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
       'username': serializer.toJson<String>(username),
       'userId': serializer.toJson<String>(userId),
       'displayName': serializer.toJson<String>(displayName),
+      'type': serializer.toJson<String>(type),
       'lastUsedAt': serializer.toJson<int>(lastUsedAt),
     };
   }
@@ -3081,6 +3110,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
     String? username,
     String? userId,
     String? displayName,
+    String? type,
     int? lastUsedAt,
   }) => ServerProfile(
     id: id ?? this.id,
@@ -3088,6 +3118,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
     username: username ?? this.username,
     userId: userId ?? this.userId,
     displayName: displayName ?? this.displayName,
+    type: type ?? this.type,
     lastUsedAt: lastUsedAt ?? this.lastUsedAt,
   );
   ServerProfile copyWithCompanion(ServerProfilesCompanion data) {
@@ -3099,6 +3130,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
       displayName: data.displayName.present
           ? data.displayName.value
           : this.displayName,
+      type: data.type.present ? data.type.value : this.type,
       lastUsedAt: data.lastUsedAt.present
           ? data.lastUsedAt.value
           : this.lastUsedAt,
@@ -3113,14 +3145,22 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
           ..write('username: $username, ')
           ..write('userId: $userId, ')
           ..write('displayName: $displayName, ')
+          ..write('type: $type, ')
           ..write('lastUsedAt: $lastUsedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, serverUrl, username, userId, displayName, lastUsedAt);
+  int get hashCode => Object.hash(
+    id,
+    serverUrl,
+    username,
+    userId,
+    displayName,
+    type,
+    lastUsedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3130,6 +3170,7 @@ class ServerProfile extends DataClass implements Insertable<ServerProfile> {
           other.username == this.username &&
           other.userId == this.userId &&
           other.displayName == this.displayName &&
+          other.type == this.type &&
           other.lastUsedAt == this.lastUsedAt);
 }
 
@@ -3139,6 +3180,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
   final Value<String> username;
   final Value<String> userId;
   final Value<String> displayName;
+  final Value<String> type;
   final Value<int> lastUsedAt;
   final Value<int> rowid;
   const ServerProfilesCompanion({
@@ -3147,6 +3189,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     this.username = const Value.absent(),
     this.userId = const Value.absent(),
     this.displayName = const Value.absent(),
+    this.type = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -3156,6 +3199,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     required String username,
     this.userId = const Value.absent(),
     this.displayName = const Value.absent(),
+    this.type = const Value.absent(),
     this.lastUsedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -3167,6 +3211,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     Expression<String>? username,
     Expression<String>? userId,
     Expression<String>? displayName,
+    Expression<String>? type,
     Expression<int>? lastUsedAt,
     Expression<int>? rowid,
   }) {
@@ -3176,6 +3221,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
       if (username != null) 'username': username,
       if (userId != null) 'user_id': userId,
       if (displayName != null) 'display_name': displayName,
+      if (type != null) 'type': type,
       if (lastUsedAt != null) 'last_used_at': lastUsedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -3187,6 +3233,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     Value<String>? username,
     Value<String>? userId,
     Value<String>? displayName,
+    Value<String>? type,
     Value<int>? lastUsedAt,
     Value<int>? rowid,
   }) {
@@ -3196,6 +3243,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
       username: username ?? this.username,
       userId: userId ?? this.userId,
       displayName: displayName ?? this.displayName,
+      type: type ?? this.type,
       lastUsedAt: lastUsedAt ?? this.lastUsedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -3219,6 +3267,9 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
     if (displayName.present) {
       map['display_name'] = Variable<String>(displayName.value);
     }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
     if (lastUsedAt.present) {
       map['last_used_at'] = Variable<int>(lastUsedAt.value);
     }
@@ -3236,6 +3287,7 @@ class ServerProfilesCompanion extends UpdateCompanion<ServerProfile> {
           ..write('username: $username, ')
           ..write('userId: $userId, ')
           ..write('displayName: $displayName, ')
+          ..write('type: $type, ')
           ..write('lastUsedAt: $lastUsedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -5685,6 +5737,7 @@ typedef $$ServerProfilesTableCreateCompanionBuilder =
       required String username,
       Value<String> userId,
       Value<String> displayName,
+      Value<String> type,
       Value<int> lastUsedAt,
       Value<int> rowid,
     });
@@ -5695,6 +5748,7 @@ typedef $$ServerProfilesTableUpdateCompanionBuilder =
       Value<String> username,
       Value<String> userId,
       Value<String> displayName,
+      Value<String> type,
       Value<int> lastUsedAt,
       Value<int> rowid,
     });
@@ -5730,6 +5784,11 @@ class $$ServerProfilesTableFilterComposer
 
   ColumnFilters<String> get displayName => $composableBuilder(
     column: $table.displayName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5773,6 +5832,11 @@ class $$ServerProfilesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get lastUsedAt => $composableBuilder(
     column: $table.lastUsedAt,
     builder: (column) => ColumnOrderings(column),
@@ -5804,6 +5868,9 @@ class $$ServerProfilesTableAnnotationComposer
     column: $table.displayName,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
 
   GeneratedColumn<int> get lastUsedAt => $composableBuilder(
     column: $table.lastUsedAt,
@@ -5849,6 +5916,7 @@ class $$ServerProfilesTableTableManager
                 Value<String> username = const Value.absent(),
                 Value<String> userId = const Value.absent(),
                 Value<String> displayName = const Value.absent(),
+                Value<String> type = const Value.absent(),
                 Value<int> lastUsedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ServerProfilesCompanion(
@@ -5857,6 +5925,7 @@ class $$ServerProfilesTableTableManager
                 username: username,
                 userId: userId,
                 displayName: displayName,
+                type: type,
                 lastUsedAt: lastUsedAt,
                 rowid: rowid,
               ),
@@ -5867,6 +5936,7 @@ class $$ServerProfilesTableTableManager
                 required String username,
                 Value<String> userId = const Value.absent(),
                 Value<String> displayName = const Value.absent(),
+                Value<String> type = const Value.absent(),
                 Value<int> lastUsedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ServerProfilesCompanion.insert(
@@ -5875,6 +5945,7 @@ class $$ServerProfilesTableTableManager
                 username: username,
                 userId: userId,
                 displayName: displayName,
+                type: type,
                 lastUsedAt: lastUsedAt,
                 rowid: rowid,
               ),

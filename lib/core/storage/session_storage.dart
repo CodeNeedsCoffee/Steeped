@@ -132,12 +132,28 @@ class SessionStorage {
     return _storage.read(key: _key(id, 'legacyToken'));
   }
 
+  // --- Percolate accounts: the server's description and the session, each as
+  // the JSON the Percolate code reads ----------------------------------------
+
+  Future<String?> readPercolateServer(String profileId) =>
+      _storage.read(key: _key(profileId, 'percolateServer'));
+
+  Future<String?> readPercolateSession(String profileId) =>
+      _storage.read(key: _key(profileId, 'percolateSession'));
+
+  Future<void> savePercolateServer(String profileId, String? server) =>
+      _writeOrDelete(_key(profileId, 'percolateServer'), server);
+
+  Future<void> savePercolateSession(String profileId, String? session) =>
+      _writeOrDelete(_key(profileId, 'percolateSession'), session);
+
   /// Whether [profileId] still holds credentials (it doesn't after a forced
   /// sign-out of just that account).
   Future<bool> hasCredentials(String profileId) async {
     return await _storage.read(key: _key(profileId, 'accessToken')) != null ||
         await _storage.read(key: _key(profileId, 'legacyToken')) != null ||
-        await _storage.read(key: _key(profileId, 'refreshToken')) != null;
+        await _storage.read(key: _key(profileId, 'refreshToken')) != null ||
+        await readPercolateSession(profileId) != null;
   }
 
   /// Reconstructs an [AuthUser] from the cached snapshot + current tokens,
@@ -173,6 +189,8 @@ class SessionStorage {
         'refreshToken',
         'legacyToken',
         'userSnapshot',
+        'percolateServer',
+        'percolateSession',
       ])
         _storage.delete(key: _key(id, f)),
     ]);

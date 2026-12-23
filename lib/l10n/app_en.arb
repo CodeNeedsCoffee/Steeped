@@ -5,7 +5,6 @@
     "description": "The application name."
   },
   "connectToServer": "Connect to Server",
-  "enterYourAudiobookshelfServerAddress": "Enter your Audiobookshelf server address",
   "serverAddress": "Server address",
   "audiobookshelfExampleCom": "audiobookshelf.example.com",
   "continueLabel": "Continue",
@@ -1081,7 +1080,6 @@
     }
   },
   "enterServerAddress": "Enter a server address.",
-  "notAudiobookshelf": "That doesn't look like an Audiobookshelf server.",
   "serverNotInitialized": "This server has no admin account set up yet — finish setup in a browser first.",
   "somethingWentWrong": "Something went wrong. Try again.",
   "couldntReachCheckConnection": "Couldn't reach that server — check the address and your connection.",
@@ -1217,7 +1215,6 @@
       }
     }
   },
-  "percolateUse": "Use a Percolate server",
   "percolateWhere": "Where is your library?",
   "percolateAddress": "Server address",
   "percolateSignIn": "Sign in",
@@ -1736,7 +1733,6 @@
   "percolateNoDownloads": "Nothing is downloaded yet.",
   "percolateOnThisDevice": "{size} on this device",
   "@percolateOnThisDevice": {"placeholders": {"size": {"type": "String"}}},
-  "percolateServer": "Server",
   "percolateNoStreak": "No streak yet",
   "percolateStreakNotToday": "{days} day streak, nothing yet today",
   "@percolateStreakNotToday": {"placeholders": {"days": {"type": "int"}}},
@@ -1764,5 +1760,17 @@
   "percolateChapterCount": "{count, plural, one{1 chapter} other{{count} chapters}}",
   "@percolateChapterCount": {"placeholders": {"count": {"type": "int"}}},
   "percolateDayStreak": "{days} day streak",
-  "@percolateDayStreak": {"placeholders": {"days": {"type": "int"}}}
+  "@percolateDayStreak": {"placeholders": {"days": {"type": "int"}}},
+  "accountInUse": "In use",
+  "enterYourServerAddress": "Enter the address of your Audiobookshelf or Percolate server",
+  "notAKnownServer": "There's no Audiobookshelf or Percolate server at that address.",
+  "percolateAccounts": "Servers and accounts",
+  "removePercolateMessage": "This signs you out of {server} and deletes its downloads from this device.",
+  "@removePercolateMessage": {
+    "placeholders": {
+      "server": {
+        "type": "String"
+      }
+    }
+  }
 }

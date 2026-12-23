@@ -1,10 +1,19 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/storage/app_database.dart';
+import '../../../core/storage/session_storage.dart';
 import '../../../l10n/l10n.dart';
 import '../../downloads/state/download_controller.dart';
 import '../../library/state/library_providers.dart';
+import '../../percolate/percolate_api.dart';
+import '../../percolate/percolate_downloads.dart';
+import '../../percolate/percolate_jam.dart';
+import '../../percolate/percolate_player.dart';
+import '../../percolate/percolate_providers.dart';
+import '../../percolate/percolate_push.dart';
 import '../../player/state/playback_controller.dart';
 import '../../settings/data/app_settings.dart';
 import '../../settings/state/settings_providers.dart';
@@ -26,7 +35,13 @@ class ProfileSwitcher {
   /// Stops playback and clears state that only makes sense for the account
   /// being left. Safe to call when nothing is playing.
   Future<void> prepareForChange() async {
-    await _ref.read(playbackControllerProvider.notifier).closePlayer();
+    // while the connection is still that account's, so the place is saved there
+    if (_ref.read(percolateAccountProvider) != null) {
+      await _ref.read(percolateJamProvider).leave();
+      await _ref.read(percolatePlayerProvider).stop();
+    } else if (_ref.read(sessionControllerProvider) is SessionAuthenticated) {
+      await _ref.read(playbackControllerProvider.notifier).closePlayer();
+    }
     _ref.read(playQueueProvider.notifier).state = null;
     _ref.read(selectedLibraryIdProvider.notifier).state = null;
   }
@@ -42,10 +57,14 @@ class ProfileSwitcher {
     String profileId, {
     required bool deleteDownloads,
   }) async {
-    final session = _ref.read(sessionControllerProvider);
-    final active = session is SessionAuthenticated
-        ? session.profileId
-        : null;
+    final profile = await _ref
+        .read(serverProfileRepositoryProvider)
+        .find(profileId);
+    if (profile?.type == percolateType) {
+      await removePercolate(profileId);
+      return;
+    }
+    final active = _ref.read(activeProfileIdProvider);
     if (profileId == active) await prepareForChange();
     if (deleteDownloads) {
       await _ref
@@ -53,6 +72,66 @@ class ProfileSwitcher {
           .deleteDownloadsForProfile(profileId);
     }
     await _ref.read(sessionControllerProvider.notifier).removeProfile(profileId);
+  }
+
+  /// Signs a Percolate account out and forgets it. Its downloads go too: only
+  /// that account's screens can show them. Other accounts are untouched.
+  Future<void> removePercolate(String profileId) async {
+    final open = _ref.read(percolateAccountProvider)?.profileId == profileId;
+    if (open) await prepareForChange();
+    final api = open ? _ref.read(percolateApiProvider) : await _api(profileId);
+    final profiles = _ref.read(serverProfileRepositoryProvider);
+    final others = (await profiles.all()).any(
+      (p) => p.type == percolateType && p.id != profileId,
+    );
+    final documents = _ref.read(percolateDocumentsProvider);
+    try {
+      final downloads = open
+          ? _ref.read(percolateDownloadsProvider)
+          : PercolateDownloads(
+              api,
+              root: () => percolateDownloadRoot(documents, profileId),
+            );
+      await downloads.removeAll();
+    } catch (_) {
+      // a leftover file does no harm
+    }
+    try {
+      if (api.session != null) {
+        await percolateForgetPush(
+          api,
+          _ref.read(percolatePushProvider),
+          keepPhone: others,
+        );
+      }
+    } catch (_) {
+      // the account still goes; the server drops a dead address by itself
+    }
+    api.signOut();
+    await _ref.read(sessionControllerProvider.notifier).removeProfile(profileId);
+  }
+
+  /// A connection for an account that isn't open, to sign it out.
+  Future<PercolateApi> _api(String profileId) async {
+    final storage = _ref.read(sessionStorageProvider);
+    final api = PercolateApi(dio: _ref.read(percolateDioProvider));
+    try {
+      final server = await storage.readPercolateServer(profileId);
+      final session = await storage.readPercolateSession(profileId);
+      if (server != null) {
+        api.server = PercolateServer.fromJson(
+          jsonDecode(server) as Map<String, dynamic>,
+        );
+      }
+      if (server != null && session != null) {
+        api.session = PercolateSession.fromJson(
+          jsonDecode(session) as Map<String, dynamic>,
+        );
+      }
+    } catch (_) {
+      // unreadable: nothing to tell the server
+    }
+    return api;
   }
 }
 
@@ -62,7 +141,9 @@ final profileSwitcherProvider = Provider<ProfileSwitcher>(
 
 /// Whether something is loaded in the player right now.
 bool _isPlaying(WidgetRef ref) =>
-    ref.read(currentPlaybackItemProvider) != null &&
+    (ref.read(currentPlaybackItemProvider) != null ||
+        ref.read(percolateAccountProvider) != null &&
+            ref.read(percolatePlayerProvider).book.value != null) &&
     (ref.read(isPlayingProvider).valueOrNull ?? false);
 
 /// Switches account, first confirming when audio is playing (unless the
@@ -109,21 +190,32 @@ Future<bool> confirmAndRemoveProfile(
   final choice = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(ctx.l10n.removeAccountTitle(profile.username)),
-      content: Text(ctx.l10n.removeAccountMessage(_hostOf(profile.serverUrl))),
+      title: Text(ctx.l10n.removeAccountTitle(accountName(profile))),
+      content: Text(
+        profile.type == percolateType
+            ? ctx.l10n.removePercolateMessage(_hostOf(profile.serverUrl))
+            : ctx.l10n.removeAccountMessage(_hostOf(profile.serverUrl)),
+      ),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
           child: Text(ctx.l10n.cancel),
         ),
-        TextButton(
-          onPressed: () => Navigator.pop(ctx, true),
-          child: Text(ctx.l10n.removeAndDeleteDownloads),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(ctx, false),
-          child: Text(ctx.l10n.removeKeepDownloads),
-        ),
+        if (profile.type == percolateType)
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(ctx.l10n.remove),
+          )
+        else ...[
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: Text(ctx.l10n.removeAndDeleteDownloads),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(ctx.l10n.removeKeepDownloads),
+          ),
+        ],
       ],
     ),
   );
@@ -133,6 +225,14 @@ Future<bool> confirmAndRemoveProfile(
       .removeProfile(profile.id, deleteDownloads: choice);
   return true;
 }
+
+/// What an account is called in lists. A Percolate name may not be read yet.
+String accountName(ServerProfile p) =>
+    p.username.isNotEmpty ? p.username : _hostOf(p.serverUrl);
+
+/// The kind of server, as it is shown beside each account.
+String accountType(ServerProfile p) =>
+    p.type == percolateType ? 'Percolate' : 'Audiobookshelf';
 
 /// "audiobooks.example.com" from "https://audiobooks.example.com:8443/abs".
 String hostOfServerUrl(String serverUrl) => _hostOf(serverUrl);
