@@ -1483,6 +1483,37 @@ class PlaybackController extends Notifier<void> {
     }
   }
 
+  /// Back to the beginning, and no longer finished. The place in the player
+  /// moves first when it's the book that is loaded, or its next progress
+  /// update would put the old place back.
+  Future<void> startOver({
+    required String libraryItemId,
+    String? episodeId,
+    required double duration,
+  }) async {
+    final current = ref.read(currentPlaybackItemProvider);
+    if (current != null &&
+        current.id == libraryItemId &&
+        current.episodeId == episodeId) {
+      await _handler.seekToGlobalPosition(0);
+      return markFinished(false);
+    }
+    await ref
+        .read(progressRepositoryProvider)
+        .updateProgress(
+          libraryItemId: libraryItemId,
+          episodeId: episodeId,
+          currentTime: 0,
+          duration: duration,
+          isFinished: false,
+        );
+    await _updateLocalProgressCache(
+      episodeId == null ? libraryItemId : '$libraryItemId::$episodeId',
+      0,
+      false,
+    );
+  }
+
   Future<void> markFinished(bool finished) async {
     final item = ref.read(currentPlaybackItemProvider);
     if (item == null) return;

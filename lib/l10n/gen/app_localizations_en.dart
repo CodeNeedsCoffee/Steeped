@@ -299,9 +299,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markFinished => 'Mark finished';
 
   @override
-  String get markNotFinished => 'Mark not finished';
-
-  @override
   String couldNotUpdate(Object e) {
     return 'Could not update: $e';
   }
@@ -546,9 +543,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get markAsFinished => 'Mark as Finished';
 
   @override
-  String get markAsNotFinished => 'Mark as Not Finished';
-
-  @override
   String get discardProgressMenu => 'Discard Progress';
 
   @override
@@ -691,7 +685,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changePassword => 'Change Password';
 
   @override
-  String get logOut => 'Log Out';
+  String get logOut => 'Sign out';
 
   @override
   String get appearance => 'Appearance';
@@ -958,9 +952,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markedFinished => 'Marked finished';
-
-  @override
-  String get markedNotFinished => 'Marked not finished';
 
   @override
   String durationHoursMinutes(int hours, int minutes) {
@@ -2652,7 +2643,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateMembers => 'Members';
 
   @override
-  String get percolateNewReleases => 'Tell me about new releases';
+  String get percolateNewReleases => 'New releases by this author';
 
   @override
   String percolateFollow(String name) {
@@ -3400,9 +3391,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateAddToShelf => 'Add to a shelf';
 
   @override
-  String get percolateAddedToShelf => 'Added.';
-
-  @override
   String get percolateShareMyProgress => 'Share my progress';
 
   @override
@@ -4076,4 +4064,29 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateRename => 'Rename';
+
+  @override
+  String get playNext => 'Play next';
+
+  @override
+  String get upNext => 'Up next';
+
+  @override
+  String playsNext(String title) {
+    return '$title plays next';
+  }
+
+  @override
+  String get startedOver => 'Back at the start';
+
+  @override
+  String signOutUnsent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Your place in $count books hasn’t',
+      one: 'Your place in one book hasn’t',
+    );
+    return '$_temp0 reached the server yet and would be lost.';
+  }
 }

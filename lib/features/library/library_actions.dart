@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../models/library_browse.dart';
 import '../../models/library_item.dart';
 import '../auth/state/session_controller.dart';
 import '../auth/state/session_state.dart';
@@ -10,6 +11,7 @@ import '../downloads/state/download_controller.dart';
 import 'series_detail_screen.dart';
 import '../player/discard_progress_dialog.dart';
 import '../player/now_playing_navigation.dart';
+import '../player/start_over_dialog.dart';
 import '../player/state/playback_controller.dart';
 import 'state/library_providers.dart';
 import '../../l10n/l10n.dart';
@@ -322,6 +324,16 @@ Future<void> showItemQuickActions(
                   }
                 },
               ),
+            if (isBook && item.hasAudio && _canPlayNext(ref, item))
+              ListTile(
+                leading: const Icon(Icons.queue_play_next),
+                title: Text(context.l10n.playNext),
+                onTap: () {
+                  Navigator.of(sheetContext).pop();
+                  playNext(ref, item);
+                  _snack(context, context.l10n.playsNext(item.title));
+                },
+              ),
             if (isBook && item.authorOrPublisherName != null)
               ListTile(
                 leading: const Icon(Icons.person_outline),
@@ -401,18 +413,41 @@ Future<void> showItemQuickActions(
                   );
                 },
               ),
-            if (isBook && item.duration != null) ...[
-              ListTile(
-                leading: const Icon(Icons.check_circle_outline),
-                title: Text(context.l10n.markFinished),
-                onTap: () => _markFinished(sheetContext, ref, item, true),
+            if (isBook && item.duration != null)
+              // Book lists don't say whether a book is finished, so the item
+              // itself is asked. Until it answers, "Mark finished" shows.
+              Consumer(
+                builder: (_, sheetRef, _) {
+                  final finished =
+                      sheetRef
+                          .watch(itemDetailProvider(item.id))
+                          .valueOrNull
+                          ?.progress
+                          ?.isFinished ??
+                      false;
+                  if (!finished) {
+                    return ListTile(
+                      leading: const Icon(Icons.check_circle_outline),
+                      title: Text(context.l10n.markFinished),
+                      onTap: () => _markFinished(context, sheetContext, ref, item),
+                    );
+                  }
+                  return ListTile(
+                    leading: const Icon(Icons.restart_alt),
+                    title: Text(context.l10n.percolateStartOver),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      confirmAndStartOver(
+                        context,
+                        ref,
+                        libraryItemId: item.id,
+                        title: item.title,
+                        duration: item.duration!,
+                      );
+                    },
+                  );
+                },
               ),
-              ListTile(
-                leading: const Icon(Icons.restart_alt),
-                title: Text(context.l10n.markNotFinished),
-                onTap: () => _markFinished(sheetContext, ref, item, false),
-              ),
-            ],
             if (canDiscardProgress)
               ListTile(
                 leading: const Icon(Icons.delete_outline),
@@ -434,29 +469,70 @@ Future<void> showItemQuickActions(
   );
 }
 
+/// Something has to be playing for a book to come after it, and it can't be
+/// the same book. Files opened from the device don't take part in a queue.
+bool _canPlayNext(WidgetRef ref, LibraryItem item) {
+  final current = ref.read(currentPlaybackItemProvider);
+  return current != null && !current.isLocalOnly && current.id != item.id;
+}
+
+/// Puts [item] right after what is playing, in the queue that is running or
+/// in a new one.
+void playNext(WidgetRef ref, LibraryItem item) {
+  final current = ref.read(currentPlaybackItemProvider);
+  if (current == null) return;
+  final next = PlaylistItem(
+    libraryItemId: item.id,
+    episodeId: null,
+    item: item,
+    episodeTitle: null,
+    duration: item.duration,
+  );
+  final queue = ref.read(playQueueProvider);
+  final running = queue != null && queue.indexOf(current.downloadId) >= 0;
+  final items = running
+      ? [...queue.items.where((i) => i.downloadId != next.downloadId)]
+      : [
+          PlaylistItem(
+            libraryItemId: current.id,
+            episodeId: current.episodeId,
+            item: current.toLibraryItem(),
+            episodeTitle: current.isEpisode ? current.title : null,
+            duration: current.duration,
+          ),
+        ];
+  items.insert(
+    items.indexWhere((i) => i.downloadId == current.downloadId) + 1,
+    next,
+  );
+  ref.read(playQueueProvider.notifier).state = running
+      ? queue.copyWith(items: items)
+      : PlayQueue(name: ref.context.l10n.upNext, items: items);
+}
+
 Future<void> _markFinished(
+  BuildContext context,
   BuildContext sheetContext,
   WidgetRef ref,
   LibraryItem item,
-  bool finished,
 ) async {
-  final messenger = ScaffoldMessenger.of(sheetContext);
-  final l10n = sheetContext.l10n;
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = context.l10n;
   Navigator.of(sheetContext).pop();
   try {
     await ref
         .read(progressRepositoryProvider)
         .updateProgress(
           libraryItemId: item.id,
-          currentTime: finished ? item.duration! : 0,
+          currentTime: item.duration!,
           duration: item.duration!,
-          isFinished: finished,
+          isFinished: true,
         );
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(finished ? l10n.markedFinished : l10n.markedNotFinished),
-      ),
-    );
+    if (context.mounted) {
+      ref.invalidate(itemDetailProvider(item.id));
+      ref.invalidate(personalizedShelvesProvider);
+    }
+    messenger.showSnackBar(SnackBar(content: Text(l10n.markedFinished)));
   } catch (e) {
     messenger.showSnackBar(SnackBar(content: Text(l10n.couldNotUpdate(e))));
   }

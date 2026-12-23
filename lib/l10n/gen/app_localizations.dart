@@ -565,12 +565,6 @@ abstract class AppLocalizations {
   /// **'Mark finished'**
   String get markFinished;
 
-  /// No description provided for @markNotFinished.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark not finished'**
-  String get markNotFinished;
-
   /// No description provided for @couldNotUpdate.
   ///
   /// In en, this message translates to:
@@ -949,12 +943,6 @@ abstract class AppLocalizations {
   /// **'Mark as Finished'**
   String get markAsFinished;
 
-  /// No description provided for @markAsNotFinished.
-  ///
-  /// In en, this message translates to:
-  /// **'Mark as Not Finished'**
-  String get markAsNotFinished;
-
   /// No description provided for @discardProgressMenu.
   ///
   /// In en, this message translates to:
@@ -1210,7 +1198,7 @@ abstract class AppLocalizations {
   /// No description provided for @logOut.
   ///
   /// In en, this message translates to:
-  /// **'Log Out'**
+  /// **'Sign out'**
   String get logOut;
 
   /// No description provided for @appearance.
@@ -1680,12 +1668,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Marked finished'**
   String get markedFinished;
-
-  /// No description provided for @markedNotFinished.
-  ///
-  /// In en, this message translates to:
-  /// **'Marked not finished'**
-  String get markedNotFinished;
 
   /// No description provided for @durationHoursMinutes.
   ///
@@ -4582,7 +4564,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateNewReleases.
   ///
   /// In en, this message translates to:
-  /// **'Tell me about new releases'**
+  /// **'New releases by this author'**
   String get percolateNewReleases;
 
   /// No description provided for @percolateFollow.
@@ -5899,12 +5881,6 @@ abstract class AppLocalizations {
   /// **'Add to a shelf'**
   String get percolateAddToShelf;
 
-  /// No description provided for @percolateAddedToShelf.
-  ///
-  /// In en, this message translates to:
-  /// **'Added.'**
-  String get percolateAddedToShelf;
-
   /// No description provided for @percolateShareMyProgress.
   ///
   /// In en, this message translates to:
@@ -6942,6 +6918,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Rename'**
   String get percolateRename;
+
+  /// No description provided for @playNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Play next'**
+  String get playNext;
+
+  /// No description provided for @upNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get upNext;
+
+  /// No description provided for @playsNext.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} plays next'**
+  String playsNext(String title);
+
+  /// No description provided for @startedOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Back at the start'**
+  String get startedOver;
+
+  /// No description provided for @signOutUnsent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Your place in one book hasn’t} other{Your place in {count} books hasn’t}} reached the server yet and would be lost.'**
+  String signOutUnsent(int count);
 }
 
 class _AppLocalizationsDelegate

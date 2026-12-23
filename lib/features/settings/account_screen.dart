@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../auth/accounts_list.dart';
 import '../auth/masked_server_address.dart';
+import '../auth/state/profile_switcher.dart';
 import '../auth/state/session_controller.dart';
 import '../auth/state/session_state.dart';
 import '../../l10n/l10n.dart';
@@ -99,8 +100,7 @@ class AccountScreen extends ConsumerWidget {
             ),
           const SizedBox(height: 8),
           FilledButton.tonalIcon(
-            onPressed: () =>
-                ref.read(sessionControllerProvider.notifier).logout(),
+            onPressed: () => confirmAndSignOut(context, ref),
             icon: const Icon(Icons.logout),
             label: Text(context.l10n.logOut),
           ),

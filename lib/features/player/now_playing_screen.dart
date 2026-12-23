@@ -20,6 +20,7 @@ import '../settings/state/settings_providers.dart';
 import 'data/playback_speed.dart';
 import 'data/sleep_timer_duration.dart';
 import 'discard_progress_dialog.dart';
+import 'start_over_dialog.dart';
 import 'sync_failed_badge.dart';
 import 'state/playback_controller.dart';
 import 'time_display_mode_selector.dart';
@@ -42,10 +43,8 @@ enum _TrackListMode { chapters, tracks }
 /// both routes end up calling the exact same sheet-opening methods, so
 /// either one works identically.
 enum _OverflowAction {
-  sleepTimer,
-  timeDisplay,
   markFinished,
-  markNotFinished,
+  startOver,
   discardProgress,
 }
 
@@ -184,14 +183,17 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
           PopupMenuButton<_OverflowAction>(
             onSelected: (action) {
               switch (action) {
-                case _OverflowAction.sleepTimer:
-                  _showSleepTimerSheet(context, ref, settings);
-                case _OverflowAction.timeDisplay:
-                  _showTimeDisplaySheet(context);
                 case _OverflowAction.markFinished:
                   controller.markFinished(true);
-                case _OverflowAction.markNotFinished:
-                  controller.markFinished(false);
+                case _OverflowAction.startOver:
+                  confirmAndStartOver(
+                    context,
+                    ref,
+                    libraryItemId: item.id,
+                    episodeId: item.episodeId,
+                    title: item.title,
+                    duration: item.duration ?? 0,
+                  );
                 case _OverflowAction.discardProgress:
                   confirmAndDiscardProgress(
                     context,
@@ -206,23 +208,19 @@ class _NowPlayingScreenState extends ConsumerState<NowPlayingScreen> {
               }
             },
             itemBuilder: (context) => [
-              PopupMenuItem(
-                value: _OverflowAction.sleepTimer,
-                child: Text(context.l10n.sleepTimer),
-              ),
-              PopupMenuItem(
-                value: _OverflowAction.timeDisplay,
-                child: Text(context.l10n.timeDisplayMenu),
-              ),
-              PopupMenuDivider(),
-              PopupMenuItem(
-                value: _OverflowAction.markFinished,
-                child: Text(context.l10n.markAsFinished),
-              ),
-              PopupMenuItem(
-                value: _OverflowAction.markNotFinished,
-                child: Text(context.l10n.markAsNotFinished),
-              ),
+              // Only for a finished book: part way through, going back to the
+              // start would throw the place away.
+              if ((item.progress?.isFinished ?? false) ||
+                  (item.duration ?? 0) > 0 && position >= item.duration! - 1)
+                PopupMenuItem(
+                  value: _OverflowAction.startOver,
+                  child: Text(context.l10n.percolateStartOver),
+                )
+              else
+                PopupMenuItem(
+                  value: _OverflowAction.markFinished,
+                  child: Text(context.l10n.markAsFinished),
+                ),
               PopupMenuItem(
                 value: _OverflowAction.discardProgress,
                 child: Text(context.l10n.discardProgressMenu),

@@ -16,6 +16,7 @@ import '../../models/library_series.dart';
 import '../../models/personalized_shelf.dart';
 import '../../widgets/cover_image.dart';
 import '../auth/profile_menu_button.dart';
+import '../auth/state/profile_switcher.dart';
 import '../auth/state/session_controller.dart';
 import '../auth/state/session_state.dart';
 import '../downloads/downloads_screen.dart';
@@ -199,7 +200,7 @@ class _EscapeAppBar extends ConsumerWidget implements PreferredSizeWidget {
         IconButton(
           icon: const Icon(Icons.logout),
           tooltip: context.l10n.logOut,
-          onPressed: () => ref.read(sessionControllerProvider.notifier).logout(),
+          onPressed: () => confirmAndSignOut(context, ref),
         ),
       ],
     );
@@ -269,7 +270,12 @@ class _HomeShellTabs extends ConsumerWidget {
               ),
             ),
             const StreakChip(),
-            _HomeMenu(libraryId: libraryId),
+            IconButton(
+              tooltip: context.l10n.search,
+              icon: const Icon(Icons.search),
+              onPressed: () => context.push('/search/$libraryId'),
+            ),
+            const _HomeMenu(),
           ],
           bottom: TabBar(tabs: tabs),
         ),
@@ -302,12 +308,9 @@ class _HomeShellTabs extends ConsumerWidget {
   }
 }
 
-/// The one menu at the top right of Home: account, search, downloads and
-/// settings, so the bar keeps its room for the library icon and the badge.
+/// The one menu at the top right of Home: account, downloads and settings, so the bar keeps its room for the library icon and the badge.
 class _HomeMenu extends StatelessWidget {
-  const _HomeMenu({required this.libraryId});
-
-  final String libraryId;
+  const _HomeMenu();
 
   @override
   Widget build(BuildContext context) {
@@ -317,7 +320,6 @@ class _HomeMenu extends StatelessWidget {
       onSelected: (route) => context.push(route),
       itemBuilder: (context) => [
         _item('/account', Icons.account_circle_outlined, context.l10n.account),
-        _item('/search/$libraryId', Icons.search, context.l10n.search),
         _item('/downloads', Icons.download_done_outlined, context.l10n.downloads),
         _item('/settings', Icons.settings_outlined, context.l10n.settings),
       ],

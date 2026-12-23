@@ -215,7 +215,6 @@
     }
   },
   "markFinished": "Mark finished",
-  "markNotFinished": "Mark not finished",
   "couldNotUpdate": "Could not update: {e}",
   "@couldNotUpdate": {
     "placeholders": {
@@ -426,7 +425,6 @@
   "sleepTimer": "Sleep Timer",
   "timeDisplayMenu": "Time Display",
   "markAsFinished": "Mark as Finished",
-  "markAsNotFinished": "Mark as Not Finished",
   "discardProgressMenu": "Discard Progress",
   "bookmarks": "Bookmarks",
   "chapters": "Chapters",
@@ -504,7 +502,7 @@
   "updatesAllowed": "Updates allowed",
   "deletesAllowed": "Deletes allowed",
   "changePassword": "Change Password",
-  "logOut": "Log Out",
+  "logOut": "Sign out",
   "appearance": "Appearance",
   "skin": "Skin",
   "passwordChanged": "Password changed.",
@@ -614,7 +612,6 @@
   "topItems": "Top Items",
   "byDayOfWeek": "By day of week",
   "markedFinished": "Marked finished",
-  "markedNotFinished": "Marked not finished",
   "durationHoursMinutes": "{hours}h {minutes}m",
   "@durationHoursMinutes": {
     "placeholders": {
@@ -1442,7 +1439,7 @@
   "percolateAboutBook": "About this book",
   "percolateNoRatings": "No ratings yet.",
   "percolateMembers": "Members",
-  "percolateNewReleases": "Tell me about new releases",
+  "percolateNewReleases": "New releases by this author",
   "percolateFollow": "Follow {name}",
   "@percolateFollow": {"placeholders": {"name": {"type": "String"}}},
   "percolateShareProgress": "Show my place to",
@@ -1692,7 +1689,6 @@
   "percolateOn": "on",
   "percolateOff": "off",
   "percolateAddToShelf": "Add to a shelf",
-  "percolateAddedToShelf": "Added.",
   "percolateShareMyProgress": "Share my progress",
   "percolateLending": "Lending in listen together",
   "percolateInviteAsk": "Invite code",
@@ -2052,5 +2048,24 @@
     }
   },
   "percolateMoveToTop": "Move to the top",
-  "percolateRename": "Rename"
+  "percolateRename": "Rename",
+  "playNext": "Play next",
+  "upNext": "Up next",
+  "playsNext": "{title} plays next",
+  "@playsNext": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "startedOver": "Back at the start",
+  "signOutUnsent": "{count, plural, =1{Your place in one book hasn’t} other{Your place in {count} books hasn’t}} reached the server yet and would be lost.",
+  "@signOutUnsent": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

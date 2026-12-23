@@ -14,6 +14,7 @@ import '../../percolate/percolate_jam.dart';
 import '../../percolate/percolate_player.dart';
 import '../../percolate/percolate_providers.dart';
 import '../../percolate/percolate_push.dart';
+import '../../player/state/pending_sync_controller.dart';
 import '../../player/state/playback_controller.dart';
 import '../../settings/data/app_settings.dart';
 import '../../settings/state/settings_providers.dart';
@@ -195,17 +196,32 @@ Future<bool> confirmAndSwitchProfile(
 Future<bool> confirmAndRemoveProfile(
   BuildContext context,
   WidgetRef ref,
-  ServerProfile profile,
-) async {
+  ServerProfile profile, {
+  bool signingOut = false,
+}) async {
+  // only the open account's own waiting progress is known here
+  final unsent =
+      profile.type != percolateType &&
+          profile.id == ref.read(activeProfileIdProvider)
+      ? (await ref.read(pendingSyncRepositoryProvider).pending()).length
+      : 0;
+  if (!context.mounted) return false;
   // true = delete downloads too, false = keep them, null = cancelled.
   final choice = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
-      title: Text(ctx.l10n.removeAccountTitle(accountName(profile))),
+      title: Text(
+        signingOut
+            ? ctx.l10n.percolateSignOutTitle(_hostOf(profile.serverUrl))
+            : ctx.l10n.removeAccountTitle(accountName(profile)),
+      ),
       content: Text(
-        profile.type == percolateType
-            ? ctx.l10n.removePercolateMessage(_hostOf(profile.serverUrl))
-            : ctx.l10n.removeAccountMessage(_hostOf(profile.serverUrl)),
+        [
+          profile.type == percolateType
+              ? ctx.l10n.removePercolateMessage(_hostOf(profile.serverUrl))
+              : ctx.l10n.removeAccountMessage(_hostOf(profile.serverUrl)),
+          if (unsent > 0) ctx.l10n.signOutUnsent(unsent),
+        ].join('\n\n'),
       ),
       actions: [
         TextButton(
@@ -214,11 +230,19 @@ Future<bool> confirmAndRemoveProfile(
         ),
         TextButton(
           onPressed: () => Navigator.pop(ctx, true),
-          child: Text(ctx.l10n.removeAndDeleteDownloads),
+          child: Text(
+            signingOut
+                ? ctx.l10n.percolateSignOutDelete
+                : ctx.l10n.removeAndDeleteDownloads,
+          ),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(ctx, false),
-          child: Text(ctx.l10n.removeKeepDownloads),
+          child: Text(
+            signingOut
+                ? ctx.l10n.percolateSignOutKeep
+                : ctx.l10n.removeKeepDownloads,
+          ),
         ),
       ],
     ),
@@ -228,6 +252,21 @@ Future<bool> confirmAndRemoveProfile(
       .read(profileSwitcherProvider)
       .removeProfile(profile.id, deleteDownloads: choice);
   return true;
+}
+
+/// Signs the open account out, with the same question the accounts list asks.
+Future<void> confirmAndSignOut(BuildContext context, WidgetRef ref) async {
+  final id = ref.read(activeProfileIdProvider);
+  final profile = id == null
+      ? null
+      : await ref.read(serverProfileRepositoryProvider).find(id);
+  if (!context.mounted) return;
+  if (profile != null) {
+    await confirmAndRemoveProfile(context, ref, profile, signingOut: true);
+  } else {
+    // nothing saved to ask about, and there must always be a way out
+    await ref.read(sessionControllerProvider.notifier).logout();
+  }
 }
 
 /// What an account is called in lists. A Percolate name may not be read yet.
