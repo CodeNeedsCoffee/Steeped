@@ -7,6 +7,7 @@ import '../settings/appearance_screen.dart';
 import '../settings/settings_screen.dart';
 import 'percolate_alerts.dart';
 import 'percolate_api.dart';
+import 'percolate_book_edit.dart';
 import 'percolate_book.dart';
 import 'percolate_book_menu.dart';
 import 'percolate_circles.dart';

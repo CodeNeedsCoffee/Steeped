@@ -12,6 +12,22 @@ import 'percolate_api.dart';
 /// Where the provider sends the browser back to. The server has to allow it.
 const percolateSignInReturn = 'steeped://app/percolate';
 
+/// The server and code in an invite's web address, pasted where the server's
+/// address goes. Unlike a `steeped://` link, which any app may answer to, this
+/// way the code is only seen by this app.
+({String server, String code})? percolateInviteLink(String text) {
+  final uri = Uri.tryParse(text.trim());
+  if (uri == null || !const {'https', 'http'}.contains(uri.scheme)) return null;
+  final path = uri.path.replaceFirst(RegExp(r'/+$'), '');
+  if (!path.endsWith('/invite') || uri.host.isEmpty || uri.fragment.isEmpty) {
+    return null;
+  }
+  return (
+    server: '${uri.origin}${path.substring(0, path.length - 7)}',
+    code: Uri.decodeComponent(uri.fragment),
+  );
+}
+
 /// A sign-in that is away in the browser. Kept on the phone, because the app
 /// may be closed before it comes back.
 typedef PercolatePending = ({

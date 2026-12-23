@@ -1742,7 +1742,7 @@
   "@percolateRemoveShelfBody": {"placeholders": {"name": {"type": "String"}}},
   "percolateNoticesNew": "Notifications, {count} new",
   "@percolateNoticesNew": {"placeholders": {"count": {"type": "int"}}},
-  "percolateWhereBody": "Enter your server's address.",
+  "percolateWhereBody": "Enter your server's address, or paste your invite link.",
   "percolateSignInBody": "No password. We'll email you a code.",
   "percolateCheckEmailBody": "We sent a code to {email}.",
   "@percolateCheckEmailBody": {"placeholders": {"email": {"type": "String"}}},
@@ -2079,5 +2079,6 @@
       }
     }
   },
-  "nothingToAdd": "Everything left in this series is already on the list."
+  "nothingToAdd": "Everything left in this series is already on the list.",
+  "inviteLinkHere": "A Percolate invite link works here too."
 }

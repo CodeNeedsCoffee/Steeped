@@ -389,6 +389,11 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   }
 
   Future<void> _connect() => _run(() async {
+    if (percolateInviteLink(_address.text) case (:final server, :final code)) {
+      _address.text = server;
+      _invite.text = code;
+      _invited = true;
+    }
     await _api.discover(_address.text);
     _step = _Step.email;
     unawaited(_findProviders());

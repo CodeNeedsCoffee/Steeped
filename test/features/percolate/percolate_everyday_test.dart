@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_book.dart';
+import 'package:steeped/features/percolate/percolate_signin.dart';
 import 'package:steeped/features/percolate/percolate_book_menu.dart';
 import 'package:steeped/features/percolate/percolate_controls.dart';
 import 'package:steeped/features/percolate/percolate_desk.dart';
@@ -89,6 +90,25 @@ Future<PercolateDesk> _show(
 }
 
 void main() {
+  test('an invite address pasted as the server is taken apart', () {
+    expect(percolateInviteLink('https://b.test/invite#AB-12'), (
+      server: 'https://b.test',
+      code: 'AB-12',
+    ));
+    expect(percolateInviteLink(' https://b.test:81/x/invite/#c '), (
+      server: 'https://b.test:81/x',
+      code: 'c',
+    ));
+    for (final other in [
+      'b.test',
+      'steeped://app/invite#c',
+      'https://b.test',
+      'https://b.test/invite',
+    ]) {
+      expect(percolateInviteLink(other), isNull);
+    }
+  });
+
   group('the to-be-read list', () {
     test('is read in order, apart from the shelves', () async {
       final api = fakeApi(

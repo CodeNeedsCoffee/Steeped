@@ -6,6 +6,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/storage/session_storage.dart';
 import '../percolate/percolate_api.dart';
 import '../percolate/percolate_providers.dart';
+import '../percolate/percolate_signin.dart';
 import 'data/server_profile_repository.dart';
 import 'state/profile_switcher.dart';
 import 'state/session_controller.dart';
@@ -48,6 +49,26 @@ class _ConnectServerScreenState extends ConsumerState<ConnectServerScreen> {
       _isChecking = true;
       _errorMessage = null;
     });
+
+    // an invite's web address names a Percolate server and carries the code
+    final link = percolateInviteLink(rawUrl);
+    if (link != null) {
+      final server = await _percolateAt(link.server);
+      if (!mounted) return;
+      if (server != null) {
+        await context.push(
+          Uri(
+            path: '/add-percolate',
+            queryParameters: {'invite': link.code},
+          ).toString(),
+          extra: server,
+        );
+      } else {
+        _fail((l10n) => l10n.couldntConnectCheckServer);
+      }
+      _done();
+      return;
+    }
 
     // the address says which kind it is: Audiobookshelf is asked first
     final controller = ref.read(sessionControllerProvider.notifier);
@@ -151,6 +172,8 @@ class _ConnectServerScreenState extends ConsumerState<ConnectServerScreen> {
               decoration: InputDecoration(
                 labelText: context.l10n.serverAddress,
                 hintText: context.l10n.audiobookshelfExampleCom,
+                helperText: context.l10n.inviteLinkHere,
+                helperMaxLines: 3,
                 border: OutlineInputBorder(),
               ),
               onSubmitted: (_) => _continue(),

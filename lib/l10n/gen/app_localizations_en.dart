@@ -3544,7 +3544,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get percolateWhereBody => 'Enter your server\'s address.';
+  String get percolateWhereBody =>
+      'Enter your server\'s address, or paste your invite link.';
 
   @override
   String get percolateSignInBody => 'No password. We\'ll email you a code.';
@@ -4108,4 +4109,7 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get nothingToAdd =>
       'Everything left in this series is already on the list.';
+
+  @override
+  String get inviteLinkHere => 'A Percolate invite link works here too.';
 }

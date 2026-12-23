@@ -6,7 +6,7 @@ import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
-import 'percolate_book.dart';
+import 'percolate_book_edit.dart';
 import 'percolate_widgets.dart';
 
 /// Lets the person choose files; none when they cancel.

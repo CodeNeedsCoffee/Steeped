@@ -6148,7 +6148,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateWhereBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter your server\'s address.'**
+  /// **'Enter your server\'s address, or paste your invite link.'**
   String get percolateWhereBody;
 
   /// No description provided for @percolateSignInBody.
@@ -6978,6 +6978,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Everything left in this series is already on the list.'**
   String get nothingToAdd;
+
+  /// No description provided for @inviteLinkHere.
+  ///
+  /// In en, this message translates to:
+  /// **'A Percolate invite link works here too.'**
+  String get inviteLinkHere;
 }
 
 class _AppLocalizationsDelegate
