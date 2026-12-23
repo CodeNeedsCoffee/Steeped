@@ -2025,5 +2025,32 @@
     }
   },
   "percolateUploadPaused": "Stopped. What has arrived is kept, so you can carry on.",
-  "percolateChooseFailed": "Those files couldn't be opened."
+  "percolateChooseFailed": "Those files couldn't be opened.",
+  "percolateNextUp": "Next up",
+  "percolateHowAbout": "How about this one?",
+  "percolateAnotherOne": "Another one",
+  "percolatePickForMe": "Pick one for me",
+  "percolateToBeReadEmpty": "Nothing lined up yet",
+  "percolateToBeReadEmptyBody": "Put the books you want to read next here. They leave the list when you finish them.",
+  "percolateShelfEmpty": "This shelf is empty",
+  "percolateAddFromLibrary": "Add from your library",
+  "percolateAddBooks": "Add books",
+  "percolateAddCount": "{count, plural, =1{Add 1 book} other{Add {count} books}}",
+  "@percolateAddCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "percolateToListenTo": "{time} to listen to",
+  "@percolateToListenTo": {
+    "placeholders": {
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateMoveToTop": "Move to the top",
+  "percolateRename": "Rename"
 }

@@ -5,10 +5,12 @@ import 'package:steeped/core/theme/skin.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_book.dart';
 import 'package:steeped/features/percolate/percolate_circles.dart';
+import 'package:steeped/features/percolate/percolate_controls.dart';
 import 'package:steeped/features/percolate/percolate_guardian.dart';
 import 'package:steeped/features/percolate/percolate_home.dart';
 import 'package:steeped/features/percolate/percolate_invites.dart';
 import 'package:steeped/features/percolate/percolate_library.dart';
+import 'package:steeped/features/percolate/percolate_list.dart';
 import 'package:steeped/features/percolate/percolate_notices.dart';
 import 'package:steeped/features/percolate/percolate_privacy.dart';
 import 'package:steeped/features/percolate/percolate_readers.dart';
@@ -126,6 +128,9 @@ void main() {
     'invites': () => PercolateInvitesScreen(api: api),
     'releases': () => PercolateReleasesScreen(api: api),
     'shelves': () => PercolateShelvesScreen(api: api),
+    'to be read': () => PercolateListScreen.toBeRead(api: api),
+    'pick books': () => PercolatePickBooks(api: api, books: const [_book]),
+    'bookmarks': () => PercolateBookmarksScreen(api: api, book: _book),
     'profile': () =>
         PercolateProfileScreen(api: api, person: 'them', name: _long),
     'guardian': () => PercolateGuardianScreen(api: api),

@@ -63,6 +63,7 @@ void main() {
     expect(percolateSectionOrder(['friends', 'nonsense']), [
       'friends',
       'continue',
+      'next',
       'new',
       'recent',
       'wishes',

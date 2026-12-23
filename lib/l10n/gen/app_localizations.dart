@@ -6864,6 +6864,84 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Those files couldn\'t be opened.'**
   String get percolateChooseFailed;
+
+  /// No description provided for @percolateNextUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Next up'**
+  String get percolateNextUp;
+
+  /// No description provided for @percolateHowAbout.
+  ///
+  /// In en, this message translates to:
+  /// **'How about this one?'**
+  String get percolateHowAbout;
+
+  /// No description provided for @percolateAnotherOne.
+  ///
+  /// In en, this message translates to:
+  /// **'Another one'**
+  String get percolateAnotherOne;
+
+  /// No description provided for @percolatePickForMe.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one for me'**
+  String get percolatePickForMe;
+
+  /// No description provided for @percolateToBeReadEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing lined up yet'**
+  String get percolateToBeReadEmpty;
+
+  /// No description provided for @percolateToBeReadEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Put the books you want to read next here. They leave the list when you finish them.'**
+  String get percolateToBeReadEmptyBody;
+
+  /// No description provided for @percolateShelfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'This shelf is empty'**
+  String get percolateShelfEmpty;
+
+  /// No description provided for @percolateAddFromLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Add from your library'**
+  String get percolateAddFromLibrary;
+
+  /// No description provided for @percolateAddBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Add books'**
+  String get percolateAddBooks;
+
+  /// No description provided for @percolateAddCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 book} other{Add {count} books}}'**
+  String percolateAddCount(int count);
+
+  /// No description provided for @percolateToListenTo.
+  ///
+  /// In en, this message translates to:
+  /// **'{time} to listen to'**
+  String percolateToListenTo(String time);
+
+  /// No description provided for @percolateMoveToTop.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to the top'**
+  String get percolateMoveToTop;
+
+  /// No description provided for @percolateRename.
+  ///
+  /// In en, this message translates to:
+  /// **'Rename'**
+  String get percolateRename;
 }
 
 class _AppLocalizationsDelegate

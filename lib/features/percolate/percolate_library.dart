@@ -9,8 +9,6 @@ import 'percolate_api.dart';
 import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_kept.dart';
-import 'percolate_providers.dart';
-import 'percolate_upload.dart' show percolateSize;
 import 'percolate_widgets.dart';
 
 /// Ways to narrow the library down.
@@ -822,40 +820,6 @@ class PercolateGroupScreen extends ConsumerWidget {
     );
   });
 
-  /// Says how large they are together, then fetches them.
-  Future<void> _keep(BuildContext context, WidgetRef ref) =>
-      percolateTry(context, () async {
-        final l10n = context.l10n;
-        final downloads = ref.read(percolateDownloadsProvider);
-        final wanted = <(PercolateBook, PercolateParts)>[];
-        for (final b in books) {
-          if (await downloads.find(b.id) != null) continue;
-          final parts = PercolateParts(await api.files(b.id));
-          if (!parts.lent && parts.toKeep.isNotEmpty) wanted.add((b, parts));
-        }
-        if (!context.mounted) return;
-        if (wanted.isEmpty) {
-          return percolateSay(context, l10n.percolateAllDownloaded);
-        }
-        final size = wanted.fold(0, (sum, w) => sum + w.$2.bytes);
-        if (!await percolateConfirm(
-              context,
-              title: l10n.percolateDownloadAll,
-              body: l10n.percolateDownloadCount(
-                wanted.length,
-                percolateSize(size),
-              ),
-              action: l10n.percolateDownload,
-              danger: false,
-            ) ||
-            !context.mounted) {
-          return;
-        }
-        percolateSay(context, l10n.percolateDownloadStarted);
-        // the page needn't wait for it
-        unawaited(percolateDownloadAll(context, ref, wanted));
-      });
-
   Widget _page(BuildContext context, WidgetRef ref, PercolateDesk desk) {
     final l10n = context.l10n;
     final percents = desk.percents.value;
@@ -889,7 +853,10 @@ class PercolateGroupScreen extends ConsumerWidget {
                         : l10n.percolateToBeReadAdd,
                     () => _addRest(context, desk, rest),
                   ),
-                (l10n.percolateDownloadAll, () => _keep(context, ref)),
+                (
+                  l10n.percolateDownloadAll,
+                  () => percolateKeepAll(context, ref, api, books),
+                ),
               ]),
             ),
         ],

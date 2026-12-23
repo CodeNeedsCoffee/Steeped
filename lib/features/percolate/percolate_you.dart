@@ -15,6 +15,7 @@ import 'percolate_downloads.dart';
 import 'percolate_guardian.dart';
 import 'percolate_history.dart';
 import 'percolate_invites.dart';
+import 'percolate_list.dart';
 import 'percolate_privacy.dart';
 import 'percolate_providers.dart';
 import 'percolate_push.dart';
@@ -91,6 +92,11 @@ class PercolateYouScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
+                  if (api.hasToBeRead ?? false)
+                    row(
+                      l10n.percolateToBeRead,
+                      PercolateListScreen.toBeRead(api: api),
+                    ),
                   row(
                     l10n.percolateStats,
                     PercolateStatsScreen(api: api),

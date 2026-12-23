@@ -6,6 +6,7 @@ import '../../features/auth/state/session_state.dart';
 import '../../features/downloads/state/download_controller.dart';
 import '../../features/library/state/library_providers.dart';
 import '../../features/localmedia/state/local_media_providers.dart';
+import '../../features/percolate/percolate_car.dart';
 import '../../features/player/state/playback_controller.dart';
 import '../../features/settings/data/app_settings.dart';
 import '../../features/settings/state/settings_providers.dart';
@@ -33,6 +34,9 @@ class CarContentTree {
 
   final ProviderContainer _container;
 
+  /// Shown instead while a Percolate account is open.
+  late final _percolate = PercolateCar(_container);
+
   static const rootId = AudioService.browsableRootId;
   static const _downloadedId = 'downloaded';
   static const _localMediaId = 'local-media';
@@ -44,6 +48,11 @@ class CarContentTree {
   static const _seriesPrefix = 'series:';
 
   Future<List<MediaItem>> getChildren(String parentMediaId) async {
+    if (await _percolate.open()) {
+      return parentMediaId == rootId
+          ? _percolate.root()
+          : _percolate.children(parentMediaId);
+    }
     if (parentMediaId == rootId) return _rootChildren();
     if (parentMediaId == _downloadedId) return _downloadedChildren();
     if (parentMediaId == _localMediaId) return _localMediaChildren();
@@ -81,6 +90,7 @@ class CarContentTree {
   /// zero connectivity (Phase 10.2) — only falling through to a network
   /// fetch once neither local source claims the id.
   Future<void> play(String mediaId) async {
+    if (await _percolate.open()) return _percolate.play(mediaId);
     final controller = _container.read(playbackControllerProvider.notifier);
 
     if (await _container.read(downloadRepositoryProvider).isDownloaded(mediaId)) {
@@ -335,6 +345,7 @@ class CarContentTree {
   /// works offline; otherwise the library search decides. An empty query
   /// ("play audiobooks") resumes the newest continue-listening entry.
   Future<void> playFromSearch(String query) async {
+    if (await _percolate.open()) return _percolate.search(query);
     final controller = _container.read(playbackControllerProvider.notifier);
     final q = cleanVoiceQuery(query);
 

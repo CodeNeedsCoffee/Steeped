@@ -3,16 +3,11 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_desk.dart';
+import 'percolate_list.dart';
 import 'percolate_reviews.dart';
 import 'percolate_widgets.dart';
 
-String _scopeName(AppLocalizations l10n, String scope) => switch (scope) {
-  'friends' => l10n.percolateScopeFriends,
-  'public' => l10n.percolateScopeEveryone,
-  _ => l10n.percolateScopeMe,
-};
-
-/// My shelves: named lists of books, private unless shared.
+/// My lists: what I mean to read, then the shelves I named myself.
 class PercolateShelvesScreen extends StatelessWidget {
   const PercolateShelvesScreen({required this.api, super.key});
 
@@ -21,111 +16,61 @@ class PercolateShelvesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return PercolatePage<(List<PercolateShelf>, List<PercolateBook>)>(
+    return PercolatePage<List<PercolateShelf>>(
       title: l10n.percolateShelves,
-      load: () async => (await api.shelves(), await api.books()),
-      builder: (context, data, act) {
-        final (shelves, books) = data;
-        final mine = {for (final b in books) b.id: b};
+      load: api.lists,
+      builder: (context, lists, act) {
+        final shelves = [
+          for (final s in lists)
+            if (!s.toBeRead) s,
+        ];
+        final next = lists.where((s) => s.toBeRead).firstOrNull;
+        Future<void> open(Widget page) async {
+          await percolateOpen(context, page);
+          await act(() async {});
+        }
+
+        String about(int books, String scope) => [
+          l10n.percolateBookCount(books),
+          percolateScopeName(l10n, scope),
+        ].join(' · ');
         return [
           PercolateRows(
             children: [
-              for (final s in shelves)
-                ExpansionTile(
-                  title: Text(
-                    s.name,
-                    style: const TextStyle(fontWeight: FontWeight.w600),
+              if (api.hasToBeRead ?? false)
+                PercolateRow(
+                  leading: const Icon(Icons.bookmark_outline),
+                  title: l10n.percolateToBeRead,
+                  subtitle: about(
+                    next?.books.length ?? 0,
+                    next?.scope ?? 'private',
                   ),
-                  subtitle: Builder(
-                    builder: (context) => Text(
-                      _scopeName(l10n, s.scope),
-                      style: percolateSoft(context),
-                    ),
-                  ),
-                  shape: const Border(),
-                  children: [
-                    for (final id in s.books)
-                      if (mine[id] case final book?)
-                        PercolateRow(
-                          leading: PercolateThumb(
-                            child: PercolateCover(
-                              api: api,
-                              book: book,
-                              label: false,
-                            ),
-                          ),
-                          title: book.title,
-                          subtitle: book.authors,
-                          trailing: IconButton(
-                            tooltip: l10n.percolateTakeOut,
-                            icon: const Icon(Icons.close),
-                            onPressed: () =>
-                                act(() => api.setOnShelf(s, id, false)),
-                          ),
-                        ),
-                    ListTile(
-                      leading: const Icon(Icons.add),
-                      title: Text(l10n.percolateAdd),
-                      onTap: () async {
-                        final id = await percolatePick<String>(context, [
-                          for (final b in books)
-                            if (!s.books.contains(b.id)) (b.id, b.title),
-                        ], title: s.name);
-                        if (id != null) {
-                          await act(() => api.setOnShelf(s, id, true));
-                        }
-                      },
-                    ),
-                    ListTile(
-                      leading: const Icon(Icons.lock_outline),
-                      title: Text(l10n.percolateWhoCanSee),
-                      onTap: () async {
-                        final scope = await percolatePick<String>(
-                          context,
-                          [
-                            for (final v in const [
-                              'private',
-                              'friends',
-                              'public',
-                            ])
-                              (v, _scopeName(l10n, v)),
-                          ],
-                          current: s.scope,
-                          title: l10n.percolateWhoCanSee,
-                        );
-                        if (scope != null) {
-                          await act(() => api.setShelfScope(s.id, scope));
-                        }
-                      },
-                    ),
-                    PercolateRow(
-                      leading: const Icon(Icons.delete_outline),
-                      title: l10n.percolateDelete,
-                      bold: false,
-                      danger: true,
-                      onTap: () async {
-                        if (await percolateConfirm(
-                          context,
-                          title: l10n.percolateRemoveShelf,
-                          body: l10n.percolateRemoveShelfBody(s.name),
-                          action: l10n.percolateDelete,
-                        )) {
-                          await act(() => api.removeShelf(s.id));
-                        }
-                      },
-                    ),
-                  ],
+                  onTap: () => open(PercolateListScreen.toBeRead(api: api)),
                 ),
-              ListTile(
+              for (final s in shelves)
+                PercolateRow(
+                  title: s.name,
+                  subtitle: about(s.books.length, s.scope),
+                  onTap: () =>
+                      open(PercolateListScreen.shelf(api: api, id: s.id)),
+                ),
+              PercolateRow(
                 leading: const Icon(Icons.add),
-                title: Text(l10n.percolateNewShelf),
+                title: l10n.percolateNewShelf,
+                bold: false,
                 onTap: () async {
                   final name = await percolateAsk(context, l10n.percolateName);
-                  if (name != null) await act(() => api.addShelf(name));
+                  if (name == null) return;
+                  var id = '';
+                  await act(() async => id = await api.addShelf(name));
+                  if (id.isNotEmpty && context.mounted) {
+                    await open(PercolateListScreen.shelf(api: api, id: id));
+                  }
                 },
               ),
             ],
           ),
+          if (shelves.isEmpty) PercolateNote(l10n.percolateShelvesExplained),
         ];
       },
     );
@@ -160,7 +105,7 @@ class PercolateProfileScreen extends StatelessWidget {
       title: name,
       load: () async => (
         await api.friendsReading(person: person),
-        await api.shelves(person),
+        await api.lists(person),
         await api.reviewsBy(person),
         await api.wishesOf(person),
         await api.books(),
@@ -196,7 +141,7 @@ class PercolateProfileScreen extends StatelessWidget {
               children: [
                 for (final s in shelves)
                   PercolateRow(
-                    title: s.name,
+                    title: s.toBeRead ? l10n.percolateToBeRead : s.name,
                     // books I can't open stay unnamed
                     subtitle: [
                       for (final id in s.books) ?titles[id],

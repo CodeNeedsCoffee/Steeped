@@ -8,23 +8,40 @@ import 'percolate_api.dart';
 import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_hero.dart';
+import 'percolate_list.dart';
 import 'percolate_releases.dart';
 import 'percolate_shelves.dart';
 import 'percolate_social.dart';
 import 'percolate_widgets.dart';
 
 /// Home's sections, in their usual order.
-const percolateSections = ['continue', 'new', 'recent', 'wishes', 'friends'];
+const percolateSections = [
+  'continue',
+  'next',
+  'new',
+  'recent',
+  'wishes',
+  'friends',
+];
 
 /// The chosen order, with any section not mentioned keeping its usual place
-/// at the end.
-List<String> percolateSectionOrder(List<String> chosen) => [
-  ...chosen.where(percolateSections.contains),
-  ...percolateSections.where((s) => !chosen.contains(s)),
-];
+/// at the end. What to read next follows what to carry on with, wherever an
+/// order from before there was a list put that.
+List<String> percolateSectionOrder(List<String> chosen) {
+  final order = [
+    ...chosen.where(percolateSections.contains),
+    ...percolateSections.where((s) => !chosen.contains(s)),
+  ];
+  if (!chosen.contains('next')) {
+    order.remove('next');
+    order.insert(order.indexOf('continue') + 1, 'next');
+  }
+  return order;
+}
 
 String _sectionName(AppLocalizations l10n, String section) => switch (section) {
   'continue' => l10n.percolateContinue,
+  'next' => l10n.percolateNextUp,
   'new' => l10n.percolateNewForYou,
   'recent' => l10n.percolateRecentlyAdded,
   'wishes' => l10n.percolateWishes,
@@ -48,6 +65,7 @@ String percolateLeft(
 typedef _Home = ({
   ({List<String> order, Set<String> hidden}) choices,
   List<PercolateReading> mine,
+  List<String> next,
   List<PercolateReading> friends,
   List<PercolateWish> wishes,
   List<PercolateRelease> releases,
@@ -97,6 +115,7 @@ class PercolateHome extends StatelessWidget {
     return (
       choices: await api.homeChoices(),
       mine: mine,
+      next: await _next(),
       friends: await api.friendsReading(),
       wishes: await api.wishes(),
       releases: await api.releases(follows),
@@ -104,6 +123,15 @@ class PercolateHome extends StatelessWidget {
           ? await api.chapterNow(top.book)
           : null,
     );
+  }
+
+  /// My to-be-read list. Home does without it when it can't be read.
+  Future<List<String>> _next() async {
+    try {
+      return (await api.toBeRead())?.books ?? const [];
+    } on PercolateException {
+      return const [];
+    }
   }
 
   static Iterable<PercolateReading> _going(
@@ -204,6 +232,33 @@ class PercolateHome extends StatelessWidget {
                     book: byId[r.book]!,
                     caption: percolateLeft(l10n, byId[r.book]!, r.percent),
                     onTap: () => open(byId[r.book]!),
+                  ),
+                ),
+            ],
+          );
+        case 'next':
+          // what is under way stands under Continue already
+          final under = {for (final r in going) r.book};
+          final next = [
+            for (final id in data.next)
+              if (byId[id] case final b? when !under.contains(id)) b,
+          ];
+          if (next.isEmpty) return null;
+          return PercolateShelfRow(
+            children: [
+              for (final b in next.take(10))
+                held(
+                  b,
+                  PercolateTile(
+                    api: api,
+                    book: b,
+                    caption: b.duration > Duration.zero
+                        ? formatDurationText(
+                            l10n,
+                            b.duration.inSeconds.toDouble(),
+                          )
+                        : b.title,
+                    onTap: () => open(b),
                   ),
                 ),
             ],
@@ -317,6 +372,7 @@ class PercolateHome extends StatelessWidget {
     }
 
     void seeAll(String name) => switch (name) {
+      'next' => percolateOpen(context, PercolateListScreen.toBeRead(api: api)),
       'new' => percolateOpen(context, PercolateReleasesScreen(api: api)),
       'recent' => onBrowse?.call(),
       _ => percolateOpen(context, PercolateWishesScreen(api: api)),
@@ -333,7 +389,7 @@ class PercolateHome extends StatelessWidget {
                 PercolateHeading(
                   _sectionName(l10n, s),
                   action: switch (s) {
-                    'new' || 'wishes' => l10n.percolateSeeAll,
+                    'next' || 'new' || 'wishes' => l10n.percolateSeeAll,
                     'recent' when onBrowse != null => l10n.percolateSeeAll,
                     _ => null,
                   },
@@ -447,7 +503,11 @@ class _PercolateArrangeState extends State<PercolateArrange> {
         final choices = await widget.api.homeChoices();
         if (!mounted) return;
         setState(() {
-          _order = percolateSectionOrder(choices.order);
+          _order = [
+            for (final s in percolateSectionOrder(choices.order))
+              // a server without the list has nothing to show there
+              if (s != 'next' || (widget.api.hasToBeRead ?? true)) s,
+          ];
           _hidden = choices.hidden;
         });
       }),

@@ -26,6 +26,13 @@ typedef Sent = ({
   Object? body,
 });
 
+/// An answer that is a refusal.
+class Refused {
+  const Refused(this.status);
+
+  final int status;
+}
+
 /// Answers by path (or "METHOD path"); anything else gets an empty list.
 class FakeServer implements HttpClientAdapter {
   FakeServer([Map<String, Object?>? answers]) : answers = {...?answers};
@@ -58,9 +65,10 @@ class FakeServer implements HttpClientAdapter {
     if (body is Function) {
       body = (body as Object? Function(RequestOptions))(options);
     }
+    final refused = body is Refused ? body.status : null;
     return ResponseBody.fromString(
-      jsonEncode(body),
-      200,
+      jsonEncode(refused == null ? body : {'message': 'no'}),
+      refused ?? 200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       },

@@ -380,6 +380,42 @@ Future<void> _download(
   await after();
 });
 
+/// Says how large several books are together, then fetches them.
+Future<void> percolateKeepAll(
+  BuildContext context,
+  WidgetRef ref,
+  PercolateApi api,
+  List<PercolateBook> books,
+) => percolateTry(context, () async {
+  final l10n = context.l10n;
+  final downloads = ref.read(percolateDownloadsProvider);
+  final desk = ref.read(percolateDeskProvider);
+  final wanted = <(PercolateBook, PercolateParts)>[];
+  for (final b in books) {
+    if (await downloads.find(b.id) != null) continue;
+    final parts = PercolateParts(await api.files(b.id));
+    if (!parts.lent && parts.toKeep.isNotEmpty) wanted.add((b, parts));
+  }
+  if (!context.mounted) return;
+  if (wanted.isEmpty) return percolateSay(context, l10n.percolateAllDownloaded);
+  final size = wanted.fold(0, (sum, w) => sum + w.$2.bytes);
+  if (!await percolateConfirm(
+        context,
+        title: l10n.percolateDownloadAll,
+        body: l10n.percolateDownloadCount(wanted.length, percolateSize(size)),
+        action: l10n.percolateDownload,
+        danger: false,
+      ) ||
+      !context.mounted) {
+    return;
+  }
+  percolateSay(context, l10n.percolateDownloadStarted);
+  // the page needn't wait for it
+  unawaited(
+    percolateDownloadAll(context, ref, wanted).then((_) => desk.touch()),
+  );
+});
+
 /// Asks, then takes a book off this device. Returns whether it went.
 Future<bool> percolateRemoveDownload(
   BuildContext context,

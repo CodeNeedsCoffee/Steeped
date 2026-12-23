@@ -35,12 +35,13 @@ Future<void> Function()? percolateNoticeOpens(
   String event,
   Map<String, dynamic> data,
 ) {
-  final show = percolateDesk(context)?.show;
+  void show(int tab, {bool friends = false}) =>
+      percolateDesk(context)?.show?.call(tab, friends: friends);
   switch (event) {
     case 'friend.request' || 'friend.accepted' || 'tandem.invite':
-      return show == null ? null : () async => show(2, friends: true);
+      return () async => show(2, friends: true);
     case 'jam.invite':
-      return show == null ? null : () async => show(2);
+      return () async => show(2);
     case 'checkpoint.added':
       return () => percolateTry(context, () async {
         // it says which circle only by name
@@ -48,7 +49,7 @@ Future<void> Function()? percolateNoticeOpens(
             .where((c) => c.joined && c.name == data['circle'])
             .firstOrNull;
         if (!context.mounted) return;
-        if (circle == null) return show?.call(2);
+        if (circle == null) return show(2);
         await percolateOpen(
           context,
           PercolateCircleScreen(

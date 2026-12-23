@@ -4026,4 +4026,54 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateChooseFailed => 'Those files couldn\'t be opened.';
+
+  @override
+  String get percolateNextUp => 'Next up';
+
+  @override
+  String get percolateHowAbout => 'How about this one?';
+
+  @override
+  String get percolateAnotherOne => 'Another one';
+
+  @override
+  String get percolatePickForMe => 'Pick one for me';
+
+  @override
+  String get percolateToBeReadEmpty => 'Nothing lined up yet';
+
+  @override
+  String get percolateToBeReadEmptyBody =>
+      'Put the books you want to read next here. They leave the list when you finish them.';
+
+  @override
+  String get percolateShelfEmpty => 'This shelf is empty';
+
+  @override
+  String get percolateAddFromLibrary => 'Add from your library';
+
+  @override
+  String get percolateAddBooks => 'Add books';
+
+  @override
+  String percolateAddCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Add $count books',
+      one: 'Add 1 book',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String percolateToListenTo(String time) {
+    return '$time to listen to';
+  }
+
+  @override
+  String get percolateMoveToTop => 'Move to the top';
+
+  @override
+  String get percolateRename => 'Rename';
 }
