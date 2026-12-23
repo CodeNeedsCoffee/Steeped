@@ -3949,4 +3949,81 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateHalfStars => 'Tap a star again for half a star less.';
+
+  @override
+  String get percolateDeviceSettings => 'Playing and reading';
+
+  @override
+  String percolateRemoveFriend(String name) {
+    return 'Remove $name?';
+  }
+
+  @override
+  String get percolateRemoveFriendBody =>
+      'What you share with each other stops. Either of you can ask again.';
+
+  @override
+  String get percolateWantThis => 'I want this too';
+
+  @override
+  String percolateGotIt(String title) {
+    return '$title is in your library.';
+  }
+
+  @override
+  String percolateRemoved(String title) {
+    return '$title is gone.';
+  }
+
+  @override
+  String percolateOnWishList(String title) {
+    return '$title is on your wish list.';
+  }
+
+  @override
+  String get percolateChangeWish => 'Change your wish';
+
+  @override
+  String get percolateFinishBy => 'Finish by';
+
+  @override
+  String get percolateNoEndDate => 'No end date';
+
+  @override
+  String get percolateChangeCircleBook => 'Change book';
+
+  @override
+  String get percolateRemoveOwnPostBody =>
+      'Nobody in the circle sees it any more.';
+
+  @override
+  String get percolateClosePlayer => 'Close the player';
+
+  @override
+  String get percolateBookmarkRemoved => 'Bookmark removed';
+
+  @override
+  String get percolateBookmarkNote => 'Note';
+
+  @override
+  String get percolateAddFiles => 'Add more files';
+
+  @override
+  String get percolateCancelUpload => 'Stop';
+
+  @override
+  String get percolateFilesOneBook =>
+      'Every file here becomes part of one book, played in the order of their names.';
+
+  @override
+  String percolateUploadPart(int n, int count) {
+    return 'File $n of $count';
+  }
+
+  @override
+  String get percolateUploadPaused =>
+      'Stopped. What has arrived is kept, so you can carry on.';
+
+  @override
+  String get percolateChooseFailed => 'Those files couldn\'t be opened.';
 }

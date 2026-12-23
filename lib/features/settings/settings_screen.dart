@@ -34,7 +34,11 @@ import '../../l10n/enum_labels.dart';
 ///
 /// Not included: **Android Auto** (Milestone 4, nothing to configure yet).
 class SettingsScreen extends ConsumerWidget {
-  const SettingsScreen({super.key});
+  const SettingsScreen({this.deviceOnly = false, super.key});
+
+  /// Leaves out what is about an Audiobookshelf server, for when a Percolate
+  /// one is open.
+  final bool deviceOnly;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -47,9 +51,16 @@ class SettingsScreen extends ConsumerWidget {
         (session.user.type == 'root' || session.user.type == 'admin');
 
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.settings)),
+      appBar: AppBar(
+        title: Text(
+          deviceOnly
+              ? context.l10n.percolateDeviceSettings
+              : context.l10n.settings,
+        ),
+      ),
       body: ListView(
         children: [
+          if (!deviceOnly) ...[
           ListTile(
             leading: const Icon(Icons.person_outline),
             title: Text(context.l10n.account),
@@ -84,6 +95,7 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: Text(context.l10n.adminNotYetImplemented),
               enabled: false,
             ),
+          ],
 
           _SectionHeader(context.l10n.sectionPlayback),
           ListTile(
@@ -161,6 +173,7 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: (v) =>
                   controller.save(settings.copyWith(autoRewindScale: v)),
             ),
+          if (!deviceOnly) ...[
           SwitchListTile(
             title: Text(context.l10n.scaleElapsedTimeBySpeed),
             subtitle: Text(context.l10n.showNowPlayingSTime),
@@ -190,6 +203,7 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          ],
 
           _SectionHeader(context.l10n.sectionSleepTimer),
           ListTile(
@@ -289,6 +303,7 @@ class SettingsScreen extends ConsumerWidget {
                   controller.save(settings.copyWith(treatMeteredAsCellular: v)),
             ),
 
+          if (!deviceOnly) ...[
           _SectionHeader(context.l10n.sectionLibrary),
           SwitchListTile(
             title: Text(context.l10n.rememberLibrarySection),
@@ -329,6 +344,7 @@ class SettingsScreen extends ConsumerWidget {
                 controller.save(settings.copyWith(showOtherServerDownloads: v)),
           ),
 
+          ],
           _SectionHeader(context.l10n.sectionUserInterface),
           SwitchListTile(
             title: Text(context.l10n.hapticFeedback),
@@ -357,6 +373,7 @@ class SettingsScreen extends ConsumerWidget {
           _SectionHeader(context.l10n.sectionEreader),
           const EreaderSettingsPanel(showTheme: false),
 
+          if (!deviceOnly) ...[
           _SectionHeader(context.l10n.sectionStreaks),
           SwitchListTile(
             title: Text(context.l10n.showStreakChip),
@@ -571,7 +588,10 @@ class SettingsScreen extends ConsumerWidget {
             onChanged: (v) =>
                 controller.save(settings.copyWith(showSyncIndicator: v)),
           ),
+          ],
+          if (deviceOnly) _SectionHeader(context.l10n.sectionAdvanced),
           if (Platform.isAndroid) const _BatteryOptimizationTile(),
+          if (!deviceOnly) ...[
           ListTile(
             leading: const Icon(Icons.folder_outlined),
             title: Text(context.l10n.localMedia),
@@ -585,6 +605,7 @@ class SettingsScreen extends ConsumerWidget {
             trailing: const Icon(Icons.chevron_right),
             onTap: () => context.push('/logs'),
           ),
+          ],
           const _AppUpdatesTile(),
           const SizedBox(height: 32),
         ],

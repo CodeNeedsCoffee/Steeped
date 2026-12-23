@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_file_dialog/flutter_file_dialog.dart';
 
 import '../../l10n/l10n.dart';
@@ -8,14 +9,22 @@ import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_widgets.dart';
 
-/// Lets the person choose a file; null when they cancel.
-typedef PercolatePicker = Future<File?> Function();
+/// Lets the person choose files; none when they cancel.
+typedef PercolatePicker = Future<List<File>> Function();
 
-Future<File?> _pickWithDialog() async {
+Future<List<File>> _pickWithDialog() async {
+  try {
+    final paths = await const MethodChannel(
+      'steeped/files',
+    ).invokeListMethod<String>('pick');
+    return [for (final p in paths ?? const <String>[]) File(p)];
+  } on MissingPluginException {
+    // an iPhone, which chooses them one at a time
+  }
   final path = await FlutterFileDialog.pickFile(
     params: const OpenFileDialogParams(copyFileToCacheDir: true),
   );
-  return path == null ? null : File(path);
+  return [if (path != null) File(path)];
 }
 
 String percolateSize(int bytes) {
@@ -25,7 +34,16 @@ String percolateSize(int bytes) {
       : '${(bytes / (1024 * 1024)).round()} MB';
 }
 
-/// Adds a book to the server from a file on this device.
+/// Files by name, with 2 before 10: the order the parts of a book play in.
+List<File> percolateInPlayOrder(Iterable<File> files) {
+  String key(File f) => f.uri.pathSegments.last.toLowerCase().replaceAllMapped(
+    RegExp(r'\d+'),
+    (m) => m[0]!.padLeft(12, '0'),
+  );
+  return [...files]..sort((a, b) => key(a).compareTo(key(b)));
+}
+
+/// Adds a book to the server from files on this device.
 class PercolateUploadScreen extends StatefulWidget {
   const PercolateUploadScreen({
     required this.api,
@@ -43,56 +61,114 @@ class PercolateUploadScreen extends StatefulWidget {
 class _PercolateUploadScreenState extends State<PercolateUploadScreen> {
   PercolateApi get api => widget.api;
 
-  File? _file;
+  /// The files of one book, in the order they will play.
+  List<File> _files = const [];
   String _title = '';
+
+  /// How many have arrived, and the book they went into.
+  int _sent = 0;
+  String? _book;
 
   /// The upload to carry on with after a failure.
   String? _upload;
   double? _progress;
+  bool _stop = false;
   String? _error;
 
-  String get _name => _file!.uri.pathSegments.last;
+  static String _name(File f) => f.uri.pathSegments.last;
 
-  Future<void> _choose() async {
+  /// Whether anything has gone to the server.
+  bool get _begun => _upload != null || _sent > 0;
+
+  Future<void> _choose({bool more = false}) async {
     final wrong = context.l10n.percolateWrongType;
-    final file = await widget.pick();
-    if (file == null || !mounted) return;
-    final type = file.path.split('.').last.toLowerCase();
+    final failed = context.l10n.percolateChooseFailed;
+    final List<File> picked;
+    try {
+      picked = await widget.pick();
+    } on PlatformException {
+      if (mounted) setState(() => _error = failed);
+      return;
+    }
+    if (picked.isEmpty || !mounted) return;
+    final good = [
+      for (final f in picked)
+        if (percolateUploadTypes.contains(f.path.split('.').last.toLowerCase()))
+          f,
+    ];
     setState(() {
-      _upload = null;
+      if (!more) {
+        _upload = _book = null;
+        _sent = 0;
+        _files = const [];
+      }
       _progress = null;
-      _file = percolateUploadTypes.contains(type) ? file : null;
-      _error = _file == null ? wrong : null;
+      final names = {for (final f in _files) _name(f)};
+      _files = [
+        ..._files,
+        for (final f in good)
+          if (names.add(_name(f))) f,
+      ];
+      // what has gone already keeps its place
+      _files = [
+        ..._files.take(_sent),
+        ...percolateInPlayOrder(_files.skip(_sent)),
+      ];
+      _error = good.length < picked.length ? wrong : null;
     });
   }
 
   Future<void> _send() async {
-    final failed = context.l10n.percolateUploadStopped;
+    final l10n = context.l10n;
     setState(() {
       _progress = 0;
+      _stop = false;
       _error = null;
     });
     try {
-      _upload ??= await api.startUpload(
-        _name,
-        await _file!.length(),
-        title: _title.trim().isEmpty ? null : _title.trim(),
-      );
-      final id = await api.sendUpload(
-        _upload!,
-        _file!,
-        onProgress: (p) {
-          if (mounted) setState(() => _progress = p);
-        },
-      );
-      final details = await api.bookDetails(id, null);
+      final sizes = [for (final f in _files) await f.length()];
+      final all = sizes.fold(0, (a, b) => a + b);
+      while (_sent < _files.length) {
+        final file = _files[_sent];
+        final before = sizes.take(_sent).fold(0, (a, b) => a + b);
+        _upload ??= await api.startUpload(
+          _name(file),
+          sizes[_sent],
+          title: _book != null || _title.trim().isEmpty ? null : _title.trim(),
+          bookId: _book,
+        );
+        final id = await api.sendUpload(
+          _upload!,
+          file,
+          stopped: () => _stop || !mounted,
+          onProgress: (p) {
+            if (!mounted) return;
+            setState(
+              () =>
+                  _progress = all == 0 ? 0 : (before + p * sizes[_sent]) / all,
+            );
+          },
+        );
+        if (!mounted) return;
+        if (id == null) {
+          setState(() {
+            _progress = null;
+            _error = l10n.percolateUploadPaused;
+          });
+          return;
+        }
+        _book ??= id;
+        _upload = null;
+        setState(() => _sent++);
+      }
+      final details = await api.bookDetails(_book!, null);
       if (!mounted) return;
       // straight to the details, to check them and say what's in it
       await Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => PercolateEditBookScreen(
             api: api,
-            book: id,
+            book: _book!,
             details: details,
             owner: true,
           ),
@@ -102,13 +178,13 @@ class _PercolateUploadScreenState extends State<PercolateUploadScreen> {
       if (!mounted) return;
       setState(() {
         _progress = null;
-        _error = '${e.message} $failed';
+        _error = '${e.message} ${l10n.percolateUploadStopped}';
       });
     } on FileSystemException {
       if (!mounted) return;
       setState(() {
         _progress = null;
-        _error = context.l10n.percolateWentWrong;
+        _error = l10n.percolateWentWrong;
       });
     }
   }
@@ -153,34 +229,73 @@ class _PercolateUploadScreenState extends State<PercolateUploadScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_file != null) ...[
-                  PercolateRow(
-                    title: _name,
-                    trailing: _progress != null
-                        ? null
-                        : TextButton(
-                            onPressed: _choose,
-                            child: Text(l10n.percolateChange),
-                          ),
-                  ),
+                if (_files.isNotEmpty) ...[
+                  for (final (i, f) in _files.indexed)
+                    PercolateRow(
+                      title: _name(f),
+                      trailing: i < _sent
+                          ? Icon(Icons.check, semanticLabel: l10n.percolateDone)
+                          : _progress != null || (i == _sent && _begun)
+                          ? null
+                          : IconButton(
+                              tooltip: l10n.percolateRemove,
+                              icon: const Icon(Icons.close),
+                              onPressed: () => setState(
+                                () => _files = [..._files]..removeAt(i),
+                              ),
+                            ),
+                    ),
+                  if (_files.length > 1)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: Builder(
+                        builder: (context) => Text(
+                          l10n.percolateFilesOneBook,
+                          style: percolateSoft(context),
+                        ),
+                      ),
+                    ),
+                  if (_progress == null)
+                    Wrap(
+                      children: [
+                        TextButton(
+                          style: percolateFlush,
+                          onPressed: () => _choose(more: true),
+                          child: Text(l10n.percolateAddFiles),
+                        ),
+                        TextButton(
+                          onPressed: _choose,
+                          child: Text(l10n.percolateChange),
+                        ),
+                      ],
+                    ),
                   TextField(
-                    enabled: _progress == null && _upload == null,
+                    enabled: _progress == null && !_begun,
                     onChanged: (v) => _title = v,
                     decoration: InputDecoration(
                       labelText: l10n.percolateTitleOptional,
                     ),
                   ),
                   const SizedBox(height: 16),
-                  if (_progress case final part?)
+                  if (_progress case final part?) ...[
                     PercolateProgress(
                       part * 100,
-                      label: l10n.percolateUploading,
-                    )
-                  else
+                      label: _files.length > 1 && _sent < _files.length
+                          ? l10n.percolateUploadPart(_sent + 1, _files.length)
+                          : l10n.percolateUploading,
+                    ),
+                    const SizedBox(height: 8),
+                    PercolateSideButton(
+                      label: l10n.percolateCancelUpload,
+                      onPressed: _stop
+                          ? null
+                          : () => setState(() => _stop = true),
+                    ),
+                  ] else
                     PercolateMainButton(
-                      label: _upload == null
-                          ? l10n.percolateUpload
-                          : l10n.percolateCarryOnUpload,
+                      label: _begun
+                          ? l10n.percolateCarryOnUpload
+                          : l10n.percolateUpload,
                       onPressed: _send,
                     ),
                 ] else

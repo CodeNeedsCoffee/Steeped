@@ -2,6 +2,7 @@ package com.codeneedscoffee.steeped
 
 import android.app.AlarmManager
 import android.app.PendingIntent
+import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -10,12 +11,14 @@ import android.net.ConnectivityManager
 import android.net.Uri
 import android.os.PowerManager
 import android.os.StatFs
+import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
 import androidx.annotation.NonNull
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.io.File
 
 class MainActivity : AudioServiceActivity() {
     private val channelName = "steeped/device_storage"
@@ -49,6 +52,76 @@ class MainActivity : AudioServiceActivity() {
         intent?.removeExtra("precise_url")
     }
 
+    // Choosing several files at once, for uploading a book in parts. They are
+    // copied into the cache, where Dart can read them like any other file.
+    private var picking: MethodChannel.Result? = null
+    private val pickRequest = 4713
+
+    private fun pickFiles(result: MethodChannel.Result) {
+        if (picking != null) {
+            result.error("busy", "Already choosing files", null)
+            return
+        }
+        picking = result
+        try {
+            startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*")
+                    .putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true),
+                pickRequest,
+            )
+        } catch (e: ActivityNotFoundException) {
+            picking = null
+            result.error("no_picker", "No app to choose files with", null)
+        }
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != pickRequest) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val result = picking ?: return
+        picking = null
+        val clip = data?.clipData
+        val chosen = when {
+            resultCode != Activity.RESULT_OK || data == null -> emptyList()
+            clip != null -> (0 until clip.itemCount).map { clip.getItemAt(it).uri }
+            else -> listOfNotNull(data.data)
+        }
+        Thread {
+            val answer = runCatching {
+                val now = System.currentTimeMillis()
+                // copies from days ago are of no more use
+                File(cacheDir, "chosen").listFiles()?.forEach {
+                    if (now - (it.name.toLongOrNull() ?: 0) > 2 * 86_400_000L) it.deleteRecursively()
+                }
+                val folder = File(cacheDir, "chosen/$now")
+                chosen.mapIndexed { i, uri ->
+                    // only the last part of the name: another app chose it
+                    val name = File(nameOf(uri) ?: "file$i").name
+                    val copy = File(folder, "$i/$name")
+                    copy.parentFile!!.mkdirs()
+                    contentResolver.openInputStream(uri)!!.use { from ->
+                        copy.outputStream().use { from.copyTo(it) }
+                    }
+                    copy.path
+                }
+            }
+            runOnUiThread {
+                answer.fold(
+                    { result.success(it) },
+                    { result.error("copy", it.message, null) },
+                )
+            }
+        }.start()
+    }
+
+    private fun nameOf(uri: Uri): String? =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { if (it.moveToFirst()) it.getString(0) else null }
+
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         // Apple and Google sign-in happen in the browser, which comes back
@@ -66,6 +139,10 @@ class MainActivity : AudioServiceActivity() {
                 } catch (e: ActivityNotFoundException) {
                     result.error("no_browser", "No browser to sign in with", null)
                 }
+            }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "steeped/files")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "pick") pickFiles(result) else result.notImplemented()
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->

@@ -561,11 +561,16 @@ class PercolateApi {
     return server = PercolateServer.fromJson({...body, 'url': url});
   }
 
-  /// Emails a sign-in code. [invited] also allows making a new account.
-  Future<void> requestCode(String email, {required bool invited}) => _send(
+  /// Emails a sign-in code. An [invite] also allows making a new account, and
+  /// goes along for servers that check it first.
+  Future<void> requestCode(String email, {String invite = ''}) => _send(
     'POST',
     '${server!.authUrl}/otp',
-    data: {'email': email, 'create_user': invited},
+    data: {
+      'email': email,
+      'create_user': invite.isNotEmpty,
+      if (invite.isNotEmpty) 'data': {'invite': invite},
+    },
     auth: false,
   );
 

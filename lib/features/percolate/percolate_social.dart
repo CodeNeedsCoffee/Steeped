@@ -6,7 +6,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
+import 'percolate_book.dart';
 import 'percolate_circles.dart';
+import 'percolate_desk.dart';
 import 'percolate_moderation.dart';
 import 'percolate_releases.dart';
 import 'percolate_shelves.dart';
@@ -344,6 +346,7 @@ class PercolateTogetherState extends State<PercolateTogether> {
                 },
               ),
               title: t.title,
+              onTap: percolateOpensBook(context, api, work: t.workId),
               subtitle: t.invited
                   ? l10n.percolateReadInvite
                   : [
@@ -411,7 +414,18 @@ class PercolateTogetherState extends State<PercolateTogether> {
                         f.accepted || f.askedByMe
                             ? l10n.percolateDecline
                             : l10n.percolateRefuse,
-                        () => act(() => api.removeFriend(f.id)),
+                        () async {
+                          if (await percolateConfirm(
+                            context,
+                            title: l10n.percolateRemoveFriend(f.name),
+                            body: l10n.percolateRemoveFriendBody,
+                            action: f.accepted || f.askedByMe
+                                ? l10n.percolateTakeOut
+                                : l10n.percolateRefuse,
+                          )) {
+                            await act(() => api.removeFriend(f.id));
+                          }
+                        },
                       ),
                     ]),
                   ),
@@ -467,6 +481,94 @@ class PercolateWishesScreen extends StatelessWidget {
 
   final PercolateApi api;
 
+  Future<void> _edit(BuildContext context, PercolateWish w, _Act act) async {
+    final now = await percolateSheet<(String, String, String, bool)>(
+      context,
+      (_) => _EditWish(w),
+    );
+    if (now == null) return;
+    await act(
+      () => api.changeWish(
+        w.id,
+        title: now.$1,
+        author: now.$2,
+        format: now.$3,
+        shared: now.$4,
+      ),
+    );
+  }
+
+  /// A friend's wish: open the book if I have it, or wish for it as well.
+  void _wantToo(BuildContext context, PercolateWish w, _Act act) {
+    final open = percolateOpensBook(
+      context,
+      api,
+      title: w.title,
+      author: w.author,
+    );
+    unawaited(
+      percolateMenu(context, w.title, [
+        if (open != null) (context.l10n.percolateAboutBook, open),
+        (
+          context.l10n.percolateWantThis,
+          () => act(() async {
+            await percolateWishFor(
+              context,
+              api,
+              title: w.title,
+              author: w.author,
+              format: w.format,
+            );
+          }),
+        ),
+      ]),
+    );
+  }
+
+  /// Ticks a wish, and offers to put the book on the to-be-read list when the
+  /// library has it.
+  Future<void> _got(
+    BuildContext context,
+    PercolateWish w,
+    _Act act,
+    bool got,
+  ) => act(() async {
+    await api.markWish(w.id, got: got);
+    if (!got || !context.mounted) return;
+    final desk = percolateDesk(context);
+    final list = desk?.toBeRead.value;
+    final book = desk?.titled(w.title, author: w.author);
+    if (list == null || book == null || list.contains(book.id)) return;
+    percolateSay(
+      context,
+      context.l10n.percolateGotIt(book.title),
+      action: context.l10n.percolateToBeReadAdd,
+      undo: () async {
+        await api.setToBeRead(book.id, true);
+        await desk!.readList(api);
+        desk.touch();
+      },
+    );
+  });
+
+  Future<void> _remove(BuildContext context, PercolateWish w, _Act act) =>
+      act(() async {
+        await api.deleteWish(w.id);
+        if (!context.mounted) return;
+        percolateSay(
+          context,
+          context.l10n.percolateRemoved(w.title),
+          undo: () => act(
+            () => api.addWish(
+              title: w.title,
+              author: w.author,
+              format: w.format,
+              shared: w.shared,
+            ),
+          ),
+        );
+      });
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -484,7 +586,7 @@ class PercolateWishesScreen extends StatelessWidget {
                 final wish =
                     await percolateSheet<(String, String, String, bool)>(
                       context,
-                      (_) => const _NewWish(),
+                      (_) => const _EditWish(),
                     );
                 if (wish == null) return;
                 await act(
@@ -504,6 +606,9 @@ class PercolateWishesScreen extends StatelessWidget {
                     : PercolateAvatar(w.owner!, size: 32),
                 title: w.title,
                 struck: w.got,
+                onTap: () => w.owner == null
+                    ? _edit(context, w, act)
+                    : _wantToo(context, w, act),
                 subtitle: [
                   if (w.author.isNotEmpty) w.author,
                   percolateFormat(l10n, w.format),
@@ -517,13 +622,12 @@ class PercolateWishesScreen extends StatelessWidget {
                           Checkbox(
                             value: w.got,
                             semanticLabel: l10n.percolateGot,
-                            onChanged: (v) =>
-                                act(() => api.markWish(w.id, got: v ?? false)),
+                            onChanged: (v) => _got(context, w, act, v ?? false),
                           ),
                           IconButton(
                             tooltip: l10n.percolateRemove,
                             icon: const Icon(Icons.close),
-                            onPressed: () => act(() => api.deleteWish(w.id)),
+                            onPressed: () => _remove(context, w, act),
                           ),
                         ],
                       ),
@@ -578,29 +682,61 @@ class _NewCircleState extends State<_NewCircle> {
   );
 }
 
-class _NewWish extends StatefulWidget {
-  const _NewWish();
-
-  @override
-  State<_NewWish> createState() => _NewWishState();
+/// Puts a book on my own wish list, unless it is there already.
+Future<void> percolateWishFor(
+  BuildContext context,
+  PercolateApi api, {
+  required String title,
+  required String format,
+  String author = '',
+}) async {
+  final l10n = context.l10n;
+  final have = (await api.wishes()).any(
+    (w) =>
+        w.owner == null &&
+        !w.got &&
+        w.title.toLowerCase() == title.toLowerCase(),
+  );
+  if (!have) {
+    await api.addWish(
+      title: title,
+      author: author,
+      format: format,
+      shared: false,
+    );
+  }
+  if (context.mounted) percolateSay(context, l10n.percolateOnWishList(title));
 }
 
-class _NewWishState extends State<_NewWish> {
-  var _title = '';
-  var _author = '';
-  var _format = 'audiobook';
-  var _shared = false;
+class _EditWish extends StatefulWidget {
+  const _EditWish([this.current]);
+
+  /// The one being changed; null for a new one.
+  final PercolateWish? current;
+
+  @override
+  State<_EditWish> createState() => _EditWishState();
+}
+
+class _EditWishState extends State<_EditWish> {
+  late var _title = widget.current?.title ?? '';
+  late var _author = widget.current?.author ?? '';
+  late var _format = widget.current?.format ?? 'audiobook';
+  late var _shared = widget.current?.shared ?? false;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return PercolateSheet(
-      title: l10n.percolateNewWish,
+      title: widget.current == null
+          ? l10n.percolateNewWish
+          : l10n.percolateChangeWish,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          TextField(
-            autofocus: true,
+          TextFormField(
+            initialValue: _title,
+            autofocus: widget.current == null,
             maxLength: 500,
             decoration: InputDecoration(
               labelText: l10n.percolateWishTitle,
@@ -609,7 +745,8 @@ class _NewWishState extends State<_NewWish> {
             onChanged: (v) => setState(() => _title = v),
           ),
           const SizedBox(height: 8),
-          TextField(
+          TextFormField(
+            initialValue: _author,
             decoration: InputDecoration(labelText: l10n.percolateWishAuthor),
             onChanged: (v) => _author = v,
           ),
@@ -632,7 +769,9 @@ class _NewWishState extends State<_NewWish> {
           ),
           const SizedBox(height: 12),
           PercolateMainButton(
-            label: l10n.percolateAdd,
+            label: widget.current == null
+                ? l10n.percolateAdd
+                : l10n.percolateSave,
             onPressed: _title.trim().isEmpty
                 ? null
                 : () => Navigator.pop(context, (
@@ -685,6 +824,10 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
 
   PercolateApi get api => widget.api;
   PercolateCircle get circle => widget.circle;
+
+  /// What was loaded last, and how to load it again: for the bar's menu.
+  _Circle? _data;
+  _Act? _act;
 
   Future<_Circle> _load() async {
     final id = circle.id;
@@ -746,8 +889,24 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
     await percolateShow(context, context.l10n.percolateInviteAsk, code);
   });
 
+  /// The day the circle means to have finished its book.
+  Future<void> _finishBy(String work, DateTime? now, _Act act) async {
+    final today = DateUtils.dateOnly(DateTime.now());
+    final day = await showDatePicker(
+      context: context,
+      helpText: context.l10n.percolateFinishBy,
+      initialDate: now != null && !now.isBefore(today)
+          ? now
+          : today.add(const Duration(days: 28)),
+      firstDate: today,
+      lastDate: today.add(const Duration(days: 3650)),
+    );
+    if (day != null) await act(() => api.setCircleEnd(circle.id, work, day));
+  }
+
   void _more() {
     final l10n = context.l10n;
+    final data = _data, act = _act;
     unawaited(
       percolateMenu(context, circle.name, [
         (
@@ -758,6 +917,19 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
           ),
         ),
         if (circle.owned) ...[
+          if (act != null && data?.book != null) ...[
+            (l10n.percolateChangeCircleBook, () => _pickBook(act)),
+            (
+              l10n.percolateFinishBy,
+              () => _finishBy(data!.book!.$1, data.dates.$2, act),
+            ),
+            if (data!.dates.$2 != null)
+              (
+                l10n.percolateNoEndDate,
+                () =>
+                    act(() => api.setCircleEnd(circle.id, data.book!.$1, null)),
+              ),
+          ],
           (l10n.percolateInviteCode, _invite),
           (
             l10n.percolateDeleteCircle,
@@ -795,59 +967,65 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
       ),
       body: PercolateLoaded<_Circle>(
         load: _load,
-        builder: (context, data, act) => percolateMeasure(
-          ListView(
-            padding:
-                MediaQuery.paddingOf(context) +
-                const EdgeInsets.only(top: 12, bottom: 24),
-            children: [
-              ..._reading(context, data, act),
-              if (data.book != null) ...[
-                ..._checkpoints(context, data, act),
-                PercolateHeading(l10n.percolateWherePeopleAre),
-                PercolateRows(
-                  children: [
-                    for (final (id, name, _) in data.members)
-                      PercolateRow(
-                        leading: PercolateAvatar(name),
-                        title: id == api.session?.userId
-                            ? l10n.percolateYou
-                            : name,
-                        subtitle: data.places.containsKey(id)
-                            ? null
-                            : l10n.percolateNotShared,
-                        below: switch (data.places[id]) {
-                          final p? => PercolateProgress(p),
-                          null => null,
-                        },
-                      ),
-                  ],
+        builder: (context, data, act) {
+          _data = data;
+          _act = act;
+          return percolateMeasure(
+            ListView(
+              padding:
+                  MediaQuery.paddingOf(context) +
+                  const EdgeInsets.only(top: 12, bottom: 24),
+              children: [
+                ..._reading(context, data, act),
+                if (data.book != null) ...[
+                  ..._checkpoints(context, data, act),
+                  PercolateHeading(l10n.percolateWherePeopleAre),
+                  PercolateRows(
+                    children: [
+                      for (final (id, name, _) in data.members)
+                        PercolateRow(
+                          leading: PercolateAvatar(name),
+                          title: id == api.session?.userId
+                              ? l10n.percolateYou
+                              : name,
+                          subtitle: data.places.containsKey(id)
+                              ? null
+                              : l10n.percolateNotShared,
+                          below: switch (data.places[id]) {
+                            final p? => PercolateProgress(p),
+                            null => null,
+                          },
+                        ),
+                    ],
+                  ),
+                ],
+                PercolateHeading(
+                  l10n.percolateDiscussion,
+                  action: l10n.percolatePostAction,
+                  onAction: () =>
+                      _write(data.book == null ? null : data.mine, act),
+                ),
+                PercolatePad(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (data.posts.isEmpty)
+                        Builder(
+                          builder: (context) => Text(
+                            l10n.percolateNoPosts,
+                            style: percolateSoft(
+                              context,
+                            ).copyWith(fontSize: 15),
+                          ),
+                        ),
+                      for (final p in data.posts) _post(context, p, data, act),
+                    ],
+                  ),
                 ),
               ],
-              PercolateHeading(
-                l10n.percolateDiscussion,
-                action: l10n.percolatePostAction,
-                onAction: () =>
-                    _write(data.book == null ? null : data.mine, act),
-              ),
-              PercolatePad(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (data.posts.isEmpty)
-                      Builder(
-                        builder: (context) => Text(
-                          l10n.percolateNoPosts,
-                          style: percolateSoft(context).copyWith(fontSize: 15),
-                        ),
-                      ),
-                    for (final p in data.posts) _post(context, p, data, act),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -873,7 +1051,12 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
     final (from, to) = data.dates;
     return [
       PercolateCard(
-        onTap: circle.owned ? () => _pickBook(act) : null,
+        onTap: mine == null
+            ? null
+            : () => percolateOpen(
+                context,
+                PercolateBookScreen(api: api, book: mine, books: widget.books),
+              ),
         child: PercolateRow(
           leading: PercolateThumb(
             size: 56,
@@ -951,7 +1134,22 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
                     ? IconButton(
                         tooltip: l10n.percolateRemove,
                         icon: const Icon(Icons.close),
-                        onPressed: () => act(() => api.removeCheckpoint(id)),
+                        onPressed: () => act(() async {
+                          await api.removeCheckpoint(id);
+                          if (!context.mounted) return;
+                          percolateSay(
+                            context,
+                            l10n.percolateRemoved(label),
+                            undo: () => act(
+                              () => api.addCheckpoint(
+                                circle.id,
+                                data.book!.$1,
+                                label,
+                                percent,
+                              ),
+                            ),
+                          );
+                        }),
                       )
                     : data.mine >= percent
                     ? const ExcludeSemantics(child: Icon(Icons.check))
@@ -972,7 +1170,16 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
           ? IconButton(
               tooltip: l10n.percolateRemove,
               icon: const Icon(Icons.close),
-              onPressed: remove,
+              onPressed: () async {
+                if (await percolateConfirm(
+                  context,
+                  title: l10n.percolateRemovePost,
+                  body: l10n.percolateRemoveOwnPostBody,
+                  action: l10n.percolateTakeOut,
+                )) {
+                  await remove();
+                }
+              },
             )
           : PercolateModerationMenu(
               api: api,

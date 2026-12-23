@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_desk.dart';
+import 'percolate_social.dart';
 import 'percolate_widgets.dart';
 
 /// What a release format is called.
@@ -27,6 +28,30 @@ class PercolateReleasesScreen extends StatelessWidget {
 
   final PercolateApi api;
 
+  /// Opens the book if it is in the library, and offers to wish for it if not.
+  VoidCallback _taps(
+    BuildContext context,
+    String title,
+    String format, [
+    String author = '',
+  ]) =>
+      percolateOpensBook(context, api, title: title, author: author) ??
+      () => percolateMenu(context, title, [
+        (
+          context.l10n.percolateWantThis,
+          () => percolateTry(
+            context,
+            () => percolateWishFor(
+              context,
+              api,
+              title: title,
+              author: author,
+              format: format,
+            ),
+          ),
+        ),
+      ]);
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -49,7 +74,7 @@ class PercolateReleasesScreen extends StatelessWidget {
                 for (final r in releases)
                   PercolateRow(
                     title: r.title,
-                    onTap: percolateOpensBook(context, api, title: r.title),
+                    onTap: _taps(context, r.title, r.format),
                     subtitle: [
                       r.date == null
                           ? l10n.percolateDateUnknown
@@ -85,12 +110,7 @@ class PercolateReleasesScreen extends StatelessWidget {
                 for (final (title, author, format, people) in wanted)
                   PercolateRow(
                     title: title,
-                    onTap: percolateOpensBook(
-                      context,
-                      api,
-                      title: title,
-                      author: author,
-                    ),
+                    onTap: _taps(context, title, format, author),
                     subtitle: [
                       if (author.isNotEmpty) author,
                       percolateFormat(l10n, format),

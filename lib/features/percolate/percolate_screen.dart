@@ -398,10 +398,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   DateTime? _sentAt;
 
   Future<void> _sendCode() => _run(() async {
-    await _api.requestCode(
-      _email.text.trim(),
-      invited: _invite.text.trim().isNotEmpty,
-    );
+    await _api.requestCode(_email.text.trim(), invite: _invite.text.trim());
     _sentAt = DateTime.now();
     if (_step == _Step.code) _notice = _resent;
     _step = _Step.code;
@@ -569,6 +566,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         streak: _streak,
         downloads: _downloaded.length,
         reports: _hasReports,
+        mayUpload: _mayUpload,
         onSignOut: _askSignOut,
         onDelete: _deleteAccount,
       ),
@@ -999,6 +997,15 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         root: true,
         titleWidget: _switcher(),
         actions: [
+          if (_books.isNotEmpty)
+            IconButton(
+              tooltip: l10n.percolateSearch,
+              icon: const Icon(Icons.search),
+              onPressed: () {
+                _show(1);
+                setState(() => _finding = true);
+              },
+            ),
           if (!_offline) ...[_flame(), _bell()],
           _avatar(),
         ],

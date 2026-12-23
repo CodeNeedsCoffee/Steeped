@@ -220,11 +220,12 @@ BuildContext _plain(BuildContext context) =>
 
 /// Says something briefly at the bottom of the screen.
 ///
-/// [undo] adds a button that takes back what it speaks of.
+/// [undo] adds a button that takes back what it speaks of, or does [action].
 void percolateSay(
   BuildContext context,
   String text, {
   Future<void> Function()? undo,
+  String? action,
 }) {
   if (!context.mounted) return;
   // a short line on a tablet doesn't need its whole width
@@ -237,7 +238,7 @@ void percolateSay(
       action: undo == null
           ? null
           : SnackBarAction(
-              label: context.l10n.percolateUndo,
+              label: action ?? context.l10n.percolateUndo,
               textColor: percolateBookcase(_plain(context))
                   ? Bookcase.onPaper
                   : null,

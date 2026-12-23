@@ -57,18 +57,20 @@ extension PercolateUploadApi on PercolateApi {
   }
 
   /// Sends the rest of [file] in parts of [part] bytes, from wherever the
-  /// server got to. Returns the new book's id.
-  Future<String> sendUpload(
+  /// server got to. Returns the book's id, or null when [stopped] said so.
+  Future<String?> sendUpload(
     String id,
     File file, {
     int part = 8 * 1024 * 1024,
     void Function(double)? onProgress,
+    bool Function()? stopped,
   }) async {
     final size = await file.length();
     var offset = await uploadOffset(id);
     final reader = await file.open();
     try {
       while (offset < size) {
+        if (stopped?.call() ?? false) return null;
         await reader.setPosition(offset);
         final bytes = await reader.read(math.min(part, size - offset));
         final body = await _send(

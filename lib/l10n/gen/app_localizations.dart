@@ -6738,6 +6738,132 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tap a star again for half a star less.'**
   String get percolateHalfStars;
+
+  /// No description provided for @percolateDeviceSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Playing and reading'**
+  String get percolateDeviceSettings;
+
+  /// No description provided for @percolateRemoveFriend.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}?'**
+  String percolateRemoveFriend(String name);
+
+  /// No description provided for @percolateRemoveFriendBody.
+  ///
+  /// In en, this message translates to:
+  /// **'What you share with each other stops. Either of you can ask again.'**
+  String get percolateRemoveFriendBody;
+
+  /// No description provided for @percolateWantThis.
+  ///
+  /// In en, this message translates to:
+  /// **'I want this too'**
+  String get percolateWantThis;
+
+  /// No description provided for @percolateGotIt.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} is in your library.'**
+  String percolateGotIt(String title);
+
+  /// No description provided for @percolateRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} is gone.'**
+  String percolateRemoved(String title);
+
+  /// No description provided for @percolateOnWishList.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} is on your wish list.'**
+  String percolateOnWishList(String title);
+
+  /// No description provided for @percolateChangeWish.
+  ///
+  /// In en, this message translates to:
+  /// **'Change your wish'**
+  String get percolateChangeWish;
+
+  /// No description provided for @percolateFinishBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Finish by'**
+  String get percolateFinishBy;
+
+  /// No description provided for @percolateNoEndDate.
+  ///
+  /// In en, this message translates to:
+  /// **'No end date'**
+  String get percolateNoEndDate;
+
+  /// No description provided for @percolateChangeCircleBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Change book'**
+  String get percolateChangeCircleBook;
+
+  /// No description provided for @percolateRemoveOwnPostBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Nobody in the circle sees it any more.'**
+  String get percolateRemoveOwnPostBody;
+
+  /// No description provided for @percolateClosePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Close the player'**
+  String get percolateClosePlayer;
+
+  /// No description provided for @percolateBookmarkRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark removed'**
+  String get percolateBookmarkRemoved;
+
+  /// No description provided for @percolateBookmarkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note'**
+  String get percolateBookmarkNote;
+
+  /// No description provided for @percolateAddFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Add more files'**
+  String get percolateAddFiles;
+
+  /// No description provided for @percolateCancelUpload.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop'**
+  String get percolateCancelUpload;
+
+  /// No description provided for @percolateFilesOneBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Every file here becomes part of one book, played in the order of their names.'**
+  String get percolateFilesOneBook;
+
+  /// No description provided for @percolateUploadPart.
+  ///
+  /// In en, this message translates to:
+  /// **'File {n} of {count}'**
+  String percolateUploadPart(int n, int count);
+
+  /// No description provided for @percolateUploadPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Stopped. What has arrived is kept, so you can carry on.'**
+  String get percolateUploadPaused;
+
+  /// No description provided for @percolateChooseFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Those files couldn\'t be opened.'**
+  String get percolateChooseFailed;
 }
 
 class _AppLocalizationsDelegate

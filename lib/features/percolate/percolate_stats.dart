@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 
+import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_widgets.dart';
@@ -83,6 +84,10 @@ class PercolateStatsScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final year = DateTime.now().year;
+    // whole hours would leave a new listener at nothing
+    String time(Duration d) => d.inHours < 10
+        ? formatDurationText(l10n, d.inSeconds.toDouble())
+        : '${d.inHours}';
     Widget row(String label, String value) => PercolateRow(
       title: label,
       bold: false,
@@ -119,8 +124,8 @@ class PercolateStatsScreen extends StatelessWidget {
         return [
           PercolateRows(
             children: [
-              row(l10n.percolateHoursThisYear, '${stats.thisYear.inHours}'),
-              row(l10n.percolateHoursAllTime, '${stats.total.inHours}'),
+              row(l10n.percolateHoursThisYear, time(stats.thisYear)),
+              row(l10n.percolateHoursAllTime, time(stats.total)),
               row(
                 l10n.percolateStreak,
                 '${streakOf(stats.days, DateTime.now())}',

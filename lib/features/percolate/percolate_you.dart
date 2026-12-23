@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import '../auth/accounts_list.dart';
 import '../settings/appearance_screen.dart';
+import '../settings/settings_screen.dart';
 import 'percolate_alerts.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
@@ -35,6 +36,7 @@ class PercolateYouScreen extends ConsumerWidget {
     required this.streak,
     required this.downloads,
     required this.reports,
+    this.mayUpload = true,
     required this.onSignOut,
     required this.onDelete,
     super.key,
@@ -51,6 +53,7 @@ class PercolateYouScreen extends ConsumerWidget {
 
   /// Whether there are reports to handle.
   final bool reports;
+  final bool mayUpload;
   final VoidCallback onSignOut;
   final VoidCallback onDelete;
 
@@ -115,7 +118,8 @@ class PercolateYouScreen extends ConsumerWidget {
                       l10n.percolateReports,
                       PercolateReportsScreen(api: api),
                     ),
-                  row(l10n.percolateUpload, PercolateUploadScreen(api: api)),
+                  if (mayUpload)
+                    row(l10n.percolateUpload, PercolateUploadScreen(api: api)),
                   row(
                     l10n.percolateDeletedBooks,
                     PercolateDeletedScreen(api: api),
@@ -126,6 +130,10 @@ class PercolateYouScreen extends ConsumerWidget {
               PercolateRows(
                 children: [
                   row(l10n.appearance, const AppearanceScreen()),
+                  row(
+                    l10n.percolateDeviceSettings,
+                    const SettingsScreen(deviceOnly: true),
+                  ),
                   row(l10n.percolateSync, const PercolateSyncScreen()),
                   row(
                     l10n.percolateAlerts,

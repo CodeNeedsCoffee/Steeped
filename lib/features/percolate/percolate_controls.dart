@@ -208,33 +208,50 @@ class PercolateMini extends ConsumerWidget {
         if (book == null || shown.value.containsValue(book.id)) {
           return const SizedBox.shrink();
         }
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 8, 2),
-          child: Row(
-            children: [
-              Expanded(
-                child: _Now(
-                  api: ref.read(percolateApiProvider),
-                  book: book,
-                  onTap: onOpen,
-                ),
-              ),
-              _skip(context, ref, back: true),
-              _Playing(
-                (playing, toggle) => IconButton(
-                  tooltip: playing
-                      ? context.l10n.percolatePause
-                      : context.l10n.percolatePlay,
-                  iconSize: 28,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
+        return GestureDetector(
+          // flicked down, it goes away
+          onVerticalDragEnd: (d) {
+            if ((d.primaryVelocity ?? 0) > 300) unawaited(player.stop());
+          },
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 2),
+            child: _Playing(
+              (playing, toggle) => Row(
+                children: [
+                  Expanded(
+                    child: _Now(
+                      api: ref.read(percolateApiProvider),
+                      book: book,
+                      onTap: onOpen,
+                    ),
                   ),
-                  icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                  onPressed: toggle,
-                ),
+                  if (playing)
+                    _skip(context, ref, back: true)
+                  else
+                    IconButton(
+                      tooltip: context.l10n.percolateClosePlayer,
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: const Icon(Icons.close),
+                      onPressed: () => unawaited(player.stop()),
+                    ),
+                  IconButton(
+                    tooltip: playing
+                        ? context.l10n.percolatePause
+                        : context.l10n.percolatePlay,
+                    iconSize: 28,
+                    constraints: const BoxConstraints(
+                      minWidth: 48,
+                      minHeight: 48,
+                    ),
+                    icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                    onPressed: toggle,
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -1094,27 +1111,43 @@ class PercolateBookmarksScreen extends StatefulWidget {
 }
 
 class _PercolateBookmarksScreenState extends State<PercolateBookmarksScreen> {
-  List<(String, Duration)>? _marks;
+  List<(String, Duration, String)>? _marks;
+  List<(String, Duration)> _chapters = const [];
   String? _error;
 
   @override
   void initState() {
     super.initState();
-    _load();
+    unawaited(_load());
+    unawaited(_readChapters());
   }
 
-  Future<void> _load([String? remove]) async {
+  /// Without them the bookmarks have only their times.
+  Future<void> _readChapters() async {
     try {
-      if (remove != null) await widget.api.removeNote('bookmarks', remove);
+      final chapters = await widget.api.chapters(widget.book.id);
+      if (mounted) setState(() => _chapters = chapters);
+    } catch (_) {
+      // the times are enough
+    }
+  }
+
+  Future<void> _load([Future<void> Function()? change]) async {
+    try {
+      await change?.call();
       final rows = await widget.api.notes(
         'bookmarks',
-        'id,position_ms',
+        'id,position_ms,note',
         widget.book.id,
       );
       final marks = [
         for (final r in rows)
           if (r['position_ms'] case final int ms)
-            (r['id'] as String, Duration(milliseconds: ms)),
+            (
+              r['id'] as String,
+              Duration(milliseconds: ms),
+              (r['note'] as String?) ?? '',
+            ),
       ]..sort((a, b) => a.$2.compareTo(b.$2));
       if (mounted) {
         setState(() {
@@ -1125,6 +1158,38 @@ class _PercolateBookmarksScreenState extends State<PercolateBookmarksScreen> {
     } on PercolateException catch (e) {
       if (mounted) setState(() => _error = e.message);
     }
+  }
+
+  Future<void> _remove(String id, Duration at, String note) async {
+    await _load(() => widget.api.removeNote('bookmarks', id));
+    if (!mounted || _error != null) return;
+    percolateSay(
+      context,
+      context.l10n.percolateBookmarkRemoved,
+      undo: () => _load(
+        () => widget.api.addNote('bookmarks', widget.book.id, {
+          'position_ms': at.inMilliseconds,
+          if (note.isNotEmpty) 'note': note,
+        }),
+      ),
+    );
+  }
+
+  Future<void> _write(String id, String was) async {
+    final note = await percolateAsk(
+      context,
+      context.l10n.percolateBookmarkNote,
+      initial: was,
+      lines: 4,
+      maxLength: 1000,
+    );
+    if (note == null) return;
+    await _load(() => widget.api.changeNote('bookmarks', id, {'note': note}));
+  }
+
+  String _chapter(Duration at) {
+    final i = _chapters.lastIndexWhere((c) => c.$2 <= at);
+    return i < 0 ? '' : _chapters[i].$1;
   }
 
   @override
@@ -1146,14 +1211,31 @@ class _PercolateBookmarksScreenState extends State<PercolateBookmarksScreen> {
                     if (marks != null && marks.isNotEmpty)
                       PercolateRows(
                         children: [
-                          for (final (id, at) in marks)
+                          for (final (id, at, note) in marks)
                             PercolateRow(
                               title: percolateClock(at),
+                              subtitle: switch ([
+                                _chapter(at),
+                                note,
+                              ].where((s) => s.isNotEmpty).join('\n')) {
+                                '' => null,
+                                final said => said,
+                              },
                               onTap: () => Navigator.pop(context, at),
-                              trailing: IconButton(
-                                tooltip: l10n.deleteBookmarkTooltip,
-                                icon: const Icon(Icons.close),
-                                onPressed: () => _load(id),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: l10n.percolateBookmarkNote,
+                                    icon: const Icon(Icons.edit_outlined),
+                                    onPressed: () => _write(id, note),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.deleteBookmarkTooltip,
+                                    icon: const Icon(Icons.close),
+                                    onPressed: () => _remove(id, at, note),
+                                  ),
+                                ],
                               ),
                             ),
                         ],

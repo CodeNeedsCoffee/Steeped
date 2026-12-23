@@ -1966,5 +1966,64 @@
   "percolateDeleteReviewBody": "Your stars and your words go away for everyone.",
   "percolateNoStars": "Choose your stars",
   "percolateStarsLabel": "Stars",
-  "percolateHalfStars": "Tap a star again for half a star less."
+  "percolateHalfStars": "Tap a star again for half a star less.",
+  "percolateDeviceSettings": "Playing and reading",
+  "percolateRemoveFriend": "Remove {name}?",
+  "@percolateRemoveFriend": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateRemoveFriendBody": "What you share with each other stops. Either of you can ask again.",
+  "percolateWantThis": "I want this too",
+  "percolateGotIt": "{title} is in your library.",
+  "@percolateGotIt": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateRemoved": "{title} is gone.",
+  "@percolateRemoved": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateOnWishList": "{title} is on your wish list.",
+  "@percolateOnWishList": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "percolateChangeWish": "Change your wish",
+  "percolateFinishBy": "Finish by",
+  "percolateNoEndDate": "No end date",
+  "percolateChangeCircleBook": "Change book",
+  "percolateRemoveOwnPostBody": "Nobody in the circle sees it any more.",
+  "percolateClosePlayer": "Close the player",
+  "percolateBookmarkRemoved": "Bookmark removed",
+  "percolateBookmarkNote": "Note",
+  "percolateAddFiles": "Add more files",
+  "percolateCancelUpload": "Stop",
+  "percolateFilesOneBook": "Every file here becomes part of one book, played in the order of their names.",
+  "percolateUploadPart": "File {n} of {count}",
+  "@percolateUploadPart": {
+    "placeholders": {
+      "n": {
+        "type": "int"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "percolateUploadPaused": "Stopped. What has arrived is kept, so you can carry on.",
+  "percolateChooseFailed": "Those files couldn't be opened."
 }
