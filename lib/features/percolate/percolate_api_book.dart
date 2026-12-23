@@ -117,13 +117,13 @@ extension PercolateBookApi on PercolateApi {
   /// Who wrote and reads a book, and its series.
   Future<PercolateCredits> bookCredits(String book) async {
     final row = (await _rows(
-      'books?select=book_people(role,position,people(name)),'
+      'books?select=book_people(role,ordinal,people(name)),'
       'book_series(sequence,series(name))&id=eq.$book',
     )).firstOrNull;
     final people = [...row?['book_people'] as List? ?? const []]
       ..sort(
-        (a, b) => ((a as Map)['position'] as int? ?? 0).compareTo(
-          (b as Map)['position'] as int? ?? 0,
+        (a, b) => ((a as Map)['ordinal'] as int? ?? 0).compareTo(
+          (b as Map)['ordinal'] as int? ?? 0,
         ),
       );
     List<String> named(String role) => [
