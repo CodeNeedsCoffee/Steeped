@@ -109,7 +109,11 @@ class PercolateProfileScreen extends StatelessWidget {
       title: l10n.percolateProfile,
       load: () async => (
         card: await api.profileCard(person),
-        reading: await api.friendsReading(person: person),
+        // what's finished isn't being read now
+        reading: [
+          for (final r in await api.friendsReading(person: person))
+            if (!r.finished && r.percent < 99.5) r,
+        ],
         shelves: await api.lists(person),
         reviews: await api.reviewsBy(person),
         wishes: await api.wishesOf(person),
