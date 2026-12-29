@@ -146,7 +146,7 @@ class _Audio extends FakeAudio {
     Map<String, String>? artHeaders,
   }) async {
     loaded.add(sourceUris.single.path);
-    core.position = Duration.zero;
+    core.position = Duration(milliseconds: (startPosition * 1000).round());
     mediaItem.add(MediaItem(id: item.id, title: item.title));
   }
 

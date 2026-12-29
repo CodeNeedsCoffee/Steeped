@@ -236,10 +236,11 @@ class PercolatePlayer {
     finished.value = null;
     _streamed = local == null;
     _lengths = [for (final f in files) f.duration];
+    // asked while the sound loads, not after it
+    final read = _api.chapters(next.id)..ignore();
     await _load(next, files, local, from ?? await _place(next.id, local));
     chapters = local?.chapters ?? const [];
     try {
-      final read = _api.chapters(next.id);
       chapters = await (chapters.isEmpty ? read : read.timeout(_patience));
     } catch (_) {
       // the downloaded ones, or none
@@ -294,7 +295,6 @@ class PercolatePlayer {
         : ahead != null
         ? [for (final f in files) Uri(scheme: 'percolate', path: f.id)]
         : [for (final f in files) Uri.parse(await _api.streamUrl(f.id))];
-    final at = trackAt(_lengths, from);
     var start = 0.0;
     final tracks = <AudioTrack>[];
     for (final (i, f) in files.indexed) {
@@ -312,13 +312,14 @@ class PercolatePlayer {
     await _handler.loadItem(
       item: _item(next, tracks, start),
       sourceUris: sources,
+      // loaded at the place, not at the start and then moved there
+      startPosition: from.inMilliseconds / 1000,
       sources: ahead == null
           ? null
           : [for (var i = 0; i < files.length; i++) ahead.source(i)],
       artUri: local != null ? null : Uri.parse(_api.coverUrl(next.id)),
       artHeaders: _api.authHeaders,
     );
-    await _handler.player.seek(at.offset, index: at.index);
     await _handler.setSpeed(speed);
   }
 

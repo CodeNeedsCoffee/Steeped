@@ -25,6 +25,7 @@ class PercolateAhead {
     this.window = 64 * 1024 * 1024,
     this.piece = 512 * 1024,
     this.pause = const Duration(seconds: 2),
+    this.lanes = 4,
   });
 
   final String book;
@@ -41,6 +42,10 @@ class PercolateAhead {
   final int window;
   final int piece;
 
+  /// Pieces asked for at once while the player is waiting on a long read, such
+  /// as a large book's index: one at a time, each waits out its own round trip.
+  final int lanes;
+
   /// The first wait after a failure; it doubles up to fifteen times as long.
   final Duration pause;
 
@@ -49,7 +54,7 @@ class PercolateAhead {
 
   bool _closed = false;
   Future<Directory>? _dir;
-  final _links = <String, String>{};
+  final _links = <String, Future<String>>{};
   final _getting = <(int, int), Future<Uint8List>>{};
 
   /// What is saved, the longest unused first.
@@ -84,6 +89,7 @@ class PercolateAhead {
     var at = start;
     while (at < end && !_closed) {
       final n = at ~/ piece;
+      _alongside(file, n, end);
       final data = await _piece(file, n);
       _at = (file, n);
       unawaited(_fill());
@@ -91,6 +97,23 @@ class PercolateAhead {
       if (to <= from) return;
       yield Uint8List.sublistView(data, from, to);
       at = n * piece + to;
+    }
+  }
+
+  /// Starts on the pieces after [n] that the player will want before [end].
+  void _alongside(int file, int n, int end) {
+    if (window <= piece) return;
+    for (var k = n + 1; k < n + lanes; k++) {
+      if (k * piece >= end || (k - n) * piece >= window) return;
+      unawaited(_early(file, k));
+    }
+  }
+
+  Future<void> _early(int file, int n) async {
+    try {
+      if (!await (await _path(file, n)).exists()) await _piece(file, n);
+    } catch (_) {
+      // the player's own reading says what is wrong
     }
   }
 
@@ -161,7 +184,15 @@ class PercolateAhead {
     while (true) {
       if (_closed) throw PercolateException('closed');
       try {
-        final url = _links[id] ??= await _newLink(id);
+        // pieces fetched together share one address
+        final asked = _links[id] ??= _newLink(id);
+        final String url;
+        try {
+          url = await asked;
+        } on PercolateException {
+          if (_links[id] == asked) unawaited(_links.remove(id));
+          rethrow;
+        }
         final data = await fetch(url, start, end);
         full = false;
         await _save(path, data);

@@ -130,4 +130,44 @@ void main() {
     expect(ahead.full, isFalse);
     await ahead.close();
   });
+
+  test(
+    'a long read asks for the next pieces before the first is back',
+    () async {
+      final ahead = make();
+      final gates = <Completer<void>>[];
+      var waiting = 0;
+      final held = PercolateAhead(
+        book: ahead.book,
+        files: ahead.files,
+        root: ahead.root,
+        link: ahead.link,
+        piece: ahead.piece,
+        window: ahead.window,
+        fetch: (url, start, end) async {
+          final gate = Completer<void>();
+          gates.add(gate);
+          waiting++;
+          await gate.future;
+          return ahead.fetch(url, start, end);
+        },
+      );
+      final got = held.read(0, 0, audio[0].length).expand((b) => b).toList();
+      while (waiting < 4) {
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      var done = false;
+      unawaited(got.whenComplete(() => done = true));
+      while (!done) {
+        for (final gate in gates) {
+          if (!gate.isCompleted) gate.complete();
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 1));
+      }
+      expect(await got, audio[0]);
+      // one address for each file, however many pieces were in the air
+      expect(links, lessThanOrEqualTo(audio.length));
+      await held.close();
+    },
+  );
 }

@@ -81,9 +81,10 @@ Future<Duration?> offerListenFrom(
   final total = _total(audio);
   if (total == Duration.zero) return null;
   try {
+    final asked = api.savedPlace(book.id)..ignore();
     final read = await api.ebookPlace(book.id);
     if (read == null || read.percent <= 0) return null;
-    final heard = await api.savedPlace(book.id);
+    final heard = await asked;
     if (heard != null && !read.at.isAfter(heard.$2)) return null;
     if (!context.mounted ||
         !await _agreed(
