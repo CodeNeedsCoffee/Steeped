@@ -144,9 +144,14 @@ Future<bool> percolateWriteReview(
   String work,
   PercolateReview? mine,
 ) async {
+  // a new one starts shown to whoever privacy settings say
+  final friends = mine == null
+      ? (await api.sharingChoices()).reviews == 'friends'
+      : mine.scope == 'friends';
+  if (!context.mounted) return false;
   final made = await percolateSheet<(double, String, bool, bool)>(
     context,
-    (_) => _WriteReview(mine),
+    (_) => _WriteReview(mine, friends: friends),
   );
   if (made == null) return false;
   await api.saveReview(
@@ -160,8 +165,9 @@ Future<bool> percolateWriteReview(
 }
 
 class _WriteReview extends StatefulWidget {
-  const _WriteReview(this.current);
+  const _WriteReview(this.current, {required this.friends});
   final PercolateReview? current;
+  final bool friends;
 
   @override
   State<_WriteReview> createState() => _WriteReviewState();
@@ -171,7 +177,7 @@ class _WriteReviewState extends State<_WriteReview> {
   /// None until one is chosen.
   late double? _rating = widget.current?.rating;
   late var _spoiler = widget.current?.spoiler ?? false;
-  late var _friends = widget.current?.scope == 'friends';
+  late var _friends = widget.friends;
   late final _body = TextEditingController(text: widget.current?.body);
 
   @override

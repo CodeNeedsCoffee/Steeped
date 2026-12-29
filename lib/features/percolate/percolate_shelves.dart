@@ -8,7 +8,6 @@ import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_desk.dart';
 import 'percolate_list.dart';
-import 'percolate_reviews.dart';
 import 'percolate_shelf_icons.dart';
 import 'percolate_widgets.dart';
 
@@ -199,113 +198,6 @@ class PercolateReadScreen extends StatelessWidget {
             ],
           ),
       ],
-    );
-  }
-}
-
-typedef _Profile = (
-  List<PercolateReading>,
-  List<PercolateShelf>,
-  List<(String, double, String, bool)>,
-  List<(String, String)>,
-  List<PercolateBook>,
-);
-
-/// What one friend has chosen to share.
-class PercolateProfileScreen extends StatelessWidget {
-  const PercolateProfileScreen({
-    required this.api,
-    required this.person,
-    required this.name,
-    super.key,
-  });
-
-  final PercolateApi api;
-  final String person;
-  final String name;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    return PercolatePage<_Profile>(
-      title: name,
-      load: () async => (
-        await api.friendsReading(person: person),
-        await api.lists(person),
-        await api.reviewsBy(person),
-        await api.wishesOf(person),
-        await api.books(),
-      ),
-      builder: (context, data, act) {
-        final (reading, shelves, reviews, wishes, books) = data;
-        final titles = {for (final b in books) b.id: b.title};
-        return [
-          Center(child: PercolateAvatar(name, size: 72)),
-          const SizedBox(height: 12),
-          if (reading.isEmpty &&
-              shelves.isEmpty &&
-              reviews.isEmpty &&
-              wishes.isEmpty)
-            PercolateNote(l10n.percolateNothingShared),
-          if (reading.isNotEmpty) ...[
-            PercolateHeading(l10n.percolateReadingNow),
-            PercolateRows(
-              children: [
-                for (final r in reading)
-                  PercolateRow(
-                    title: titles[r.book] ?? r.title,
-                    onTap: percolateOpensBook(context, api, id: r.book),
-                    below: PercolateProgress(r.percent),
-                    trailing: Text(l10n.percolatePercent(r.percent.round())),
-                  ),
-              ],
-            ),
-          ],
-          if (shelves.isNotEmpty) ...[
-            PercolateHeading(l10n.percolateShelves),
-            PercolateRows(
-              children: [
-                for (final s in shelves)
-                  PercolateRow(
-                    leading: s.toBeRead
-                        ? const Icon(Icons.bookmark_outline)
-                        : percolateShelfIcon(s.icon),
-                    title: s.toBeRead ? l10n.percolateToBeRead : s.name,
-                    // books I can't open stay unnamed
-                    subtitle: [
-                      for (final id in s.books) ?titles[id],
-                    ].join(', '),
-                  ),
-              ],
-            ),
-          ],
-          if (reviews.isNotEmpty) ...[
-            PercolateHeading(l10n.percolateReviews),
-            PercolateRows(
-              children: [
-                for (final (title, stars, body, spoiler) in reviews)
-                  PercolateRow(
-                    title: title,
-                    onTap: percolateOpensBook(context, api, title: title),
-                    subtitle: [
-                      l10n.percolateRating(percolateStars(stars)),
-                      if (body.isNotEmpty && !spoiler) body,
-                    ].join('\n'),
-                  ),
-              ],
-            ),
-          ],
-          if (wishes.isNotEmpty) ...[
-            PercolateHeading(l10n.percolateWishes),
-            PercolateRows(
-              children: [
-                for (final (title, author) in wishes)
-                  PercolateRow(title: title, subtitle: author),
-              ],
-            ),
-          ],
-        ];
-      },
     );
   }
 }

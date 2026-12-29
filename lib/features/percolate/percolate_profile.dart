@@ -1,0 +1,610 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../l10n/l10n.dart';
+import '../../core/utils/format_duration.dart';
+import 'percolate_api.dart';
+import 'percolate_desk.dart';
+import 'percolate_privacy.dart';
+import 'percolate_reviews.dart';
+import 'percolate_shelf_icons.dart';
+import 'percolate_widgets.dart';
+
+/// The backgrounds a picture can sit on.
+const percolateProfileColors = [
+  Color(0xFF6D4C41),
+  Color(0xFFB0453A),
+  Color(0xFFC0741F),
+  Color(0xFF8A7B1F),
+  Color(0xFF3F7D4E),
+  Color(0xFF1F7A7A),
+  Color(0xFF3A64A8),
+  Color(0xFF7B4F9D),
+];
+
+const _faces = [
+  '🦊', '🐻', '🐼', '🐨', '🐯', '🦁', '🐸', '🐙', //
+  '🦉', '🐝', '🦋', '🐢', '🐳', '🦄', '🐉', '🐈',
+  '🐕', '🐇', '☕', '📚', '🎧', '🔖', '🕯️', '🗝️',
+  '🌙', '⭐', '🌿', '🌸', '🍄', '🚀', '🔥', '⚔️',
+];
+
+/// Someone's picture: the one they chose, or their initial.
+class PercolateFace extends StatelessWidget {
+  const PercolateFace({
+    required this.name,
+    this.emoji,
+    this.color,
+    this.size = 96,
+    super.key,
+  });
+
+  final String name;
+  final String? emoji;
+  final int? color;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final picked = emoji;
+    if (picked == null && color == null) {
+      return PercolateAvatar(name, size: size);
+    }
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: percolateProfileColors[color ?? 0],
+        ),
+        child: Text(
+          picked ??
+              (name.trim().isEmpty
+                  ? '?'
+                  : name.trim().characters.first.toUpperCase()),
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(
+            fontSize: size * (picked == null ? 0.42 : 0.52),
+            height: 1.1,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+typedef _Page = ({
+  PercolateProfileCard? card,
+  List<PercolateReading> reading,
+  List<PercolateShelf> shelves,
+  List<(String, double, String, bool)> reviews,
+  List<(String, String)> wishes,
+  Map<String, String> titles,
+  PercolateFriend? friendship,
+});
+
+/// Someone's page: who they are, how much they've read, and what they share.
+class PercolateProfileScreen extends StatelessWidget {
+  const PercolateProfileScreen({
+    required this.api,
+    required this.person,
+    required this.name,
+    super.key,
+  });
+
+  final PercolateApi api;
+  final String person;
+  final String name;
+
+  bool get _mine => person == api.session?.userId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PercolatePage<_Page>(
+      title: l10n.percolateProfile,
+      load: () async => (
+        card: await api.profileCard(person),
+        reading: await api.friendsReading(person: person),
+        shelves: await api.lists(person),
+        reviews: await api.reviewsBy(person),
+        wishes: await api.wishesOf(person),
+        titles: {for (final b in await api.books()) b.id: b.title},
+        friendship: _mine
+            ? null
+            : (await api.friends()).where((f) => f.id == person).firstOrNull,
+      ),
+      builder: (context, data, act) {
+        final card = data.card;
+        final hidden = card?.hidden ?? const <String>{};
+        final shown = card?.name ?? name;
+        final reading = hidden.contains('reading')
+            ? const <PercolateReading>[]
+            : data.reading;
+        final shelves = hidden.contains('shelves')
+            ? const <PercolateShelf>[]
+            : data.shelves;
+        final reviews = hidden.contains('reviews')
+            ? const <(String, double, String, bool)>[]
+            : data.reviews;
+        final wishes = hidden.contains('wishes')
+            ? const <(String, String)>[]
+            : data.wishes;
+        return [
+          Center(
+            child: PercolateFace(
+              name: shown,
+              emoji: card?.emoji,
+              color: card?.color,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Semantics(
+            header: true,
+            child: Text(
+              shown,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.headlineSmall,
+            ),
+          ),
+          if (card != null) ...[
+            Text(
+              l10n.percolateMemberSince(
+                card.username,
+                DateFormat.yMMMM(
+                  Localizations.localeOf(context).toString(),
+                ).format(card.joined),
+              ),
+              textAlign: TextAlign.center,
+              style: percolateSoft(context),
+            ),
+            if (card.bio.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(32, 10, 32, 0),
+                child: Text(card.bio, textAlign: TextAlign.center),
+              ),
+          ],
+          if (card?.stats case final stats? when !hidden.contains('stats'))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+              child: Row(
+                children: [
+                  _Number(
+                    '${stats.finishedThisYear}',
+                    l10n.percolateFinishedThisYear,
+                  ),
+                  _Number(
+                    formatDurationText(
+                      l10n,
+                      stats.thisYear.inSeconds.toDouble(),
+                    ),
+                    l10n.percolateHoursThisYear,
+                  ),
+                  _Number('${stats.finished}', l10n.percolateFinishedAll),
+                ],
+              ),
+            ),
+          const SizedBox(height: 16),
+          if (_mine && card != null)
+            PercolateRows(
+              children: [
+                PercolateRow(
+                  leading: const Icon(Icons.edit_outlined),
+                  title: l10n.percolateEditProfile,
+                  onTap: () async {
+                    await percolateOpen(
+                      context,
+                      PercolateEditProfileScreen(api: api, card: card),
+                    );
+                    await act(() async {});
+                  },
+                ),
+                PercolateRow(
+                  leading: const Icon(Icons.lock_outline),
+                  title: l10n.percolateWhoSees,
+                  subtitle: l10n.percolateOwnProfileNote,
+                  onTap: () async {
+                    await percolateOpen(
+                      context,
+                      PercolatePrivacyScreen(api: api),
+                    );
+                    await act(() async {});
+                  },
+                ),
+              ],
+            )
+          else if (!_mine)
+            _Actions(
+              api: api,
+              person: person,
+              name: shown,
+              friendship: data.friendship,
+              act: act,
+            ),
+          if (reading.isEmpty &&
+              shelves.isEmpty &&
+              reviews.isEmpty &&
+              wishes.isEmpty)
+            PercolateNote(l10n.percolateNothingShared),
+          if (reading.isNotEmpty) ...[
+            PercolateHeading(l10n.percolateReadingNow),
+            PercolateRows(
+              children: [
+                for (final r in reading)
+                  PercolateRow(
+                    title: data.titles[r.book] ?? r.title,
+                    onTap: percolateOpensBook(context, api, id: r.book),
+                    below: PercolateProgress(r.percent),
+                    trailing: Text(l10n.percolatePercent(r.percent.round())),
+                  ),
+              ],
+            ),
+          ],
+          if (shelves.isNotEmpty) ...[
+            PercolateHeading(l10n.percolateShelves),
+            PercolateRows(
+              children: [
+                for (final s in shelves)
+                  PercolateRow(
+                    leading: s.toBeRead
+                        ? const Icon(Icons.bookmark_outline)
+                        : percolateShelfIcon(s.icon),
+                    title: s.toBeRead ? l10n.percolateToBeRead : s.name,
+                    // books I can't open stay unnamed
+                    subtitle: [
+                      for (final id in s.books) ?data.titles[id],
+                    ].join(', '),
+                  ),
+              ],
+            ),
+          ],
+          if (reviews.isNotEmpty) ...[
+            PercolateHeading(l10n.percolateReviews),
+            PercolateRows(
+              children: [
+                for (final (title, stars, body, spoiler) in reviews)
+                  PercolateRow(
+                    title: title,
+                    onTap: percolateOpensBook(context, api, title: title),
+                    subtitle: [
+                      l10n.percolateRating(percolateStars(stars)),
+                      if (body.isNotEmpty && !spoiler) body,
+                    ].join('\n'),
+                  ),
+              ],
+            ),
+          ],
+          if (wishes.isNotEmpty) ...[
+            PercolateHeading(l10n.percolateWishes),
+            PercolateRows(
+              children: [
+                for (final (title, author) in wishes)
+                  PercolateRow(title: title, subtitle: author),
+              ],
+            ),
+          ],
+        ];
+      },
+    );
+  }
+}
+
+class _Number extends StatelessWidget {
+  const _Number(this.value, this.label);
+
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Expanded(
+    child: MergeSemantics(
+      child: Column(
+        children: [
+          Text(
+            value,
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.titleLarge!.copyWith(
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            style: percolateSoft(context).copyWith(fontSize: 13),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// What can be done about someone else.
+class _Actions extends StatelessWidget {
+  const _Actions({
+    required this.api,
+    required this.person,
+    required this.name,
+    required this.friendship,
+    required this.act,
+  });
+
+  final PercolateApi api;
+  final String person;
+  final String name;
+  final PercolateFriend? friendship;
+  final Future<void> Function(Future<void> Function()) act;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final friend = friendship;
+    return PercolateRows(
+      children: [
+        if (friend == null || (!friend.accepted && !friend.askedByMe))
+          PercolateRow(
+            leading: const Icon(Icons.add),
+            title: friend == null
+                ? l10n.percolateAddFriend
+                : l10n.percolateAccept,
+            onTap: () => act(() => api.requestFriend(person)),
+          )
+        else
+          PercolateRow(
+            title: friend.accepted
+                ? l10n.percolateRemoveFriend(name)
+                : l10n.percolateRequestSent,
+            onTap: !friend.accepted
+                ? null
+                : () async {
+                    if (await percolateConfirm(
+                      context,
+                      title: l10n.percolateRemoveFriend(name),
+                      body: l10n.percolateRemoveFriendBody,
+                      action: l10n.percolateRemove,
+                    )) {
+                      await act(() => api.removeFriend(person));
+                    }
+                  },
+          ),
+        PercolateRow(
+          title: l10n.percolateReport,
+          onTap: () async {
+            final reason = await percolateAsk(
+              context,
+              l10n.percolateReportWhy,
+              maxLength: 500,
+            );
+            if (reason == null || !context.mounted) return;
+            await act(() async {
+              await api.report('profile', person, reason);
+              if (context.mounted) {
+                percolateSay(context, l10n.percolateReported);
+              }
+            });
+          },
+        ),
+        PercolateRow(
+          title: l10n.percolateBlock(name),
+          danger: true,
+          onTap: () async {
+            if (await percolateConfirm(
+                  context,
+                  title: l10n.percolateBlock(name),
+                  body: l10n.percolateBlockBody,
+                  action: l10n.percolateBlock(name),
+                ) &&
+                context.mounted) {
+              final navigator = Navigator.of(context);
+              await act(() => api.block(person));
+              navigator.pop();
+            }
+          },
+        ),
+      ],
+    );
+  }
+}
+
+/// My picture, name, a few words, and which parts my page shows.
+class PercolateEditProfileScreen extends StatefulWidget {
+  const PercolateEditProfileScreen({
+    required this.api,
+    required this.card,
+    super.key,
+  });
+
+  final PercolateApi api;
+  final PercolateProfileCard card;
+
+  @override
+  State<PercolateEditProfileScreen> createState() =>
+      _PercolateEditProfileScreenState();
+}
+
+class _PercolateEditProfileScreenState
+    extends State<PercolateEditProfileScreen> {
+  late final _name = TextEditingController(text: widget.card.name);
+  late final _bio = TextEditingController(text: widget.card.bio);
+  late String? _emoji = widget.card.emoji;
+  late int? _color = widget.card.color;
+  late final _hidden = {...widget.card.hidden};
+  bool _saving = false;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _bio.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final navigator = Navigator.of(context);
+    final saved = await percolateTry(
+      context,
+      () => widget.api.saveProfile(
+        name: _name.text.trim(),
+        bio: _bio.text.trim(),
+        emoji: _emoji,
+        color: _color,
+        hidden: _hidden,
+      ),
+    );
+    if (saved) return navigator.pop();
+    if (mounted) setState(() => _saving = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    Widget face(Widget child, bool picked, VoidCallback onTap, String label) =>
+        Semantics(
+          button: true,
+          selected: picked,
+          label: label,
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: onTap,
+            child: Container(
+              width: 48,
+              height: 48,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: picked
+                      ? Theme.of(context).colorScheme.primary
+                      : Colors.transparent,
+                  width: 3,
+                ),
+              ),
+              // the label says it once
+              child: ExcludeSemantics(child: child),
+            ),
+          ),
+        );
+    const sections = ['stats', 'reading', 'shelves', 'reviews', 'wishes'];
+    final names = [
+      l10n.percolateStats,
+      l10n.percolateReadingNow,
+      l10n.percolateShelves,
+      l10n.percolateReviews,
+      l10n.percolateWishes,
+    ];
+    return Scaffold(
+      extendBodyBehindAppBar: true,
+      appBar: PercolateBar(title: l10n.percolateEditProfile),
+      body: Builder(
+        builder: (context) => percolateList(context, [
+          Center(
+            child: PercolateFace(
+              name: _name.text,
+              emoji: _emoji,
+              color: _color,
+            ),
+          ),
+          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              children: [
+                TextField(
+                  controller: _name,
+                  maxLength: 80,
+                  decoration: InputDecoration(
+                    labelText: l10n.percolateYourName,
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+                TextField(
+                  controller: _bio,
+                  maxLength: 500,
+                  minLines: 2,
+                  maxLines: 5,
+                  decoration: InputDecoration(
+                    labelText: l10n.percolateAboutYou,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          PercolateHeading(l10n.percolatePicture),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                face(
+                  const Icon(Icons.person_outline),
+                  _emoji == null,
+                  () => setState(() => _emoji = null),
+                  l10n.percolateYourInitial,
+                ),
+                for (final e in _faces)
+                  face(
+                    Text(e, style: const TextStyle(fontSize: 24)),
+                    _emoji == e,
+                    () => setState(() => _emoji = e),
+                    e,
+                  ),
+              ],
+            ),
+          ),
+          PercolateHeading(l10n.percolateColor),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              children: [
+                for (final (i, c) in percolateProfileColors.indexed)
+                  face(
+                    CircleAvatar(backgroundColor: c, radius: 17),
+                    _color == i,
+                    () => setState(() => _color = i),
+                    l10n.percolateColorNumber(i + 1),
+                  ),
+              ],
+            ),
+          ),
+          PercolateHeading(l10n.percolateOnProfile),
+          PercolateRows(
+            children: [
+              for (final (i, section) in sections.indexed)
+                SwitchListTile(
+                  title: Text(names[i]),
+                  value: !_hidden.contains(section),
+                  onChanged: (on) => setState(
+                    () => on ? _hidden.remove(section) : _hidden.add(section),
+                  ),
+                ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+            child: Text(
+              l10n.percolateHideNote,
+              style: percolateSoft(context).copyWith(fontSize: 13),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: ValueListenableBuilder(
+              valueListenable: _name,
+              builder: (context, value, _) => PercolateMainButton(
+                label: l10n.percolateSave,
+                onPressed: _saving || value.text.trim().isEmpty ? null : _save,
+              ),
+            ),
+          ),
+        ]),
+      ),
+    );
+  }
+}

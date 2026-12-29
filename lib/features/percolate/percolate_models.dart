@@ -437,3 +437,59 @@ class PercolateStats {
   final int finished;
   final int? goal;
 }
+
+typedef PercolateSharingChoices = ({
+  String stats,
+  String reviews,
+  String shelves,
+  String wishes,
+});
+
+/// Who someone says they are, at the top of their page.
+class PercolateProfileCard {
+  const PercolateProfileCard({
+    required this.username,
+    required this.name,
+    required this.joined,
+    this.bio = '',
+    this.emoji,
+    this.color,
+    this.hidden = const {},
+    this.stats,
+  });
+
+  factory PercolateProfileCard.fromJson(Map<String, dynamic> j) {
+    final stats = j['stats'] as Map?;
+    return PercolateProfileCard(
+      username: j['username'] as String,
+      name: j['display_name'] as String,
+      joined: DateTime.parse(j['joined'] as String).toLocal(),
+      bio: (j['bio'] as String?) ?? '',
+      emoji: j['avatar_emoji'] as String?,
+      color: (j['avatar_color'] as num?)?.toInt(),
+      hidden: {...?(j['hidden'] as List?)?.cast<String>()},
+      stats: stats == null
+          ? null
+          : (
+              finishedThisYear: (stats['finished_year'] as num).toInt(),
+              finished: (stats['finished'] as num).toInt(),
+              thisYear: Duration(
+                milliseconds: (stats['year_ms'] as num).toInt(),
+              ),
+            ),
+    );
+  }
+
+  final String username;
+  final String name;
+  final DateTime joined;
+  final String bio;
+  final String? emoji;
+  final int? color;
+
+  /// Sections left off the page.
+  final Set<String> hidden;
+
+  /// Null when they aren't shared with me.
+  final ({int finishedThisYear, int finished, Duration thisYear})? stats;
+}

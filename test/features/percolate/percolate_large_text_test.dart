@@ -14,6 +14,7 @@ import 'package:steeped/features/percolate/percolate_library.dart';
 import 'package:steeped/features/percolate/percolate_list.dart';
 import 'package:steeped/features/percolate/percolate_notices.dart';
 import 'package:steeped/features/percolate/percolate_privacy.dart';
+import 'package:steeped/features/percolate/percolate_profile.dart';
 import 'package:steeped/features/percolate/percolate_readers.dart';
 import 'package:steeped/features/percolate/percolate_releases.dart';
 import 'package:steeped/features/percolate/percolate_security.dart';
@@ -134,6 +135,19 @@ void main() {
     'bookmarks': () => PercolateBookmarksScreen(api: api, book: _book),
     'profile': () =>
         PercolateProfileScreen(api: api, person: 'them', name: _long),
+    'edit profile': () => PercolateEditProfileScreen(
+      api: api,
+      card: PercolateProfileCard(
+        username: 'them',
+        name: _long,
+        joined: DateTime(2026),
+        bio: _long,
+        emoji: '🦊',
+        color: 2,
+        hidden: const {'wishes'},
+        stats: null,
+      ),
+    ),
     'guardian': () => PercolateGuardianScreen(api: api),
     'child': () => PercolateChildScreen(api: api, id: 'them', name: _long),
     'reports': () => PercolateReportsScreen(api: api),

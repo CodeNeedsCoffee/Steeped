@@ -95,10 +95,13 @@ extension PercolateListsApi on PercolateApi {
 
   /// The new shelf's id.
   Future<String> addShelf(String name) async {
+    // only said when it differs from the server's own "only me"
+    final chosen = (await sharingChoices()).shelves;
+    final scope = chosen == 'private' ? null : chosen;
     final made = await _send(
       'POST',
       '$_rest/playlists?select=id',
-      data: {'user_id': _me, 'name': name},
+      data: {'user_id': _me, 'name': name, 'scope': ?scope},
       headers: const {'Prefer': 'return=representation'},
     );
     return (made as List).firstOrNull?['id'] as String? ?? '';

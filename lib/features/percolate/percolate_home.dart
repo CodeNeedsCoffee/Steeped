@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 
 import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
+import 'percolate_profile.dart';
 import 'percolate_api.dart';
 import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_hero.dart';
 import 'percolate_list.dart';
 import 'percolate_releases.dart';
-import 'percolate_shelves.dart';
 import 'percolate_social.dart';
 import 'percolate_widgets.dart';
 

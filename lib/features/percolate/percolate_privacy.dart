@@ -34,6 +34,7 @@ typedef _Privacy = (
   (int, int),
   String,
   bool?,
+  PercolateSharingChoices,
 );
 
 /// Who can find me, and what I can take away or erase.
@@ -62,9 +63,50 @@ class PercolatePrivacyScreen extends StatelessWidget {
           (on) => on,
           onError: (Object _) => null,
         ),
+        await api.sharingChoices(),
       ),
       builder: (context, data, act) {
-        final (name, privacy, (books, offered), contact, listening) = data;
+        final (name, privacy, (books, offered), contact, listening, sharing) =
+            data;
+        String said(String scope) => switch (scope) {
+          'friends' => l10n.percolateScopeFriends,
+          'public' => l10n.percolateScopeEveryone,
+          _ => l10n.percolateScopeMe,
+        };
+        // [table] holds what already exists, which can be moved along too
+        Widget who(
+          String title,
+          String column,
+          String current,
+          List<String> choices, [
+          String? table,
+        ]) => ListTile(
+          title: Text(title),
+          subtitle: Text(said(current)),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () async {
+            final next = await percolatePick<String>(
+              context,
+              [for (final c in choices) (c, said(c))],
+              current: current,
+              title: title,
+            );
+            if (next == null || !context.mounted) return;
+            final all =
+                table != null &&
+                await percolateConfirm(
+                  context,
+                  title: l10n.percolateShareAllTitle,
+                  body: l10n.percolateShareAllBody(said(next)),
+                  action: l10n.percolateShareAll,
+                  danger: false,
+                );
+            await act(() async {
+              await api.setSharingChoice(column, next);
+              if (all) await api.shareAll(table, next);
+            });
+          },
+        );
         return [
           PercolateRows(
             children: [
@@ -98,6 +140,29 @@ class PercolatePrivacyScreen extends StatelessWidget {
                   value: listening,
                   onChanged: (v) => act(() => api.setSharesListening(v)),
                 ),
+            ],
+          ),
+          PercolateHeading(l10n.percolateWhoSees),
+          PercolateRows(
+            children: [
+              who(l10n.percolateSeesStats, 'share_stats', sharing.stats, const [
+                'private',
+                'friends',
+                'public',
+              ]),
+              who(l10n.percolateSeesReviews, 'review_scope', sharing.reviews, [
+                'friends',
+                'public',
+              ], 'reviews'),
+              who(l10n.percolateSeesShelves, 'shelf_scope', sharing.shelves, [
+                'private',
+                'friends',
+                'public',
+              ], 'playlists'),
+              who(l10n.percolateSeesWishes, 'wish_scope', sharing.wishes, [
+                'private',
+                'friends',
+              ], 'wishlist_items'),
             ],
           ),
           PercolateHeading(l10n.percolateYourData),

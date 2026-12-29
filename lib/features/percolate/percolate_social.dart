@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import 'percolate_profile.dart';
 import 'percolate_list.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
@@ -12,7 +13,6 @@ import 'percolate_circles.dart';
 import 'percolate_desk.dart';
 import 'percolate_moderation.dart';
 import 'percolate_releases.dart';
-import 'percolate_shelves.dart';
 import 'percolate_widgets.dart';
 
 /// A circle with the book it is reading.
@@ -483,7 +483,7 @@ class PercolateWishesScreen extends StatelessWidget {
   Future<void> _edit(BuildContext context, PercolateWish w, _Act act) async {
     final now = await percolateSheet<(String, String, String, bool)>(
       context,
-      (_) => _EditWish(w),
+      (_) => _EditWish(current: w),
     );
     if (now == null) return;
     await act(
@@ -582,10 +582,12 @@ class PercolateWishesScreen extends StatelessWidget {
               leading: const Icon(Icons.add),
               title: Text(l10n.percolateAdd),
               onTap: () async {
+                final shared = (await api.sharingChoices()).wishes != 'private';
+                if (!context.mounted) return;
                 final wish =
                     await percolateSheet<(String, String, String, bool)>(
                       context,
-                      (_) => const _EditWish(),
+                      (_) => _EditWish(shared: shared),
                     );
                 if (wish == null) return;
                 await act(
@@ -701,14 +703,17 @@ Future<void> percolateWishFor(
       title: title,
       author: author,
       format: format,
-      shared: false,
+      shared: (await api.sharingChoices()).wishes != 'private',
     );
   }
   if (context.mounted) percolateSay(context, l10n.percolateOnWishList(title));
 }
 
 class _EditWish extends StatefulWidget {
-  const _EditWish([this.current]);
+  const _EditWish({this.current, this.shared = false});
+
+  /// Where a new one starts.
+  final bool shared;
 
   /// The one being changed; null for a new one.
   final PercolateWish? current;
@@ -721,7 +726,7 @@ class _EditWishState extends State<_EditWish> {
   late var _title = widget.current?.title ?? '';
   late var _author = widget.current?.author ?? '';
   late var _format = widget.current?.format ?? 'audiobook';
-  late var _shared = widget.current?.shared ?? false;
+  late var _shared = widget.current?.shared ?? widget.shared;
 
   @override
   Widget build(BuildContext context) {

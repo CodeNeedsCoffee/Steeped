@@ -7140,6 +7140,126 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not enough space for this upload. Remove one of your books, or ask your admin for more room.'**
   String get percolateUploadFull;
+
+  /// No description provided for @percolateProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get percolateProfile;
+
+  /// No description provided for @percolateMemberSince.
+  ///
+  /// In en, this message translates to:
+  /// **'@{username} · Member since {when}'**
+  String percolateMemberSince(String username, String when);
+
+  /// No description provided for @percolateFinishedAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Finished in all'**
+  String get percolateFinishedAll;
+
+  /// No description provided for @percolateEditProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit profile'**
+  String get percolateEditProfile;
+
+  /// No description provided for @percolateWhoSees.
+  ///
+  /// In en, this message translates to:
+  /// **'Who can see what'**
+  String get percolateWhoSees;
+
+  /// No description provided for @percolateOwnProfileNote.
+  ///
+  /// In en, this message translates to:
+  /// **'You see everything here. Others see only what you share.'**
+  String get percolateOwnProfileNote;
+
+  /// No description provided for @percolateAboutYou.
+  ///
+  /// In en, this message translates to:
+  /// **'About you'**
+  String get percolateAboutYou;
+
+  /// No description provided for @percolatePicture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture'**
+  String get percolatePicture;
+
+  /// No description provided for @percolateYourInitial.
+  ///
+  /// In en, this message translates to:
+  /// **'Your initial'**
+  String get percolateYourInitial;
+
+  /// No description provided for @percolateColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Color'**
+  String get percolateColor;
+
+  /// No description provided for @percolateColorNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Color {number}'**
+  String percolateColorNumber(int number);
+
+  /// No description provided for @percolateOnProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'Show on your profile'**
+  String get percolateOnProfile;
+
+  /// No description provided for @percolateHideNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Hiding a section only tidies your page. Who can see the things in it is set under Who can see what.'**
+  String get percolateHideNote;
+
+  /// No description provided for @percolateSeesStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading stats on your profile'**
+  String get percolateSeesStats;
+
+  /// No description provided for @percolateSeesReviews.
+  ///
+  /// In en, this message translates to:
+  /// **'New reviews'**
+  String get percolateSeesReviews;
+
+  /// No description provided for @percolateSeesShelves.
+  ///
+  /// In en, this message translates to:
+  /// **'New shelves'**
+  String get percolateSeesShelves;
+
+  /// No description provided for @percolateSeesWishes.
+  ///
+  /// In en, this message translates to:
+  /// **'New wishes'**
+  String get percolateSeesWishes;
+
+  /// No description provided for @percolateShareAllTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Change the ones you have too?'**
+  String get percolateShareAllTitle;
+
+  /// No description provided for @percolateShareAllBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything you already have here would be seen by: {who}. Cancel changes only new ones.'**
+  String percolateShareAllBody(String who);
+
+  /// No description provided for @percolateShareAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Change them all'**
+  String get percolateShareAll;
 }
 
 class _AppLocalizationsDelegate

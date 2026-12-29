@@ -56,6 +56,66 @@ extension PercolateAccountApi on PercolateApi {
   Future<void> offerBooks(bool on) =>
       _write('PATCH', 'books?owner_id=eq.$_me', {'offered_to_admin': on});
 
+  /// The top of someone's page. Null when I may not see them, or when the
+  /// server is too old to have profiles.
+  Future<PercolateProfileCard?> profileCard(String person) async {
+    try {
+      final j = await _rpc('profile_card', {'p_user': person});
+      return j is Map<String, dynamic>
+          ? PercolateProfileCard.fromJson(j)
+          : null;
+    } on PercolateException catch (e) {
+      if (e.status == 404) return null;
+      rethrow;
+    }
+  }
+
+  Future<void> saveProfile({
+    required String name,
+    required String bio,
+    required String? emoji,
+    required int? color,
+    required Set<String> hidden,
+  }) => _write('PATCH', 'profiles?id=eq.$_me', {
+    'display_name': name,
+    'bio': bio.isEmpty ? null : bio,
+    'avatar_emoji': emoji,
+    'avatar_color': color,
+    'profile_hidden': hidden.toList(),
+  });
+
+  /// Who sees my stats, and who new reviews, shelves and wishes start out
+  /// shown to. The starting choices when nothing is saved or reachable.
+  Future<PercolateSharingChoices> sharingChoices() async {
+    Map<String, dynamic>? r;
+    try {
+      r = (await _rows(
+        'privacy_settings?select=share_stats,review_scope,shelf_scope,wish_scope'
+        '&user_id=eq.$_me',
+      )).firstOrNull;
+    } on PercolateException {
+      r = null;
+    }
+    return (
+      stats: (r?['share_stats'] as String?) ?? 'private',
+      reviews: (r?['review_scope'] as String?) ?? 'public',
+      shelves: (r?['shelf_scope'] as String?) ?? 'private',
+      wishes: (r?['wish_scope'] as String?) ?? 'private',
+    );
+  }
+
+  Future<void> setSharingChoice(String column, String scope) => _upsert(
+    'privacy_settings?on_conflict=user_id',
+    {'user_id': _me, column: scope},
+  );
+
+  /// Moves everything I already have in [table] to [scope].
+  Future<void> shareAll(String table, String scope) => _write(
+    'PATCH',
+    '$table?user_id=eq.$_me',
+    {'scope': scope, if (table == 'wishlist_items') 'group_id': null},
+  );
+
   Future<String> displayName() async {
     final rows = await _rows('profiles?select=display_name&id=eq.$_me');
     return rows.firstOrNull?['display_name'] as String? ?? '';

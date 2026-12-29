@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import '../auth/accounts_list.dart';
 import '../settings/appearance_screen.dart';
 import '../settings/settings_screen.dart';
+import 'percolate_profile.dart';
 import 'percolate_alerts.dart';
 import 'percolate_api.dart';
 import 'percolate_book_edit.dart';

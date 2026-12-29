@@ -4216,4 +4216,72 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get percolateUploadFull =>
       'Not enough space for this upload. Remove one of your books, or ask your admin for more room.';
+
+  @override
+  String get percolateProfile => 'Profile';
+
+  @override
+  String percolateMemberSince(String username, String when) {
+    return '@$username · Member since $when';
+  }
+
+  @override
+  String get percolateFinishedAll => 'Finished in all';
+
+  @override
+  String get percolateEditProfile => 'Edit profile';
+
+  @override
+  String get percolateWhoSees => 'Who can see what';
+
+  @override
+  String get percolateOwnProfileNote =>
+      'You see everything here. Others see only what you share.';
+
+  @override
+  String get percolateAboutYou => 'About you';
+
+  @override
+  String get percolatePicture => 'Picture';
+
+  @override
+  String get percolateYourInitial => 'Your initial';
+
+  @override
+  String get percolateColor => 'Color';
+
+  @override
+  String percolateColorNumber(int number) {
+    return 'Color $number';
+  }
+
+  @override
+  String get percolateOnProfile => 'Show on your profile';
+
+  @override
+  String get percolateHideNote =>
+      'Hiding a section only tidies your page. Who can see the things in it is set under Who can see what.';
+
+  @override
+  String get percolateSeesStats => 'Reading stats on your profile';
+
+  @override
+  String get percolateSeesReviews => 'New reviews';
+
+  @override
+  String get percolateSeesShelves => 'New shelves';
+
+  @override
+  String get percolateSeesWishes => 'New wishes';
+
+  @override
+  String get percolateShareAllTitle => 'Change the ones you have too?';
+
+  @override
+  String percolateShareAllBody(String who) {
+    return 'Everything you already have here would be seen by: $who. Cancel changes only new ones.';
+  }
+
+  @override
+  String get percolateShareAll => 'Change them all';
 }
