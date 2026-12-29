@@ -6253,6 +6253,12 @@ abstract class AppLocalizations {
   /// **'Bookmarked'**
   String get percolateBookmarked;
 
+  /// No description provided for @percolateBookmarkAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark at {time}'**
+  String percolateBookmarkAt(String time);
+
   /// No description provided for @percolateNarrators.
   ///
   /// In en, this message translates to:

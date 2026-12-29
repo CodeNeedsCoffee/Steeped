@@ -68,6 +68,23 @@ void main() {
     expect(on(), isTrue);
   });
 
+  testWidgets('a bookmark with nothing written still shows under Notes', (
+    tester,
+  ) async {
+    final server = _server('me');
+    server.answers['/rest/v1/bookmarks'] = [
+      {'id': 'm1', 'user_id': 'me', 'note': null, 'position_ms': 3723000},
+      {'id': 'm2', 'user_id': 'them', 'note': null, 'position_ms': 1000},
+    ];
+    await _open(tester, server);
+    await tester.tap(find.text('Notes'));
+    await tester.pumpAndSettle();
+    expect(find.text('Bookmark at 1:02:03'), findsOneWidget);
+    // someone else's bare bookmark says nothing, and there is nothing to share
+    expect(find.textContaining('Bookmark at'), findsOneWidget);
+    expect(find.text('Share'), findsNothing);
+  });
+
   testWidgets('a reader sees warnings only on asking, and can suggest', (
     tester,
   ) async {

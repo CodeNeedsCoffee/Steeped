@@ -1775,6 +1775,8 @@
   "percolateShareListening": "Share what I’m listening to",
   "percolateShareListeningBody": "Friends can see the book you’re playing and join you",
   "percolateBookmarked": "Bookmarked",
+  "percolateBookmarkAt": "Bookmark at {time}",
+  "@percolateBookmarkAt": {"placeholders": {"time": {"type": "String"}}},
   "percolateNarrators": "Narrators",
   "percolateNarrator": "Narrator",
   "percolateChangeNarrator": "Change narrator",

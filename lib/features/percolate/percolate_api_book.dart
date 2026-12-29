@@ -53,6 +53,8 @@ typedef PercolateShared = ({
   String note,
   String scope,
   String? group,
+  // where in the recording an audio bookmark of mine is
+  Duration? at,
 });
 
 typedef PercolateCredits = ({
@@ -254,7 +256,8 @@ extension PercolateBookApi on PercolateApi {
     {'user_id': _me, column: value},
   );
 
-  /// Highlights and bookmarks with words in them that I may see for a book.
+  /// Highlights and bookmarks with words in them that I may see for a book, and
+  /// my own audio bookmarks whether or not anything was written.
   Future<List<PercolateShared>> sharedNotes(String book) async {
     final [highlights, bookmarks] = await Future.wait([
       _rows(
@@ -262,7 +265,7 @@ extension PercolateBookApi on PercolateApi {
         '&book_id=eq.$book&order=created_at.desc&limit=200',
       ),
       _rows(
-        'bookmarks?select=id,user_id,note,scope,group_id'
+        'bookmarks?select=id,user_id,note,scope,group_id,position_ms'
         '&book_id=eq.$book&order=created_at.desc&limit=200',
       ),
     ]);
@@ -273,7 +276,8 @@ extension PercolateBookApi on PercolateApi {
     final names = await _names(rows.map((r) => r.$2['user_id'] as String));
     return [
       for (final (table, r) in rows)
-        if ((r['quote'] ?? r['note']) != null)
+        if ((r['quote'] ?? r['note']) != null ||
+            (r['user_id'] == _me && r['position_ms'] != null))
           (
             table: table,
             id: r['id'] as String,
@@ -283,6 +287,9 @@ extension PercolateBookApi on PercolateApi {
             note: (r['note'] as String?) ?? '',
             scope: (r['scope'] as String?) ?? 'private',
             group: r['group_id'] as String?,
+            at: r['user_id'] == _me && r['position_ms'] != null
+                ? Duration(milliseconds: r['position_ms'] as int)
+                : null,
           ),
     ];
   }

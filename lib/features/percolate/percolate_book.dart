@@ -98,6 +98,31 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
 
   PercolateApi get api => widget.api;
   PercolateBook get book => widget.book;
+
+  late final _marked = ref.read(percolatePlayerProvider).marked;
+
+  @override
+  void initState() {
+    super.initState();
+    _marked.addListener(_readNotes);
+  }
+
+  @override
+  void dispose() {
+    _marked.removeListener(_readNotes);
+    super.dispose();
+  }
+
+  /// Bookmarks are made and removed while this page is already open.
+  Future<void> _readNotes() async {
+    try {
+      final notes = await api.sharedNotes(book.id);
+      if (mounted) setState(() => _data?.notes = notes);
+    } on PercolateException {
+      // what was shown stays
+    }
+  }
+
   String get _title => switch (_data?.details?.text('title')) {
     final t? when t.isNotEmpty => t,
     _ => book.title,
@@ -828,7 +853,8 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
           ),
         for (final n in shown)
           PercolateQuote(
-            trailing: !n.mine
+            // a bare bookmark has nothing for anyone else to read
+            trailing: !n.mine || (n.quote.isEmpty && n.note.isEmpty)
                 ? null
                 : TextButton(
                     onPressed: () => _share(context, data, n, act),
@@ -841,6 +867,12 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                   style: const TextStyle(fontStyle: FontStyle.italic),
                 ),
               if (n.note.isNotEmpty) Text(n.note),
+              if (n.at case final at?)
+                TextButton(
+                  style: percolateFlush,
+                  onPressed: () => _playFrom(at),
+                  child: Text(l10n.percolateBookmarkAt(percolateClock(at))),
+                ),
               Text(
                 n.mine ? l10n.percolateYours(scope(n)) : n.who,
                 style: percolateSoft(context),
@@ -1088,7 +1120,13 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
         builder: (_) => PercolateBookmarksScreen(api: api, book: book),
       ),
     );
-    if (at == null || !mounted) return;
+    if (!mounted) return;
+    // some may have been removed or written on
+    unawaited(_readNotes());
+    if (at != null) await _playFrom(at);
+  }
+
+  Future<void> _playFrom(Duration at) async {
     final player = ref.read(percolatePlayerProvider);
     // the book in the player only has to move there
     if (player.book.value?.id == book.id && player.isLoaded) {

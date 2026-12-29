@@ -3641,6 +3641,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateBookmarked => 'Bookmarked';
 
   @override
+  String percolateBookmarkAt(String time) {
+    return 'Bookmark at $time';
+  }
+
+  @override
   String get percolateNarrators => 'Narrators';
 
   @override

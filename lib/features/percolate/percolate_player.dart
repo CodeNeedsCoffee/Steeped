@@ -185,10 +185,16 @@ class PercolatePlayer {
     if (_ref.read(percolateJamProvider).id.value == null) finished.value = done;
   }
 
+  /// Goes up with each bookmark made, for a book page to read them again.
+  final marked = ValueNotifier(0);
+
   /// Marks the place playing now.
-  Future<void> addBookmark() => _api.addNote('bookmarks', book.value!.id, {
-    'position_ms': position.inMilliseconds,
-  });
+  Future<void> addBookmark() async {
+    await _api.addNote('bookmarks', book.value!.id, {
+      'position_ms': position.inMilliseconds,
+    });
+    marked.value++;
+  }
 
   /// The id of a book on its way to playing, for its button to show.
   final starting = ValueNotifier<String?>(null);
