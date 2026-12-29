@@ -9,6 +9,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.os.Bundle
 import android.os.PowerManager
 import android.os.StatFs
 import android.provider.OpenableColumns
@@ -124,8 +125,8 @@ class MainActivity : AudioServiceActivity() {
 
     override fun configureFlutterEngine(@NonNull flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        // Apple and Google sign-in happen in the browser, which comes back
-        // through the steeped://app/percolate link.
+        // Apple and Google sign-in happen in a browser tab over the app, which
+        // comes back through the steeped://app/percolate link.
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "steeped/signin")
             .setMethodCallHandler { call, result ->
                 val url = call.arguments as? String
@@ -134,7 +135,14 @@ class MainActivity : AudioServiceActivity() {
                     return@setMethodCallHandler
                 }
                 try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                    // The empty session is what asks the browser for a tab
+                    // over this app rather than a switch to the browser.
+                    val tab = Intent(Intent.ACTION_VIEW, Uri.parse(url)).putExtras(
+                        Bundle().apply {
+                            putBinder("android.support.customtabs.extra.SESSION", null)
+                        },
+                    )
+                    startActivity(tab)
                     result.success(null)
                 } catch (e: ActivityNotFoundException) {
                     result.error("no_browser", "No browser to sign in with", null)

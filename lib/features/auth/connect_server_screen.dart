@@ -157,11 +157,6 @@ class _ConnectServerScreenState extends ConsumerState<ConnectServerScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(
-              context.l10n.enterYourServerAddress,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
             TextField(
               controller: _urlController,
               autocorrect: false,

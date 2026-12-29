@@ -176,6 +176,17 @@ class PercolateApi {
     _setSession(PercolateSession.fromAuth(body as Map<String, dynamic>));
   }
 
+  /// Trades the token from the phone's own Google sign-in for a session.
+  Future<void> signInWithIdToken(String provider, String idToken) async {
+    final body = await _send(
+      'POST',
+      '${server!.authUrl}/token?grant_type=id_token',
+      data: {'provider': provider, 'id_token': idToken},
+      auth: false,
+    );
+    _setSession(PercolateSession.fromAuth(body as Map<String, dynamic>));
+  }
+
   /// Whether the signed-in account was ever invited here.
   Future<bool> isMember() async =>
       (await _rows('profiles?select=id&id=eq.$_me')).isNotEmpty;
@@ -206,7 +217,7 @@ class PercolateApi {
         'books?select=id,work_id,owner_id,title,duration_ms,audience,spice,'
         'book_people(role,people(name)),'
         'book_series(sequence,series(name)),created_at,media_files(kind,mime_type),'
-        'book_tags(tags(name))'
+        'book_tags(tag)'
         '&deleted_at=is.null&order=title,id&limit=$_page&offset=$from',
       );
       for (final b in part) {

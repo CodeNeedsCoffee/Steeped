@@ -267,7 +267,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(
-      find.text('Enter the address of your Audiobookshelf or Percolate server'),
+      find.text('Audiobookshelf or Percolate. Invite links work too.'),
       findsOneWidget,
     );
 

@@ -528,6 +528,7 @@ class PercolateFlow extends StatelessWidget {
   const PercolateFlow({
     required this.title,
     this.body,
+    this.top,
     this.children = const [],
     this.action,
     this.onAction,
@@ -547,6 +548,9 @@ class PercolateFlow extends StatelessWidget {
 
   final String title;
   final String? body;
+
+  /// Above the fields, such as other ways in.
+  final Widget? top;
 
   /// Between the words and the buttons, such as fields.
   final List<Widget> children;
@@ -600,6 +604,7 @@ class PercolateFlow extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 16),
+                    ?top,
                     ...children,
                     if (actionLast) const Spacer(),
                     if (action != null)

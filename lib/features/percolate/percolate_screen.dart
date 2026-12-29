@@ -9,6 +9,7 @@ import '../../l10n/l10n.dart';
 import '../auth/data/server_profile_repository.dart';
 import '../auth/state/profile_switcher.dart';
 import '../auth/state/session_controller.dart';
+import 'percolate_logos.dart';
 import 'percolate_api.dart';
 import 'percolate_actions.dart';
 import 'percolate_book.dart';
@@ -201,7 +202,26 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     if (mounted && identical(api, _api)) setState(() => _providers = found);
   }
 
+  /// Waits for the provider buttons, so they don't pop into a page already
+  /// shown. A server slow to answer adds them when it does.
+  Future<void> _loadProviders() =>
+      _findProviders().timeout(const Duration(seconds: 5), onTimeout: () {});
+
   Future<void> _withProvider(String provider) => _run(() async {
+    final clientId = _api.server!.googleClientId;
+    if (provider == 'google' &&
+        clientId != null &&
+        Theme.of(context).platform == TargetPlatform.android) {
+      final token = await ref
+          .read(percolateNativeGoogleProvider)
+          .idToken(clientId);
+      if (!mounted || token == '') return;
+      if (token != null) {
+        await _api.signInWithIdToken('google', token);
+        await _join(_invite.text.trim(), _username.text.trim().toLowerCase());
+        return;
+      }
+    }
     final browser = ref.read(percolateBrowserSignInProvider);
     final back = await browser.start(
       _api.server!,
@@ -228,12 +248,14 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       throw PercolateException(failed ?? l10n.percolateWentWrong);
     }
     await _api.exchangeCode(code, pending.verifier);
-    if (pending.invite.isNotEmpty) {
-      await _api.redeemInvite(
-        pending.invite,
-        pending.username,
-        pending.username,
-      );
+    await _join(pending.invite, pending.username);
+  }
+
+  /// Lets a new session in: with its invite, or as someone already a member.
+  Future<void> _join(String invite, String username) async {
+    final l10n = context.l10n;
+    if (invite.isNotEmpty) {
+      await _api.redeemInvite(invite, username, username);
     } else if (await _api.pendingFactor() == null && !await _api.isMember()) {
       _api.forget();
       throw PercolateException(l10n.percolateNotMember);
@@ -251,8 +273,9 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         _invite.text = pending.invite;
         _username.text = pending.username;
         _invited = pending.invite.isNotEmpty;
+        await _loadProviders();
+        if (!mounted) return;
         _step = _Step.email;
-        unawaited(_findProviders());
         await _run(() => _finish(pending, widget.code, widget.failed));
         return;
       }
@@ -275,14 +298,16 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     _useDraft(widget.found ?? account?.server);
     final linked = widget.server;
     if (linked != null) _address.text = linked;
-    _step = _api.server == null ? _Step.server : _Step.email;
     if (_api.server != null) {
       // after the first frame, which the theme needs
       await Future<void>.value();
       if (!mounted) return;
-      setState(() {});
-      unawaited(_findProviders());
+      await _loadProviders();
+      if (!mounted) return;
     }
+    setState(() {
+      _step = _api.server == null ? _Step.server : _Step.email;
+    });
     if (widget.invite != null) await _warnOfAccount(linked);
   }
 
@@ -376,6 +401,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
           (_step == _Step.library || _step == _Step.factor)) {
         _step = _Step.email;
         if (!_draft) _useDraft(_api.server);
+        await _loadProviders();
       }
     } catch (_) {
       _error = wentWrong;
@@ -395,8 +421,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       _invited = true;
     }
     await _api.discover(_address.text);
+    await _loadProviders();
     _step = _Step.email;
-    unawaited(_findProviders());
   });
 
   /// When the last code was sent.
@@ -727,10 +753,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     Future<void> Function() onPressed, {
     String? other,
     VoidCallback? onOther,
+    Widget? top,
     Widget? last,
   }) => PercolateFlow(
     title: title,
     body: body,
+    top: top,
     action: action,
     busy: _busy,
     // a second tap can land before the button is drawn disabled
@@ -797,6 +825,45 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     });
   }
 
+  /// Apple's and Google's buttons, above the email.
+  Widget _otherWaysIn() {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // spaced by padding: Column.spacing is short-measured in a page
+        // that sizes itself to its content
+        for (final p in _providers)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: PercolateProviderButton(
+              provider: p,
+              label: p == 'apple'
+                  ? l10n.percolateWithApple
+                  : l10n.percolateWithGoogle,
+              onPressed: _busy ? null : () => _withProvider(p),
+            ),
+          ),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            children: [
+              const Expanded(child: Divider()),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  l10n.percolateOrEmail,
+                  style: percolateSoft(context),
+                ),
+              ),
+              const Expanded(child: Divider()),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _signingIn() {
     final l10n = context.l10n;
     return switch (_step) {
@@ -816,7 +883,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       ),
       _Step.email => _form(
         l10n.percolateSignIn,
-        l10n.percolateSignInBody,
+        _providers.isEmpty ? l10n.percolateSignInBody : null,
         [
           _field(
             _email,
@@ -833,23 +900,10 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         _sendCode,
         other: _invited ? null : l10n.percolateHaveInvite,
         onOther: () => setState(() => _invited = true),
+        top: _providers.isEmpty ? null : _otherWaysIn(),
         last: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // spaced by padding: Column.spacing is short-measured in a page
-            // that sizes itself to its content
-            for (final p in _providers)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: OutlinedButton(
-                  onPressed: _busy ? null : () => _withProvider(p),
-                  child: Text(
-                    p == 'apple'
-                        ? l10n.percolateWithApple
-                        : l10n.percolateWithGoogle,
-                  ),
-                ),
-              ),
             TextButton(
               onPressed: _busy ? null : _pair,
               child: Text(

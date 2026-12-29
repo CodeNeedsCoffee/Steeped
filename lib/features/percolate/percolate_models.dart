@@ -8,6 +8,7 @@ class PercolateServer {
     required this.supabaseUrl,
     required this.anonKey,
     required this.authUrl,
+    this.googleClientId,
   });
 
   final String url;
@@ -16,12 +17,16 @@ class PercolateServer {
   final String anonKey;
   final String authUrl;
 
+  /// Set when the server's Google sign-in can be done without a browser.
+  final String? googleClientId;
+
   Map<String, dynamic> toJson() => {
     'url': url,
     'name': name,
     'supabase_url': supabaseUrl,
     'supabase_anon_key': anonKey,
     'auth_url': authUrl,
+    'google_client_id': ?googleClientId,
   };
 
   factory PercolateServer.fromJson(Map<String, dynamic> j) {
@@ -32,6 +37,7 @@ class PercolateServer {
       supabaseUrl: supabase,
       anonKey: j['supabase_anon_key'] as String,
       authUrl: (j['auth_url'] as String?) ?? '$supabase/auth/v1',
+      googleClientId: j['google_client_id'] as String?,
     );
   }
 }
@@ -170,7 +176,7 @@ class PercolateBook {
     ].join(', '),
     tags: [
       for (final t in (j['book_tags'] as List? ?? const []))
-        if (((t as Map)['tags'] as Map?)?['name'] case final String name) name,
+        if ((t as Map)['tag'] case final String tag) tag,
     ],
   );
 

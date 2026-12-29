@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 
 import 'percolate_api.dart';
 
@@ -52,7 +53,40 @@ List<String> percolateProviders(Set<String> enabled, TargetPlatform platform) {
   ];
 }
 
-/// Signing in with Apple or Google in the phone's browser.
+/// Android's own account sheet, which never leaves the app. It only works for a
+/// Google project that knows this app, so the browser is still there for any
+/// other server.
+class PercolateNativeGoogle {
+  String? _clientId;
+
+  /// The token for the account picked, or an empty string when the sheet was
+  /// closed. Null means the browser has to do it instead.
+  Future<String?> idToken(String clientId) async {
+    final google = GoogleSignIn.instance;
+    try {
+      // the plugin takes one project for as long as the app runs
+      if (_clientId == null) {
+        await google.initialize(serverClientId: clientId);
+        _clientId = clientId;
+      }
+      if (_clientId != clientId) return null;
+      // so that a different account can be picked next time
+      await google.signOut();
+      final account = await google.authenticate();
+      return account.authentication.idToken;
+    } on GoogleSignInException catch (e) {
+      return e.code == GoogleSignInExceptionCode.canceled ? '' : null;
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
+final percolateNativeGoogleProvider = Provider<PercolateNativeGoogle>(
+  (ref) => PercolateNativeGoogle(),
+);
+
+/// Signing in with Apple or Google in a browser tab over the app.
 class PercolateBrowserSignIn {
   PercolateBrowserSignIn([this._storage = const FlutterSecureStorage()]);
 

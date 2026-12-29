@@ -18,7 +18,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get serverAddress => 'Server address';
 
   @override
-  String get audiobookshelfExampleCom => 'audiobookshelf.example.com';
+  String get audiobookshelfExampleCom => 'books.example.com';
 
   @override
   String get continueLabel => 'Continue';
@@ -3600,10 +3600,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get accountInUse => 'In use';
 
   @override
-  String get enterYourServerAddress =>
-      'Enter the address of your Audiobookshelf or Percolate server';
-
-  @override
   String get notAKnownServer =>
       'There\'s no Audiobookshelf or Percolate server at that address.';
 
@@ -4111,5 +4107,9 @@ class AppLocalizationsEn extends AppLocalizations {
       'Everything left in this series is already on the list.';
 
   @override
-  String get inviteLinkHere => 'A Percolate invite link works here too.';
+  String get inviteLinkHere =>
+      'Audiobookshelf or Percolate. Invite links work too.';
+
+  @override
+  String get percolateOrEmail => 'or use your email';
 }

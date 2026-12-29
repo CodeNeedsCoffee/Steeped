@@ -6,7 +6,7 @@
   },
   "connectToServer": "Connect to Server",
   "serverAddress": "Server address",
-  "audiobookshelfExampleCom": "audiobookshelf.example.com",
+  "audiobookshelfExampleCom": "books.example.com",
   "continueLabel": "Continue",
   "logIn": "Log In",
   "username": "Username",
@@ -1756,7 +1756,6 @@
   "percolateDayStreak": "{days} day streak",
   "@percolateDayStreak": {"placeholders": {"days": {"type": "int"}}},
   "accountInUse": "In use",
-  "enterYourServerAddress": "Enter the address of your Audiobookshelf or Percolate server",
   "notAKnownServer": "There's no Audiobookshelf or Percolate server at that address.",
   "percolateAccounts": "Servers and accounts",
   "removePercolateMessage": "This signs you out of {server} on this device. Kept downloads are there again once you sign back in.",
@@ -2080,5 +2079,6 @@
     }
   },
   "nothingToAdd": "Everything left in this series is already on the list.",
-  "inviteLinkHere": "A Percolate invite link works here too."
+  "inviteLinkHere": "Audiobookshelf or Percolate. Invite links work too.",
+  "percolateOrEmail": "or use your email"
 }

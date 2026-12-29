@@ -142,4 +142,16 @@ void main() {
     );
     expect(books[1].seriesLabel, 'Saga #1');
   });
+
+  test("a book's tags are the words stored with it", () {
+    final book = PercolateBook.fromJson({
+      'id': '1',
+      'title': 'Zed',
+      'book_tags': [
+        {'tag': 'cozy'},
+        {'tag': 'horror'},
+      ],
+    });
+    expect(book.tags, ['cozy', 'horror']);
+  });
 }

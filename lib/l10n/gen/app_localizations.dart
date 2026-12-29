@@ -112,7 +112,7 @@ abstract class AppLocalizations {
   /// No description provided for @audiobookshelfExampleCom.
   ///
   /// In en, this message translates to:
-  /// **'audiobookshelf.example.com'**
+  /// **'books.example.com'**
   String get audiobookshelfExampleCom;
 
   /// No description provided for @continueLabel.
@@ -6199,12 +6199,6 @@ abstract class AppLocalizations {
   /// **'In use'**
   String get accountInUse;
 
-  /// No description provided for @enterYourServerAddress.
-  ///
-  /// In en, this message translates to:
-  /// **'Enter the address of your Audiobookshelf or Percolate server'**
-  String get enterYourServerAddress;
-
   /// No description provided for @notAKnownServer.
   ///
   /// In en, this message translates to:
@@ -6982,8 +6976,14 @@ abstract class AppLocalizations {
   /// No description provided for @inviteLinkHere.
   ///
   /// In en, this message translates to:
-  /// **'A Percolate invite link works here too.'**
+  /// **'Audiobookshelf or Percolate. Invite links work too.'**
   String get inviteLinkHere;
+
+  /// No description provided for @percolateOrEmail.
+  ///
+  /// In en, this message translates to:
+  /// **'or use your email'**
+  String get percolateOrEmail;
 }
 
 class _AppLocalizationsDelegate
