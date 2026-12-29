@@ -97,6 +97,13 @@ void main() {
         },
         {
           'user_id': 'me',
+          'book_id': 'd',
+          'percent': 0.2,
+          'finished_at': null,
+          'works': {'title': 'Only opened'},
+        },
+        {
+          'user_id': 'me',
           'book_id': 'c',
           'percent': 30,
           'finished_at': '2026-05-01T00:00:00Z',
@@ -117,6 +124,7 @@ void main() {
 
     expect(find.text('At the end'), findsNothing);
     expect(find.text('Marked done'), findsNothing);
+    expect(find.text('Only opened'), findsNothing);
     await tester.scrollUntilVisible(
       find.text('Reading now'),
       200,
