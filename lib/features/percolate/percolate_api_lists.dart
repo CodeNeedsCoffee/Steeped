@@ -10,6 +10,9 @@ typedef PercolateShelf = ({
   /// Whether it is their to-be-read list, which the app names itself.
   bool toBeRead,
 
+  /// The icon picked for it; null for none.
+  String? icon,
+
   /// The place after the last one.
   int next,
 });
@@ -27,6 +30,7 @@ extension PercolateListsApi on PercolateApi {
           scope: r['scope'] as String,
           books: [for (final i in items) i['book_id'] as String],
           toBeRead: r['kind'] == 'tbr',
+          icon: r['icon'] as String?,
           next: items.isEmpty ? 0 : _place(items.last) + 1,
         ),
   ];
@@ -39,6 +43,19 @@ extension PercolateListsApi on PercolateApi {
   Future<List<PercolateShelf>> lists([String? person]) async {
     const items = 'playlist_items(book_id,ordinal)';
     final whose = 'user_id=eq.${person ?? _me}&order=name';
+    if (hasShelfIcons != false) {
+      try {
+        final rows = await _rows(
+          'playlists?select=id,name,scope,kind,icon,$items&$whose',
+        );
+        hasToBeRead = hasShelfIcons = true;
+        return _shelves(rows);
+      } on PercolateException catch (e) {
+        // an older server has no icons
+        if (e.status != 400) rethrow;
+        hasShelfIcons = false;
+      }
+    }
     if (hasToBeRead != false) {
       try {
         final rows = await _rows(
@@ -92,6 +109,9 @@ extension PercolateListsApi on PercolateApi {
 
   Future<void> removeShelf(String id) =>
       _write('DELETE', 'playlists?id=eq.$id');
+
+  Future<void> setShelfIcon(String id, String icon) =>
+      _write('PATCH', 'playlists?id=eq.$id', {'icon': icon});
 
   Future<void> setShelfScope(String id, String scope) =>
       _write('PATCH', 'playlists?id=eq.$id', {'scope': scope});

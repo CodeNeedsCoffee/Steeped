@@ -58,6 +58,9 @@ class PercolateApi {
   /// Whether the server keeps to-be-read lists; null until it has been asked.
   bool? hasToBeRead;
 
+  /// Whether shelves can have icons here; null until lists are first read.
+  bool? hasShelfIcons;
+
   Future<dynamic> _send(
     String method,
     String url, {

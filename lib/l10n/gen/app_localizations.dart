@@ -4885,11 +4885,41 @@ abstract class AppLocalizations {
   /// **'Shelves'**
   String get percolateShelves;
 
+  /// No description provided for @percolateDismiss.
+  ///
+  /// In en, this message translates to:
+  /// **'Got it'**
+  String get percolateDismiss;
+
   /// No description provided for @percolateReadShelf.
   ///
   /// In en, this message translates to:
   /// **'Read'**
   String get percolateReadShelf;
+
+  /// No description provided for @percolateShelvesHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Shelves are your own playlists, or groups of books put together any way you like.'**
+  String get percolateShelvesHint;
+
+  /// No description provided for @percolateShelfIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose an icon'**
+  String get percolateShelfIcon;
+
+  /// No description provided for @percolateChangeIcon.
+  ///
+  /// In en, this message translates to:
+  /// **'Change icon'**
+  String get percolateChangeIcon;
+
+  /// No description provided for @percolateShelfIconName.
+  ///
+  /// In en, this message translates to:
+  /// **'{icon, select, bookmark{Bookmark} favorite{Heart} star{Star} fire{Flame} rocket{Rocket} moon{Moon} book{Book} stories{Open book} headphones{Headphones} music{Music} mic{Microphone} radio{Radio} other{Shelf}}'**
+  String percolateShelfIconName(String icon);
 
   /// No description provided for @percolateReadShelfEmpty.
   ///

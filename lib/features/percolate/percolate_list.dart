@@ -13,6 +13,7 @@ import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_home.dart';
 import 'percolate_library.dart';
+import 'percolate_shelf_icons.dart';
 import 'percolate_widgets.dart';
 
 String percolateScopeName(AppLocalizations l10n, String scope) =>
@@ -224,6 +225,8 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
           (l10n.percolateWhoCanSee, () => _share(shelf)),
           if (!_toBeRead) ...[
             (l10n.percolateRename, () => _rename(shelf)),
+            if (api.hasShelfIcons ?? false)
+              (l10n.percolateChangeIcon, () => _icon(shelf)),
             (l10n.percolateRemoveShelf, () => _delete(shelf)),
           ],
         ],
@@ -243,6 +246,11 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
       title: l10n.percolateWhoCanSee,
     );
     if (scope != null) await _change(() => api.setShelfScope(shelf.id, scope));
+  }
+
+  Future<void> _icon(PercolateShelf shelf) async {
+    final icon = await percolatePickShelfIcon(context, current: shelf.icon);
+    if (icon != null) await _change(() => api.setShelfIcon(shelf.id, icon));
   }
 
   Future<void> _rename(PercolateShelf shelf) async {

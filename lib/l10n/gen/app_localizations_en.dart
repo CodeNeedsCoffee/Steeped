@@ -2814,7 +2814,40 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateShelves => 'Shelves';
 
   @override
+  String get percolateDismiss => 'Got it';
+
+  @override
   String get percolateReadShelf => 'Read';
+
+  @override
+  String get percolateShelvesHint =>
+      'Shelves are your own playlists, or groups of books put together any way you like.';
+
+  @override
+  String get percolateShelfIcon => 'Choose an icon';
+
+  @override
+  String get percolateChangeIcon => 'Change icon';
+
+  @override
+  String percolateShelfIconName(String icon) {
+    String _temp0 = intl.Intl.selectLogic(icon, {
+      'bookmark': 'Bookmark',
+      'favorite': 'Heart',
+      'star': 'Star',
+      'fire': 'Flame',
+      'rocket': 'Rocket',
+      'moon': 'Moon',
+      'book': 'Book',
+      'stories': 'Open book',
+      'headphones': 'Headphones',
+      'music': 'Music',
+      'mic': 'Microphone',
+      'radio': 'Radio',
+      'other': 'Shelf',
+    });
+    return '$_temp0';
+  }
 
   @override
   String get percolateReadShelfEmpty => 'Books you finish show up here.';

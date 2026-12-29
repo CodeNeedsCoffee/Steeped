@@ -531,6 +531,39 @@ void main() {
     expect(server.last('PATCH', '/rest/v1/playlists').body, {'name': 'Winter'});
   });
 
+  testWidgets('a shelf takes an icon, and the hint goes for good', (
+    tester,
+  ) async {
+    final server = _server({
+      '/rest/v1/playlists': [
+        {
+          'id': 's',
+          'name': 'Summer',
+          'scope': 'private',
+          'kind': 'shelf',
+          'icon': null,
+          'playlist_items': <Object>[],
+        },
+      ],
+    });
+    await _show(tester, server, (api) => PercolateShelvesScreen(api: api));
+    expect(find.textContaining('your own playlists'), findsOneWidget);
+    await tester.tap(find.text('Got it'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('your own playlists'), findsNothing);
+
+    await tester.tap(find.text('Summer'));
+    await tester.pumpAndSettle();
+    // the hint stays away when the page is built again
+    await tester.tap(find.byTooltip('More').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Change icon'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Rocket'));
+    await tester.pumpAndSettle();
+    expect(server.last('PATCH', '/rest/v1/playlists').body, {'icon': 'rocket'});
+  });
+
   test('the parts of a book play in the order of their numbers', () {
     expect(
       [
