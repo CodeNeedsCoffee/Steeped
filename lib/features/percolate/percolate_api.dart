@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 import 'dart:io';
 import 'dart:math' as math;
 
@@ -435,6 +436,29 @@ class PercolateApi {
       '${server!.url}/api/v1/files/$fileId/link',
     );
     return '${server!.url}${(body as Map)['url']}';
+  }
+
+  /// The bytes from [start] up to [end] of a streaming address.
+  Future<Uint8List> streamPiece(String url, int start, int end) async {
+    try {
+      final res = await _dio.get<List<int>>(
+        url,
+        options: Options(
+          responseType: ResponseType.bytes,
+          headers: {'Range': 'bytes=$start-${end - 1}'},
+        ),
+      );
+      final data = Uint8List.fromList(res.data!);
+      // a server that ignored the range sends everything
+      return res.statusCode == 200 && start + data.length > end
+          ? data.sublist(start, end)
+          : data;
+    } on DioException catch (e) {
+      throw PercolateException(
+        percolateWords().percolateNotReached,
+        e.response?.statusCode,
+      );
+    }
   }
 
   /// The saved listening place and when it was reached, or null.

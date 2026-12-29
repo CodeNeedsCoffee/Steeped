@@ -164,12 +164,14 @@ class SteepedAudioHandler extends BaseAudioHandler with SeekHandler {
   Future<void> loadItem({
     required LibraryItemDetail item,
     required List<Uri> sourceUris,
+    List<AudioSource>? sources,
     double startPosition = 0,
     Uri? artUri,
     Map<String, String>? artHeaders,
   }) async {
     _tracks = [...item.tracks]..sort((a, b) => a.index.compareTo(b.index));
-    final children = sourceUris.map(AudioSource.uri).toList();
+    // [sources] when the caller feeds the player itself
+    final children = sources ?? sourceUris.map(AudioSource.uri).toList();
 
     mediaItem.add(
       MediaItem(

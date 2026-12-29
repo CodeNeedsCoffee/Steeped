@@ -13,6 +13,7 @@ import '../player/data/sleep_timer_logic.dart';
 import '../player/state/playback_controller.dart';
 import '../settings/data/app_settings.dart';
 import '../settings/state/settings_providers.dart';
+import 'percolate_ahead.dart';
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
 import 'percolate_jam.dart';
@@ -266,8 +267,16 @@ class PercolatePlayer {
     PercolateDownload? local,
     Duration from,
   ) async {
+    // streamed audio is fetched ahead and played from the device, where the
+    // files' sizes are known; otherwise straight from its address
+    final ahead = local == null && PercolateAhead.can(files)
+        ? _aheadFor(next, files)
+        : null;
+    if (ahead == null) unawaited(_dropAhead());
     final sources = local != null
         ? [for (final p in local.paths) Uri.file(p)]
+        : ahead != null
+        ? [for (final f in files) Uri(scheme: 'percolate', path: f.id)]
         : [for (final f in files) Uri.parse(await _api.streamUrl(f.id))];
     final at = trackAt(_lengths, from);
     var start = 0.0;
@@ -287,11 +296,38 @@ class PercolatePlayer {
     await _handler.loadItem(
       item: _item(next, tracks, start),
       sourceUris: sources,
+      sources: ahead == null
+          ? null
+          : [for (var i = 0; i < files.length; i++) ahead.source(i)],
       artUri: local != null ? null : Uri.parse(_api.coverUrl(next.id)),
       artHeaders: _api.authHeaders,
     );
     await _handler.player.seek(at.offset, index: at.index);
     await _handler.setSpeed(speed);
+  }
+
+  PercolateAhead? _ahead;
+
+  PercolateAhead _aheadFor(PercolateBook next, List<PercolateFile> files) {
+    final now = _ahead;
+    if (now != null && now.book == next.id && !lent) return now..forgetLinks();
+    unawaited(_dropAhead());
+    final api = _api;
+    return _ahead = PercolateAhead(
+      book: next.id,
+      files: files,
+      root: _ref.read(percolateAheadRootProvider),
+      link: api.streamUrl,
+      fetch: api.streamPiece,
+      // a loan ends when its session does, so none of it is fetched early
+      window: lent ? 1 : 64 * 1024 * 1024,
+    );
+  }
+
+  Future<void> _dropAhead() async {
+    final old = _ahead;
+    _ahead = null;
+    await old?.close();
   }
 
   /// Whether the book is streamed rather than played from the device.
@@ -301,14 +337,16 @@ class PercolatePlayer {
   int _mending = 0;
   int _mends = 0;
   bool _busyMending = false;
-  static const _maxMends = 8;
+
+  /// About two hours of trying.
+  static const _maxMends = 240;
 
   void _broke(PlayerException e) {
     if (_busyMending || book.value == null) return;
     _held ??= position;
     unawaited(_saveSitting(stop: true));
     // the server answers 503 while as many people listen as it allows
-    if ('${e.message}'.contains('503')) {
+    if ((_ahead?.full ?? false) || '${e.message}'.contains('503')) {
       trouble.value = PercolateTrouble.full;
       return;
     }
@@ -319,9 +357,8 @@ class PercolatePlayer {
     unawaited(_mend());
   }
 
-  /// Carries on by itself after a stream breaks off: a restarted server has
-  /// forgotten the addresses it gave out, so new ones are asked for. Waits
-  /// longer each time, about three minutes in all.
+  /// Carries on by itself after a stream breaks off: loads it again with new
+  /// addresses, keeping what was fetched ahead. Waits longer each time.
   Future<void> _mend() async {
     _busyMending = true;
     final run = _mending;
@@ -476,6 +513,7 @@ class PercolatePlayer {
       await _handler.stop();
     }
     book.value = null;
+    unawaited(_dropAhead());
     _mending++;
     _held = null;
   }

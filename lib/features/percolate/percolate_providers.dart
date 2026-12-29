@@ -52,6 +52,11 @@ final percolateAccountProvider = StateProvider<PercolateAccount?>(
   (ref) => null,
 );
 
+/// Where audio fetched ahead is kept. Replaced in tests.
+final percolateAheadRootProvider = Provider<Future<Directory> Function()>(
+  (ref) => getTemporaryDirectory,
+);
+
 /// Where the signed-in account's answers and unsent changes are kept.
 final percolateOfflineProvider = Provider<PercolateOffline?>((ref) {
   final account = ref.watch(percolateAccountProvider);

@@ -140,6 +140,7 @@ class _Audio extends FakeAudio {
   Future<void> loadItem({
     required LibraryItemDetail item,
     required List<Uri> sourceUris,
+    List<AudioSource>? sources,
     double startPosition = 0,
     Uri? artUri,
     Map<String, String>? artHeaders,
