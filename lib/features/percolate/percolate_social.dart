@@ -11,6 +11,7 @@ import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_circles.dart';
 import 'percolate_desk.dart';
+import 'percolate_invite_friends.dart';
 import 'percolate_moderation.dart';
 import 'percolate_releases.dart';
 import 'percolate_widgets.dart';
@@ -28,6 +29,7 @@ typedef _Together = ({
   List<PercolateFriend> friends,
   Set<String> sharing,
   List<(String, String, String)> invites,
+  List<PercolateCircleAsk> asks,
   List<PercolateTandem> tandems,
   List<(String, String)> blocked,
   Map<String, int> fresh,
@@ -90,6 +92,7 @@ class PercolateTogetherState extends State<PercolateTogether> {
       friends: await api.friends(),
       sharing: await api.sharingWith(),
       invites: await api.jamInvites(),
+      asks: await extra(api.circleAsks, const <PercolateCircleAsk>[]),
       tandems: await api.tandems(),
       blocked: await api.blocked(),
       fresh: await extra(api.newPosts, const <String, int>{}),
@@ -179,6 +182,42 @@ class PercolateTogetherState extends State<PercolateTogether> {
               text: l10n.percolateInvitedYou(host),
               action: l10n.percolateJoin,
               onAction: () => widget.onJoinJam?.call(jam, book),
+            ),
+          for (final ask in data.asks)
+            PercolateCard(
+              outlined: true,
+              padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(l10n.percolateCircleAsk(ask.from, ask.circle)),
+                  Wrap(
+                    alignment: WrapAlignment.end,
+                    children: [
+                      TextButton(
+                        onPressed: () => act(
+                          () =>
+                              api.answerCircleAsk(ask.circleId, accept: false),
+                        ),
+                        child: Text(l10n.percolateDeclineInvite),
+                      ),
+                      TextButton(
+                        onPressed: () => act(() async {
+                          await api.answerCircleAsk(ask.circleId, accept: true);
+                          if (context.mounted) {
+                            await percolateOfferProgress(
+                              context,
+                              api,
+                              ask.circleId,
+                            );
+                          }
+                        }),
+                        child: Text(l10n.percolateAccept),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           if (wide)
             Row(
@@ -649,7 +688,7 @@ class _NewCircle extends StatefulWidget {
 
 class _NewCircleState extends State<_NewCircle> {
   var _name = '';
-  var _open = true;
+  var _open = false;
 
   @override
   Widget build(BuildContext context) => PercolateSheet(
@@ -898,11 +937,10 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
     if (await percolateTry(context, change) && mounted) Navigator.pop(context);
   }
 
-  Future<void> _invite() => percolateTry(context, () async {
-    final code = await api.circleInvite(circle.id);
-    if (!mounted) return;
-    await percolateShow(context, context.l10n.percolateInviteAsk, code);
-  });
+  Future<void> _invite() => percolateOpen(
+    context,
+    PercolateInviteFriendsScreen(api: api, circle: circle.id),
+  );
 
   /// The day the circle means to have finished its book.
   Future<void> _finishBy(String work, DateTime? now, _Act act) async {
@@ -945,7 +983,7 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
                     act(() => api.setCircleEnd(circle.id, data.book!.$1, null)),
               ),
           ],
-          (l10n.percolateInviteCode, _invite),
+          (l10n.percolateInviteFriends, _invite),
           (
             l10n.percolateDeleteCircle,
             () async {

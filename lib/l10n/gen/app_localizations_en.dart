@@ -2113,6 +2113,54 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolatePost => 'Write a post';
 
   @override
+  String get percolateInviteFriends => 'Invite friends';
+
+  @override
+  String get percolateNoFriendsToInvite =>
+      'Add friends first, or give someone an invite code.';
+
+  @override
+  String get percolateAlreadyIn => 'Already in';
+
+  @override
+  String get percolateAlreadyAsked => 'Invited, waiting for an answer';
+
+  @override
+  String get percolateSendInvites => 'Send invites';
+
+  @override
+  String percolateInvitesSent(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count invites sent',
+      one: 'Invite sent',
+      zero: 'No new invites',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get percolateInviteCodeBody =>
+      'For someone who isn’t your friend here yet';
+
+  @override
+  String percolateCircleAsk(String name, String circle) {
+    return '$name invited you to join $circle';
+  }
+
+  @override
+  String get percolateDeclineInvite => 'Decline';
+
+  @override
+  String percolateNoticeJoined(String name, String circle) {
+    return '$name joined $circle';
+  }
+
+  @override
+  String get percolateAlertCircles => 'Circle invites and new members';
+
+  @override
   String get percolateNoPosts => 'No posts yet.';
 
   @override

@@ -8,6 +8,7 @@ import 'percolate_widgets.dart';
 /// The first word of each event the server sends, and what to call it.
 List<(String, String)> _alertKinds(AppLocalizations l10n, bool admin) => [
   ('friend', l10n.percolateAlertFriends),
+  ('circle', l10n.percolateAlertCircles),
   ('jam', l10n.percolateAlertJams),
   ('tandem', l10n.percolateAlertTandem),
   ('checkpoint', l10n.percolateAlertCheckpoints),

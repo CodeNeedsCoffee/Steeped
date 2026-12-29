@@ -13,6 +13,22 @@ typedef PercolateReport = ({
   String? author,
 });
 
+/// A friend of a circle's owner, and where they stand with the circle.
+typedef PercolateCircleFriend = ({
+  String id,
+  String name,
+  bool member,
+  bool asked,
+});
+
+/// An invite into a circle that is waiting for my answer.
+typedef PercolateCircleAsk = ({
+  String circleId,
+  String circle,
+  String from,
+  int members,
+});
+
 /// Circle members and the reports moderators and admins deal with.
 extension PercolateCircleApi on PercolateApi {
   /// (person, name, role) for a circle I belong to.
@@ -30,6 +46,35 @@ extension PercolateCircleApi on PercolateApi {
         ),
     ];
   }
+
+  /// My friends, for choosing whom to ask into a circle I own.
+  Future<List<PercolateCircleFriend>> circleFriends(String circle) async => [
+    for (final r in await _rpc('circle_friends', {'p_group': circle}) as List)
+      (
+        id: (r as Map)['user_id'] as String,
+        name: r['name'] as String,
+        member: r['member'] as bool,
+        asked: r['asked'] as bool,
+      ),
+  ];
+
+  /// Asks friends into my circle. Returns how many were newly asked.
+  Future<int> askToCircle(String circle, List<String> people) async =>
+      await _rpc('ask_to_circle', {'p_group': circle, 'p_people': people})
+          as int;
+
+  Future<List<PercolateCircleAsk>> circleAsks() async => [
+    for (final r in await _rpc('my_circle_asks') as List)
+      (
+        circleId: (r as Map)['group_id'] as String,
+        circle: r['circle'] as String,
+        from: r['name'] as String,
+        members: r['members'] as int,
+      ),
+  ];
+
+  Future<void> answerCircleAsk(String circle, {required bool accept}) =>
+      _rpc('answer_circle_ask', {'p_group': circle, 'p_accept': accept});
 
   /// When a circle started its book and hopes to finish it.
   Future<(DateTime?, DateTime?)> circleDates(String circle) async {

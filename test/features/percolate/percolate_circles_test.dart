@@ -1,7 +1,9 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_circles.dart';
+import 'package:steeped/features/percolate/percolate_invite_friends.dart';
+import 'package:steeped/features/percolate/percolate_social.dart';
 
 import 'fake_server.dart';
 
@@ -118,5 +120,79 @@ void main() {
       }),
     );
     expect((await api.files('b')).single.lent, isTrue);
+  });
+
+  testWidgets('friends are picked and asked into a circle', (tester) async {
+    final server = FakeServer({
+      '/rest/v1/rpc/circle_friends': [
+        {'user_id': 'a', 'name': 'Ana', 'member': false, 'asked': false},
+        {'user_id': 'b', 'name': 'Bea', 'member': true, 'asked': false},
+      ],
+      '/rest/v1/rpc/ask_to_circle': 1,
+    });
+    final api = fakeApi(server);
+    await tester.pumpWidget(
+      app(
+        PercolateInviteFriendsScreen(api: api, circle: 'g'),
+        api: api,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Already in'), findsOneWidget);
+
+    await tester.tap(find.text('Ana'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send invites'));
+    await tester.pumpAndSettle();
+    expect(server.last('POST', '/rest/v1/rpc/ask_to_circle').body, {
+      'p_group': 'g',
+      'p_people': ['a'],
+    });
+    expect(find.text('Invite sent'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('a waiting invite can be answered from Together', (tester) async {
+    final server = FakeServer({
+      '/rest/v1/rpc/my_circle_asks': [
+        {'group_id': 'g', 'circle': 'Club', 'name': 'Ana', 'members': 2},
+      ],
+    });
+    final api = fakeApi(server);
+    await tester.pumpWidget(
+      app(
+        Scaffold(body: PercolateTogether(api: api)),
+        api: api,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Ana invited you to join Club'), findsOneWidget);
+
+    await tester.tap(find.text('Decline'));
+    await tester.pumpAndSettle();
+    expect(server.last('POST', '/rest/v1/rpc/answer_circle_ask').body, {
+      'p_group': 'g',
+      'p_accept': false,
+    });
+  });
+
+  testWidgets('a new circle is closed to others unless switched on', (
+    tester,
+  ) async {
+    final server = FakeServer();
+    final api = fakeApi(server);
+    await tester.pumpWidget(
+      app(
+        Scaffold(body: PercolateTogether(api: api)),
+        api: api,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New circle'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.widget<SwitchListTile>(find.byType(SwitchListTile)).value,
+      false,
+    );
   });
 }

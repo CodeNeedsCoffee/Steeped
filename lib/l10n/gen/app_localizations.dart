@@ -3619,6 +3619,72 @@ abstract class AppLocalizations {
   /// **'Write a post'**
   String get percolatePost;
 
+  /// No description provided for @percolateInviteFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'Invite friends'**
+  String get percolateInviteFriends;
+
+  /// No description provided for @percolateNoFriendsToInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Add friends first, or give someone an invite code.'**
+  String get percolateNoFriendsToInvite;
+
+  /// No description provided for @percolateAlreadyIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Already in'**
+  String get percolateAlreadyIn;
+
+  /// No description provided for @percolateAlreadyAsked.
+  ///
+  /// In en, this message translates to:
+  /// **'Invited, waiting for an answer'**
+  String get percolateAlreadyAsked;
+
+  /// No description provided for @percolateSendInvites.
+  ///
+  /// In en, this message translates to:
+  /// **'Send invites'**
+  String get percolateSendInvites;
+
+  /// No description provided for @percolateInvitesSent.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =0{No new invites} =1{Invite sent} other{{count} invites sent}}'**
+  String percolateInvitesSent(int count);
+
+  /// No description provided for @percolateInviteCodeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'For someone who isn’t your friend here yet'**
+  String get percolateInviteCodeBody;
+
+  /// No description provided for @percolateCircleAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} invited you to join {circle}'**
+  String percolateCircleAsk(String name, String circle);
+
+  /// No description provided for @percolateDeclineInvite.
+  ///
+  /// In en, this message translates to:
+  /// **'Decline'**
+  String get percolateDeclineInvite;
+
+  /// No description provided for @percolateNoticeJoined.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} joined {circle}'**
+  String percolateNoticeJoined(String name, String circle);
+
+  /// No description provided for @percolateAlertCircles.
+  ///
+  /// In en, this message translates to:
+  /// **'Circle invites and new members'**
+  String get percolateAlertCircles;
+
   /// No description provided for @percolateNoPosts.
   ///
   /// In en, this message translates to:

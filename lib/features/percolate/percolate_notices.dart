@@ -14,6 +14,8 @@ String? percolateNoticeText(AppLocalizations l10n, PercolateNotice notice) {
     'friend.request' => l10n.percolateNoticeFriendRequest(data('name')),
     'friend.accepted' => l10n.percolateNoticeFriendAccepted(data('name')),
     'jam.invite' => l10n.percolateInvitedYou(data('name')),
+    'circle.invite' => l10n.percolateCircleAsk(data('name'), data('circle')),
+    'circle.joined' => l10n.percolateNoticeJoined(data('name'), data('circle')),
     'tandem.invite' => l10n.percolateNoticeTandem(data('name'), data('title')),
     'checkpoint.added' => l10n.percolateNoticeCheckpoint(
       data('circle'),
@@ -40,7 +42,7 @@ Future<void> Function()? percolateNoticeOpens(
   switch (event) {
     case 'friend.request' || 'friend.accepted' || 'tandem.invite':
       return () async => show(2, friends: true);
-    case 'jam.invite':
+    case 'jam.invite' || 'circle.invite' || 'circle.joined':
       return () async => show(2);
     case 'checkpoint.added':
       return () => percolateTry(context, () async {
