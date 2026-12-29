@@ -58,9 +58,16 @@ extension PercolateAccountApi on PercolateApi {
 
   /// The top of someone's page. Null when I may not see them, or when the
   /// server is too old to have profiles.
-  Future<PercolateProfileCard?> profileCard(String person) async {
+  Future<PercolateProfileCard?> profileCard(
+    String person, {
+    String? range,
+  }) async {
     try {
-      final j = await _rpc('profile_card', {'p_user': person});
+      final j = await _rpc('profile_card', {
+        'p_user': person,
+        'p_utc_offset_minutes': DateTime.now().timeZoneOffset.inMinutes,
+        'p_range': ?range,
+      });
       return j is Map<String, dynamic>
           ? PercolateProfileCard.fromJson(j)
           : null;
@@ -86,6 +93,16 @@ extension PercolateAccountApi on PercolateApi {
 
   /// Who sees my stats, and who new reviews, shelves and wishes start out
   /// shown to. The starting choices when nothing is saved or reachable.
+  Future<void> saveStatPicks(List<String> picks, String range) => _write(
+    'PATCH',
+    'profiles?id=eq.$_me',
+    {'stat_picks': picks, 'stat_range': range},
+  );
+
+  /// How long an ebook turned out to be. The first answer is kept.
+  Future<void> setPageEstimate(String book, int pages) =>
+      _rpc('set_page_estimate', {'p_book': book, 'p_pages': pages});
+
   Future<PercolateSharingChoices> sharingChoices() async {
     Map<String, dynamic>? r;
     try {

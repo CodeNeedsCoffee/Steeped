@@ -103,10 +103,17 @@ class PercolateStatsScreen extends StatelessWidget {
         ),
       ),
     );
-    return PercolatePage<PercolateStats>(
+    return PercolatePage<(PercolateStats, int?, int?)>(
       title: l10n.percolateStats,
-      load: () => api.stats(year),
-      builder: (context, stats, act) {
+      load: () async {
+        final me = api.session?.userId;
+        Future<int?> pages(String range) async => me == null
+            ? null
+            : (await api.profileCard(me, range: range))?.stats?['pages'];
+        return (await api.stats(year), await pages('year'), await pages('all'));
+      },
+      builder: (context, data, act) {
+        final (stats, pagesThisYear, pagesAll) = data;
         Future<void> setGoal() async {
           final books = int.tryParse(
             await percolateAsk(
@@ -136,6 +143,10 @@ class PercolateStatsScreen extends StatelessWidget {
               ),
               row(l10n.percolateHoursThisYear, time(stats.thisYear)),
               row(l10n.percolateHoursAllTime, time(stats.total)),
+              if (pagesThisYear != null)
+                row(l10n.percolatePagesThisYear, '$pagesThisYear'),
+              if (pagesAll != null)
+                row(l10n.percolatePagesAllTime, '$pagesAll'),
               row(
                 l10n.percolateStreak,
                 '${streakOf(stats.days, DateTime.now())}',

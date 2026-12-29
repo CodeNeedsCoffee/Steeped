@@ -165,11 +165,17 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
   bool _keepsYear = false;
   int? _wasYear;
 
+  /// The page count, likewise.
+  final _pageCount = TextEditingController();
+  bool _keepsPages = false;
+  int? _wasPages;
+
   @override
   void initState() {
     super.initState();
     if (widget.owner) _loadCredits();
     _loadYear();
+    _loadPages();
     widget.api.features().then((can) {
       if (mounted && can.lookup) setState(() => _canLookUp = true);
     });
@@ -184,6 +190,18 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
       setState(() => _keepsYear = true);
     } on PercolateException {
       // an older server: no year to edit
+    }
+  }
+
+  Future<void> _loadPages() async {
+    try {
+      final pages = await widget.api.pageCount(widget.book);
+      if (!mounted) return;
+      _wasPages = pages;
+      _pageCount.text = pages?.toString() ?? '';
+      setState(() => _keepsPages = true);
+    } on PercolateException {
+      // an older server: no page count to edit
     }
   }
 
@@ -296,6 +314,7 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
       _description,
       _language,
       _year,
+      _pageCount,
       _age,
       _tags,
       _authors,
@@ -312,7 +331,10 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
     final l10n = context.l10n;
     final age = int.tryParse(_age.text.trim());
     final year = int.tryParse(_year.text.trim());
+    final pages = int.tryParse(_pageCount.text.trim());
     if (_title.text.trim().isEmpty ||
+        (_pageCount.text.trim().isNotEmpty &&
+            (pages == null || pages < 1 || pages > 100000)) ||
         (_year.text.trim().isNotEmpty &&
             (year == null || year < 1 || year > 9999)) ||
         (_age.text.trim().isNotEmpty && (age == null || age < 0 || age > 18))) {
@@ -332,6 +354,7 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
         'description': value(_description),
         'language': value(_language),
         if (_keepsYear && year != _wasYear) 'published_year': year,
+        if (_keepsPages && pages != _wasPages) 'page_count': pages,
         'audience': _audience,
         'spice': _spice,
         'min_age': age,
@@ -448,6 +471,12 @@ class _PercolateEditBookScreenState extends State<PercolateEditBookScreen> {
                   _field(
                     _year,
                     l10n.percolateYearField,
+                    keyboard: TextInputType.number,
+                  ),
+                if (_keepsPages)
+                  _field(
+                    _pageCount,
+                    l10n.percolatePagesField,
                     keyboard: TextInputType.number,
                   ),
                 _choice(

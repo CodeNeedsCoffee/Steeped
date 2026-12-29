@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
@@ -34,8 +35,10 @@ import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
 import 'percolate_notes.dart';
+import 'percolate_outbox.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
+import 'percolate_reading.dart';
 import 'percolate_switch.dart';
 
 /// Opens a Percolate ebook or comic in Steeped's own readers. The services the
@@ -63,6 +66,7 @@ Future<void> openPercolateReader(
   }
 
   final downloads = ref.read(percolateDownloadsProvider);
+  final outbox = ref.read(percolateOutboxProvider);
   // Starts the audio where the page is, without leaving it. Holds on to what
   // it needs, since the screen that opened the reader may be gone by then.
   Future<void> listen(BuildContext context, EbookPoint? point) {
@@ -152,11 +156,18 @@ Future<void> openPercolateReader(
           ),
           readerShowsCoverProvider.overrideWithValue(false),
         ],
-        child: switch (format) {
-          'epub' => EpubReaderScreen(itemId: book.id),
-          'pdf' => PdfReaderScreen(itemId: book.id),
-          _ => ComicReaderScreen(itemId: book.id),
-        },
+        child: PercolateReadingTimer(
+          api: api,
+          outbox: outbox,
+          book: book.id,
+          // the player counts its own time, read along or not
+          elsewhere: () => player.playing,
+          child: switch (format) {
+            'epub' => EpubReaderScreen(itemId: book.id),
+            'pdf' => PdfReaderScreen(itemId: book.id),
+            _ => ComicReaderScreen(itemId: book.id),
+          },
+        ),
       ),
     ),
   );
@@ -359,6 +370,7 @@ class PercolateEbookRepository extends EbookRepository {
     final file = await _file(item);
     final size = item.ebookFile!.size;
     if (size > 0 && await file.exists() && await file.length() == size) {
+      _countPages(item, file);
       return file;
     }
     final part = '${file.path}.part';
@@ -367,8 +379,15 @@ class PercolateEbookRepository extends EbookRepository {
       part,
       onProgress: onProgress,
     );
-    return File(part).rename(file.path);
+    final kept = await File(part).rename(file.path);
+    _countPages(item, kept);
+    return kept;
   }
+
+  /// Once per opening, and never in the way of reading.
+  void _countPages(LibraryItemDetail item, File file) => unawaited(
+    percolateReportPages(_api, item.id, file.path, item.ebookFile!.format),
+  );
 
   @override
   Future<void> evict(LibraryItemDetail item) async {

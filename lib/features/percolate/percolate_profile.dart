@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 
 import '../../core/storage/app_database.dart';
 import '../../l10n/l10n.dart';
-import '../../core/utils/format_duration.dart';
 import 'percolate_api.dart';
 import 'percolate_desk.dart';
 import 'percolate_list.dart';
@@ -14,6 +13,7 @@ import 'percolate_privacy.dart';
 import 'percolate_reviews.dart';
 import 'percolate_shelves.dart';
 import 'percolate_shelf_icons.dart';
+import 'percolate_stat_picks.dart';
 import 'percolate_widgets.dart';
 
 /// The backgrounds a picture can sit on.
@@ -226,26 +226,30 @@ class PercolateProfileScreen extends StatelessWidget {
                 child: Text(card.bio, textAlign: TextAlign.center),
               ),
           ],
-          if (card?.stats case final stats? when !hidden.contains('stats'))
+          if (card?.stats case final stats? when !hidden.contains('stats')) ...[
+            if (card!.picks.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final stat in card.picks)
+                      _Number(
+                        percolateStatValue(l10n, stat, stats[stat] ?? 0),
+                        percolateStatLabel(l10n, stat),
+                      ),
+                  ],
+                ),
+              ),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: Row(
-                children: [
-                  _Number(
-                    '${stats.finishedThisYear}',
-                    l10n.percolateFinishedThisYear,
-                  ),
-                  _Number(
-                    formatDurationText(
-                      l10n,
-                      stats.thisYear.inSeconds.toDouble(),
-                    ),
-                    l10n.percolateHoursThisYear,
-                  ),
-                  _Number('${stats.finished}', l10n.percolateFinishedAll),
-                ],
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                percolateRangeName(l10n, card.range),
+                textAlign: TextAlign.center,
+                style: percolateSoft(context).copyWith(fontSize: 13),
               ),
             ),
+          ],
           const SizedBox(height: 16),
           if (_mine && card != null)
             PercolateRows(
@@ -260,6 +264,12 @@ class PercolateProfileScreen extends StatelessWidget {
                     );
                     await act(() async {});
                   },
+                ),
+                PercolateRow(
+                  leading: const Icon(Icons.bar_chart_outlined),
+                  title: l10n.percolateChooseStats,
+                  onTap: () =>
+                      open(PercolateStatPicksScreen(api: api, card: card)),
                 ),
                 PercolateRow(
                   leading: const Icon(Icons.lock_outline),

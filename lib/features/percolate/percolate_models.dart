@@ -96,7 +96,13 @@ class PercolateBook {
     this.spice,
     this.narrators = '',
     this.tags = const [],
+    this.pages,
+    this.pagesGuessed = false,
   });
+
+  /// How long it is in pages, if that can be said, and whether it is a guess.
+  final int? pages;
+  final bool pagesGuessed;
 
   /// What it is about, for searching.
   final List<String> tags;
@@ -148,7 +154,18 @@ class PercolateBook {
     return c != 0 ? c : a.title.compareTo(b.title);
   }
 
+  /// The owner's count, else the ebook's, else about 31 pages an hour of audio.
+  static int? _pages(Map<String, dynamic> j) {
+    final counted = j['page_count'] ?? j['page_estimate'];
+    if (counted is num) return counted.toInt();
+    final ms = j['duration_ms'] as num?;
+    final guess = ms == null ? 0 : (ms / 3600000 * 31).round();
+    return guess == 0 ? null : guess;
+  }
+
   factory PercolateBook.fromJson(Map<String, dynamic> j) => PercolateBook(
+    pages: _pages(j),
+    pagesGuessed: j['page_count'] == null,
     id: j['id'] as String,
     series: _series(j)?['series']?['name'] as String?,
     sequence: _series(j)?['sequence'] as num?,
@@ -456,6 +473,8 @@ class PercolateProfileCard {
     this.color,
     this.hidden = const {},
     this.stats,
+    this.picks = const ['time', 'pages', 'finished'],
+    this.range = 'year',
   });
 
   factory PercolateProfileCard.fromJson(Map<String, dynamic> j) {
@@ -468,15 +487,14 @@ class PercolateProfileCard {
       emoji: j['avatar_emoji'] as String?,
       color: (j['avatar_color'] as num?)?.toInt(),
       hidden: {...?(j['hidden'] as List?)?.cast<String>()},
+      picks: [...?(j['picks'] as List?)?.cast<String>()],
+      range: (j['range'] as String?) ?? 'year',
       stats: stats == null
           ? null
-          : (
-              finishedThisYear: (stats['finished_year'] as num).toInt(),
-              finished: (stats['finished'] as num).toInt(),
-              thisYear: Duration(
-                milliseconds: (stats['year_ms'] as num).toInt(),
-              ),
-            ),
+          : {
+              for (final e in stats.entries)
+                e.key as String: (e.value as num).round(),
+            },
     );
   }
 
@@ -490,6 +508,10 @@ class PercolateProfileCard {
   /// Sections left off the page.
   final Set<String> hidden;
 
-  /// Null when they aren't shared with me.
-  final ({int finishedThisYear, int finished, Duration thisYear})? stats;
+  /// Null when they aren't shared with whoever is looking.
+  final Map<String, int>? stats;
+
+  /// The three shown on the page, and how far back they look.
+  final List<String> picks;
+  final String range;
 }

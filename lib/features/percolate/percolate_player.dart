@@ -94,6 +94,8 @@ class PercolatePlayer {
 
   /// Whether the background player still holds our book: something else may
   /// have been played since.
+  bool get playing => _handler.playbackState.value.playing;
+
   bool get isLoaded =>
       book.value != null &&
       _ref.read(currentPlaybackItemProvider) == null &&

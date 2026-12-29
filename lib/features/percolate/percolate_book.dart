@@ -369,6 +369,10 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                         l10n,
                         book.duration.inSeconds.toDouble(),
                       ),
+                    if (book.pages case final pages?)
+                      book.pagesGuessed
+                          ? l10n.percolateAboutPages(pages)
+                          : l10n.percolatePageCount(pages),
                     if (data?.parts?.kept ?? false)
                       l10n.percolateDownloaded.toLowerCase(),
                   ].join(', '),

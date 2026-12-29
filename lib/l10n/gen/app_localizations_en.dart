@@ -2294,10 +2294,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateStats => 'Stats';
 
   @override
-  String get percolateHoursThisYear => 'Hours this year';
+  String get percolateHoursThisYear => 'Time spent reading this year';
 
   @override
-  String get percolateHoursAllTime => 'Hours all time';
+  String get percolateHoursAllTime => 'Time spent reading all time';
 
   @override
   String get percolateStreak => 'Days in a row';
@@ -4226,7 +4226,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get percolateFinishedAll => 'Finished in all';
+  String get percolateFinishedAll => 'Books finished all time';
 
   @override
   String get percolateEditProfile => 'Edit profile';
@@ -4284,4 +4284,67 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateShareAll => 'Change them all';
+
+  @override
+  String get percolateStatTime => 'Time spent reading';
+
+  @override
+  String get percolateStatPages => 'Pages read';
+
+  @override
+  String get percolateStatFinished => 'Books finished';
+
+  @override
+  String get percolateStatBestStreak => 'Longest streak';
+
+  @override
+  String get percolateStatDays => 'Days read';
+
+  @override
+  String get percolateStatPerDay => 'A day, on average';
+
+  @override
+  String get percolateStatAuthors => 'Authors read';
+
+  @override
+  String get percolateStatLongest => 'Longest book, pages';
+
+  @override
+  String percolateLastDays(int days) {
+    return 'Last $days days';
+  }
+
+  @override
+  String get percolateAllTime => 'All time';
+
+  @override
+  String get percolateThisYear => 'This year';
+
+  @override
+  String get percolateStatRange => 'Count over';
+
+  @override
+  String get percolateChooseStats => 'Choose stats to show';
+
+  @override
+  String get percolatePickThree => 'Pick up to three';
+
+  @override
+  String percolateAboutPages(int count) {
+    return 'about $count pages';
+  }
+
+  @override
+  String percolatePageCount(int count) {
+    return '$count pages';
+  }
+
+  @override
+  String get percolatePagesField => 'Pages';
+
+  @override
+  String get percolatePagesThisYear => 'Pages read this year';
+
+  @override
+  String get percolatePagesAllTime => 'Pages read all time';
 }

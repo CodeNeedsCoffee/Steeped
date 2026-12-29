@@ -3934,13 +3934,13 @@ abstract class AppLocalizations {
   /// No description provided for @percolateHoursThisYear.
   ///
   /// In en, this message translates to:
-  /// **'Hours this year'**
+  /// **'Time spent reading this year'**
   String get percolateHoursThisYear;
 
   /// No description provided for @percolateHoursAllTime.
   ///
   /// In en, this message translates to:
-  /// **'Hours all time'**
+  /// **'Time spent reading all time'**
   String get percolateHoursAllTime;
 
   /// No description provided for @percolateStreak.
@@ -7156,7 +7156,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateFinishedAll.
   ///
   /// In en, this message translates to:
-  /// **'Finished in all'**
+  /// **'Books finished all time'**
   String get percolateFinishedAll;
 
   /// No description provided for @percolateEditProfile.
@@ -7260,6 +7260,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Change them all'**
   String get percolateShareAll;
+
+  /// No description provided for @percolateStatTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Time spent reading'**
+  String get percolateStatTime;
+
+  /// No description provided for @percolateStatPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages read'**
+  String get percolateStatPages;
+
+  /// No description provided for @percolateStatFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'Books finished'**
+  String get percolateStatFinished;
+
+  /// No description provided for @percolateStatBestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get percolateStatBestStreak;
+
+  /// No description provided for @percolateStatDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Days read'**
+  String get percolateStatDays;
+
+  /// No description provided for @percolateStatPerDay.
+  ///
+  /// In en, this message translates to:
+  /// **'A day, on average'**
+  String get percolateStatPerDay;
+
+  /// No description provided for @percolateStatAuthors.
+  ///
+  /// In en, this message translates to:
+  /// **'Authors read'**
+  String get percolateStatAuthors;
+
+  /// No description provided for @percolateStatLongest.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest book, pages'**
+  String get percolateStatLongest;
+
+  /// No description provided for @percolateLastDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Last {days} days'**
+  String percolateLastDays(int days);
+
+  /// No description provided for @percolateAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'All time'**
+  String get percolateAllTime;
+
+  /// No description provided for @percolateThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'This year'**
+  String get percolateThisYear;
+
+  /// No description provided for @percolateStatRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Count over'**
+  String get percolateStatRange;
+
+  /// No description provided for @percolateChooseStats.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose stats to show'**
+  String get percolateChooseStats;
+
+  /// No description provided for @percolatePickThree.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick up to three'**
+  String get percolatePickThree;
+
+  /// No description provided for @percolateAboutPages.
+  ///
+  /// In en, this message translates to:
+  /// **'about {count} pages'**
+  String percolateAboutPages(int count);
+
+  /// No description provided for @percolatePageCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} pages'**
+  String percolatePageCount(int count);
+
+  /// No description provided for @percolatePagesField.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages'**
+  String get percolatePagesField;
+
+  /// No description provided for @percolatePagesThisYear.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages read this year'**
+  String get percolatePagesThisYear;
+
+  /// No description provided for @percolatePagesAllTime.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages read all time'**
+  String get percolatePagesAllTime;
 }
 
 class _AppLocalizationsDelegate

@@ -403,6 +403,7 @@ class PercolateApi {
     for (var from = 0; ; from += _page) {
       final part = await _rows(
         'books?select=id,work_id,owner_id,title,duration_ms,audience,spice,'
+        'page_count,page_estimate,'
         'book_people(role,people(name)),'
         'book_series(sequence,series(name)),created_at,media_files(kind,mime_type),'
         'book_tags(tag)'

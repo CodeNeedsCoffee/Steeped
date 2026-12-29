@@ -12,7 +12,9 @@ Map<String, Object?> card({List<String> hidden = const []}) => {
   'avatar_color': 2,
   'hidden': hidden,
   'joined': '2026-03-05T12:00:00Z',
-  'stats': {'year_ms': 7200000, 'finished_year': 4, 'finished': 9},
+  'picks': ['time', 'pages', 'finished'],
+  'range': '30',
+  'stats': {'time': 7200000, 'pages': 812, 'finished': 4, 'streak': 6},
 };
 
 void main() {
@@ -171,5 +173,46 @@ void main() {
       'user_id': 'me',
       'read_scope': 'friends',
     });
+  });
+
+  testWidgets('three stats are picked to show, over a chosen stretch', (
+    tester,
+  ) async {
+    final server = FakeServer({'/rest/v1/rpc/profile_card': card()});
+    await tester.pumpWidget(
+      app(
+        PercolateProfileScreen(
+          api: fakeApi(server),
+          person: 'me',
+          name: 'Kira',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('812'), findsOneWidget);
+    expect(find.text('Last 30 days'), findsOneWidget);
+
+    await tester.tap(find.text('Choose stats to show'));
+    await tester.pumpAndSettle();
+    final scrollable = find.byType(Scrollable).last;
+    for (final label in ['Pages read', 'Days in a row', 'Save']) {
+      await tester.scrollUntilVisible(
+        find.text(label),
+        200,
+        scrollable: scrollable,
+      );
+      // clear of the bar, which lies over the top of the list
+      await Scrollable.ensureVisible(
+        tester.element(find.text(label)),
+        alignment: 0.5,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    final saved = server.last('PATCH', '/rest/v1/profiles').body as Map;
+    expect(saved['stat_picks'], ['time', 'finished', 'streak']);
+    expect(saved['stat_range'], '30');
   });
 }

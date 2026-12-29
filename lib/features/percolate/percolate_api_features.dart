@@ -24,6 +24,11 @@ extension PercolateFeatureApi on PercolateApi {
     return (rows.firstOrNull?['published_year'] as num?)?.toInt();
   }
 
+  Future<int?> pageCount(String book) async {
+    final rows = await _rows('books?select=page_count&id=eq.$book');
+    return (rows.firstOrNull?['page_count'] as num?)?.toInt();
+  }
+
   /// Posts by others since I last opened each circle.
   Future<Map<String, int>> newPosts() async => {
     for (final r in await _rpc('circle_new_posts') as List)
