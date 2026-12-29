@@ -718,18 +718,17 @@ class PercolateApi {
     ];
   }
 
-  /// Finds someone by their exact username. Only people who chose to be found,
-  /// or who are already connected, come back.
-  Future<String?> findPerson(String username) async {
-    final rows = await _rows(
-      'profiles?select=id&username=eq.${Uri.encodeQueryComponent(username)}',
-    );
-    return rows.isEmpty ? null : rows.first['id'] as String;
-  }
-
   /// Asks to be friends, or accepts their request.
   Future<void> requestFriend(String id) =>
       _write('POST', 'rpc/request_friend', {'p_other': id});
+
+  /// Asks by exact username, which also reaches someone who can't be searched
+  /// for. The server answers the same whether or not there is such a person.
+  Future<void> requestFriendByName(String username) => _write(
+    'POST',
+    'rpc/request_friend_by_username',
+    {'p_username': username},
+  );
 
   Future<void> removeFriend(String id) => _write(
     'DELETE',

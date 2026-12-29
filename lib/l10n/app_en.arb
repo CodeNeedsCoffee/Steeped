@@ -1245,7 +1245,7 @@
   "percolateWishes": "Wish list",
   "percolateAdd": "Add",
   "percolateFindFriend": "Add a friend by username",
-  "percolatePersonNotFound": "Nobody by that name can be found.",
+  "percolateRequestMaybe": "If someone has that username, they’ll get your request.",
   "percolateRequestSent": "Request sent.",
   "percolateAccept": "Accept",
   "percolateDecline": "Remove",

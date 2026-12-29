@@ -2061,7 +2061,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateFindFriend => 'Add a friend by username';
 
   @override
-  String get percolatePersonNotFound => 'Nobody by that name can be found.';
+  String get percolateRequestMaybe =>
+      'If someone has that username, they’ll get your request.';
 
   @override
   String get percolateRequestSent => 'Request sent.';

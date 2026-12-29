@@ -29,6 +29,48 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a friend is asked by name, and a refusal stays small', (
+    tester,
+  ) async {
+    final server = FakeServer();
+    final api = fakeApi(server);
+    await tester.pumpWidget(
+      app(
+        Scaffold(body: PercolateTogether(api: api)),
+        api: api,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+
+    Future<void> ask() async {
+      await tester.tap(find.text('Add a friend').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'emma');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pumpAndSettle();
+    }
+
+    await ask();
+    expect(
+      server.last('POST', '/rest/v1/rpc/request_friend_by_username').body,
+      {'p_username': 'emma'},
+    );
+    expect(find.textContaining('that username'), findsOneWidget);
+    ScaffoldMessenger.of(
+      tester.element(find.text('No friends yet.')),
+    ).removeCurrentSnackBar();
+
+    server.answers['/rest/v1/rpc/request_friend_by_username'] = const Refused(
+      403,
+    );
+    await ask();
+    // at the bottom, not a line that pushes the page down
+    expect(find.byType(SnackBar), findsOneWidget);
+    expect(find.text('No friends yet.'), findsOneWidget);
+  });
+
   testWidgets('a circle hides posts past my place until tapped', (
     tester,
   ) async {

@@ -81,21 +81,22 @@ class _PercolateLoadedState<T> extends State<PercolateLoaded<T>> {
   }
 
   Future<void> _run(Future<void> Function()? change) async {
+    String? refused;
     String? error;
     var unreachable = false;
     try {
       await change?.call();
     } on PercolateException catch (e) {
-      error = e.message;
+      refused = e.message;
     } catch (_) {
       // not read up front: the first load runs from initState
-      if (mounted) error = context.l10n.percolateWentWrong;
+      if (mounted) refused = context.l10n.percolateWentWrong;
     }
     try {
       final data = await widget.load();
       if (mounted) setState(() => _data = data);
     } on PercolateException catch (e) {
-      error ??= e.message;
+      error = e.message;
       unreachable = e.status == null;
     }
     if (mounted) {
@@ -103,6 +104,8 @@ class _PercolateLoadedState<T> extends State<PercolateLoaded<T>> {
         _error = error;
         _unreachable = unreachable;
       });
+      // what someone just tried is answered briefly, the page left as it was
+      if (refused != null && error == null) percolateSay(context, refused);
     }
   }
 
@@ -127,7 +130,8 @@ class _PercolateLoadedState<T> extends State<PercolateLoaded<T>> {
     final page = RefreshIndicator(
       edgeOffset: MediaQuery.paddingOf(context).top,
       onRefresh: () => _run(widget.onPull),
-      child: widget.builder(context, data, _run),
+      // its own context, so the padding taken away below stays away
+      child: Builder(builder: (context) => widget.builder(context, data, _run)),
     );
     if (_error == null) return page;
     // what was loaded before stays, under a line saying what went wrong

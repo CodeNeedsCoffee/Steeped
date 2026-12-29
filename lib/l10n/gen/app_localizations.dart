@@ -3517,11 +3517,11 @@ abstract class AppLocalizations {
   /// **'Add a friend by username'**
   String get percolateFindFriend;
 
-  /// No description provided for @percolatePersonNotFound.
+  /// No description provided for @percolateRequestMaybe.
   ///
   /// In en, this message translates to:
-  /// **'Nobody by that name can be found.'**
-  String get percolatePersonNotFound;
+  /// **'If someone has that username, they’ll get your request.'**
+  String get percolateRequestMaybe;
 
   /// No description provided for @percolateRequestSent.
   ///

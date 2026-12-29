@@ -137,10 +137,8 @@ class PercolateTogetherState extends State<PercolateTogether> {
     final name = await percolateAsk(context, l10n.percolateFindFriend);
     if (name == null) return;
     await _act?.call(() async {
-      final id = await api.findPerson(name.toLowerCase());
-      if (id == null) throw PercolateException(l10n.percolatePersonNotFound);
-      await api.requestFriend(id);
-      if (mounted) percolateSay(context, l10n.percolateRequestSent);
+      await api.requestFriendByName(name);
+      if (mounted) percolateSay(context, l10n.percolateRequestMaybe);
     });
   }
 
