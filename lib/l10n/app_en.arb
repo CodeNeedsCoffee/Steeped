@@ -1496,6 +1496,8 @@
   "percolateMoveUp": "Move up",
   "percolateMoveDown": "Move down",
   "percolateShelves": "Shelves",
+  "percolateReadShelf": "Read",
+  "percolateReadShelfEmpty": "Books you finish show up here.",
   "percolateNewShelf": "New shelf",
   "percolateNothingShared": "Nothing shared with you yet.",
   "percolateUpload": "Upload",
@@ -1834,12 +1836,12 @@
       }
     }
   },
-  "percolateToBeRead": "To be read",
-  "percolateToBeReadAdd": "Add to To be read",
-  "percolateToBeReadRemove": "Take off To be read",
+  "percolateToBeRead": "To be Read",
+  "percolateToBeReadAdd": "Add to To be Read",
+  "percolateToBeReadRemove": "Take off To be Read",
   "percolateToBeReadTop": "Read next",
-  "percolateToBeReadAdded": "On your To be read list",
-  "percolateToBeReadRemoved": "Off your To be read list",
+  "percolateToBeReadAdded": "On your To be Read list",
+  "percolateToBeReadRemoved": "Off your To be Read list",
   "percolateMarkFinished": "Mark finished",
   "percolateMarkUnfinished": "Mark not finished",
   "percolateMarkedFinished": "Marked finished",
@@ -1879,7 +1881,7 @@
   "percolateLastPlayed": "Last opened",
   "percolateSortAgain": "Tap again to turn it round",
   "percolateReversed": "Reversed",
-  "percolateToBeReadCount": "{count, plural, =1{One book added to To be read} other{{count} books added to To be read}}",
+  "percolateToBeReadCount": "{count, plural, =1{One book added to To be Read} other{{count} books added to To be Read}}",
   "@percolateToBeReadCount": {
     "placeholders": {
       "count": {
@@ -1887,7 +1889,7 @@
       }
     }
   },
-  "percolateAddSeriesRest": "Add the rest to To be read",
+  "percolateAddSeriesRest": "Add the rest to To be Read",
   "percolateDownloadAll": "Download all",
   "percolateAllDownloaded": "They're all downloaded already.",
   "percolateDownloadCount": "{count, plural, =1{One book} other{{count} books}}, {size} in all.",
@@ -1953,7 +1955,7 @@
       }
     }
   },
-  "percolateNextToBeRead": "Next on your To be read list",
+  "percolateNextToBeRead": "Next on your To be Read list",
   "percolateRateIt": "Rate it",
   "percolateReviewSaved": "Your review is saved.",
   "percolateDeleteReview": "Delete your review",
@@ -2066,10 +2068,10 @@
       }
     }
   },
-  "finishedAndOffList": "Finished, and off your To be read list",
+  "finishedAndOffList": "Finished, and off your To be Read list",
   "putBack": "Put back",
-  "toBeReadHow": "Use the To be read button on a book’s page, or hold a book’s cover.",
-  "nextOnList": "Next on your To be read list: {title}",
+  "toBeReadHow": "Use the To be Read button on a book’s page, or hold a book’s cover.",
+  "nextOnList": "Next on your To be Read list: {title}",
   "@nextOnList": {
     "placeholders": {
       "title": {

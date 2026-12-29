@@ -23,7 +23,7 @@ class ToBeRead {
   final Ref _ref;
 
   /// Not translated: another device has to find the same playlist.
-  static const playlistName = 'To be read';
+  static const playlistName = 'To be Read';
 
   /// One change at a time, so two quick taps can't make two lists.
   Future<void> _last = Future.value();
@@ -42,10 +42,8 @@ class ToBeRead {
     return result;
   }
 
-  String get _key => profileScopedKey(
-    _ref.read(activeProfileIdProvider) ?? '',
-    'to_be_read',
-  );
+  String get _key =>
+      profileScopedKey(_ref.read(activeProfileIdProvider) ?? '', 'to_be_read');
 
   Future<({Map<String, String> lists, Set<String> leaving})> _load() async {
     final db = _ref.read(appDatabaseProvider);
@@ -109,54 +107,54 @@ class ToBeRead {
 
   /// Puts books on the list, at the end or at [at]. Ones already there move
   /// only when [at] says where to. Returns how many are new.
-  Future<int> add(String libraryId, List<String> itemIds, {int? at}) =>
-      _inTurn(() async {
-        final repo = _ref.read(libraryRepositoryProvider);
-        _left.removeAll(itemIds);
+  Future<int> add(
+    String libraryId,
+    List<String> itemIds, {
+    int? at,
+  }) => _inTurn(() async {
+    final repo = _ref.read(libraryRepositoryProvider);
+    _left.removeAll(itemIds);
+    final known = await _load();
+    if (itemIds.any(known.leaving.contains)) {
+      known.leaving.removeAll(itemIds);
+      await _save(known);
+    }
+    var list = await _fresh(libraryId);
+    final fresh = [
+      for (final id in itemIds)
+        if (list == null || !list.contains(id)) id,
+    ];
+    try {
+      if (list == null) {
+        // Never made, or deleted by the server with its last book.
+        list = await repo.createPlaylist(
+          libraryId: libraryId,
+          name: playlistName,
+          items: [for (final id in fresh) (libraryItemId: id, episodeId: null)],
+        );
         final known = await _load();
-        if (itemIds.any(known.leaving.contains)) {
-          known.leaving.removeAll(itemIds);
-          await _save(known);
+        known.lists[libraryId] = list.id;
+        await _save(known);
+      } else {
+        for (final id in fresh) {
+          await repo.addToPlaylist(list.id, id);
         }
-        var list = await _fresh(libraryId);
-        final fresh = [
-          for (final id in itemIds)
-            if (list == null || !list.contains(id)) id,
-        ];
-        try {
-          if (list == null) {
-            // Never made, or deleted by the server with its last book.
-            list = await repo.createPlaylist(
-              libraryId: libraryId,
-              name: playlistName,
-              items: [
-                for (final id in fresh) (libraryItemId: id, episodeId: null),
-              ],
-            );
-            final known = await _load();
-            known.lists[libraryId] = list.id;
-            await _save(known);
-          } else {
-            for (final id in fresh) {
-              await repo.addToPlaylist(list.id, id);
-            }
-            if (at != null) {
-              final now = await repo.fetchPlaylist(list.id);
-              final moving = [
-                for (final i in now.items)
-                  if (i.episodeId == null && itemIds.contains(i.libraryItemId))
-                    i,
-              ];
-              final rest = [...now.items]..removeWhere(moving.contains);
-              rest.insertAll(at.clamp(0, rest.length), moving);
-              await repo.reorderPlaylist(list.id, rest);
-            }
-          }
-        } finally {
-          _changed(libraryId);
+        if (at != null) {
+          final now = await repo.fetchPlaylist(list.id);
+          final moving = [
+            for (final i in now.items)
+              if (i.episodeId == null && itemIds.contains(i.libraryItemId)) i,
+          ];
+          final rest = [...now.items]..removeWhere(moving.contains);
+          rest.insertAll(at.clamp(0, rest.length), moving);
+          await repo.reorderPlaylist(list.id, rest);
         }
-        return fresh.length;
-      });
+      }
+    } finally {
+      _changed(libraryId);
+    }
+    return fresh.length;
+  });
 
   /// Takes a book off. Returns where it stood, to put it back there, or null
   /// when it wasn't on the list.

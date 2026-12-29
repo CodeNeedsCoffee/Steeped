@@ -16,10 +16,12 @@ class PercolateShelvesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return PercolatePage<List<PercolateShelf>>(
+    return PercolatePage<(List<PercolateShelf>, List<PercolateReading>)>(
       title: l10n.percolateShelves,
-      load: api.lists,
-      builder: (context, lists, act) {
+      load: () async => (await api.lists(), await api.myReading()),
+      builder: (context, data, act) {
+        final (lists, reading) = data;
+        final read = reading.where((r) => r.finished).length;
         final shelves = [
           for (final s in lists)
             if (!s.toBeRead) s,
@@ -47,6 +49,13 @@ class PercolateShelvesScreen extends StatelessWidget {
                   ),
                   onTap: () => open(PercolateListScreen.toBeRead(api: api)),
                 ),
+              // filled by finishing books, so there is nothing to set up
+              PercolateRow(
+                leading: const Icon(Icons.check),
+                title: l10n.percolateReadShelf,
+                subtitle: l10n.percolateBookCount(read),
+                onTap: () => open(PercolateReadScreen(api: api)),
+              ),
               for (final s in shelves)
                 PercolateRow(
                   title: s.name,
@@ -73,6 +82,45 @@ class PercolateShelvesScreen extends StatelessWidget {
           if (shelves.isEmpty) PercolateNote(l10n.percolateShelvesExplained),
         ];
       },
+    );
+  }
+}
+
+/// The books I have finished, latest first.
+class PercolateReadScreen extends StatelessWidget {
+  const PercolateReadScreen({required this.api, super.key});
+
+  final PercolateApi api;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return PercolatePage<List<PercolateBook>>(
+      title: l10n.percolateReadShelf,
+      load: () async {
+        final mine = {for (final b in await api.books()) b.id: b};
+        return [
+          for (final r in await api.myReading())
+            if (r.finished) ?mine[r.book],
+        ];
+      },
+      builder: (context, books, act) => [
+        if (books.isEmpty) PercolateNote(l10n.percolateReadShelfEmpty),
+        if (books.isNotEmpty)
+          PercolateRows(
+            children: [
+              for (final b in books)
+                PercolateRow(
+                  leading: PercolateThumb(
+                    child: PercolateCover(api: api, book: b, label: false),
+                  ),
+                  title: b.title,
+                  subtitle: b.authors,
+                  onTap: percolateOpensBook(context, api, id: b.id),
+                ),
+            ],
+          ),
+      ],
     );
   }
 }

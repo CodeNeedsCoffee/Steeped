@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
+import 'percolate_list.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
@@ -858,10 +859,21 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
     var books = widget.books;
     if (books.isEmpty) await act(() async => books = await api.books());
     if (!mounted) return;
-    final work = await percolatePick<String>(context, [
-      for (final b in books)
-        if (b.workId case final work?) (work, b.title),
-    ], title: l10n.percolatePickBook);
+    // one row for a story, however many copies of it there are
+    final seen = <String>{};
+    final picked = await Navigator.of(context).push(
+      MaterialPageRoute<PercolateBook>(
+        builder: (_) => PercolatePickBook(
+          api: api,
+          title: l10n.percolatePickBook,
+          books: [
+            for (final b in books)
+              if (b.workId case final work? when seen.add(work)) b,
+          ],
+        ),
+      ),
+    );
+    final work = picked?.workId;
     if (work == null) return;
     await act(() => api.setCircleBook(circle.id, work));
   }

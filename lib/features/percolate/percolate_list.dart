@@ -560,3 +560,79 @@ class _PercolatePickBooksState extends State<PercolatePickBooks> {
     );
   }
 }
+
+/// Picks one book, found by typing any part of what it is.
+class PercolatePickBook extends StatefulWidget {
+  const PercolatePickBook({
+    required this.api,
+    required this.books,
+    required this.title,
+    super.key,
+  });
+
+  final PercolateApi api;
+  final List<PercolateBook> books;
+  final String title;
+
+  @override
+  State<PercolatePickBook> createState() => _PercolatePickBookState();
+}
+
+class _PercolatePickBookState extends State<PercolatePickBook> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final shown = percolateFiltered(widget.books, search: _search)
+      ..sort((a, b) => a.title.toLowerCase().compareTo(b.title.toLowerCase()));
+    return Scaffold(
+      appBar: PercolateBar(title: widget.title),
+      body: percolateMeasure(
+        Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+              child: TextField(
+                autofocus: true,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  labelText: l10n.percolateSearch,
+                  hintText: l10n.percolateSearchHint,
+                ),
+                onChanged: (v) => setState(() => _search = v),
+              ),
+            ),
+            if (shown.isEmpty) PercolateNote(l10n.percolateNothingFound),
+            Expanded(
+              child: ListView.builder(
+                keyboardDismissBehavior:
+                    ScrollViewKeyboardDismissBehavior.onDrag,
+                itemCount: shown.length,
+                itemBuilder: (context, i) => PercolateRows(
+                  children: [
+                    PercolateRow(
+                      leading: PercolateThumb(
+                        child: PercolateCover(
+                          api: widget.api,
+                          book: shown[i],
+                          label: false,
+                        ),
+                      ),
+                      title: shown[i].title,
+                      subtitle: [
+                        shown[i].authors,
+                        ?shown[i].seriesLabel,
+                      ].where((s) => s.isNotEmpty).join(' · '),
+                      onTap: () => Navigator.pop(context, shown[i]),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

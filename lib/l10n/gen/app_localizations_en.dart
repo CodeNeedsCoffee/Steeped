@@ -2814,6 +2814,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateShelves => 'Shelves';
 
   @override
+  String get percolateReadShelf => 'Read';
+
+  @override
+  String get percolateReadShelfEmpty => 'Books you finish show up here.';
+
+  @override
   String get percolateNewShelf => 'New shelf';
 
   @override
@@ -3762,22 +3768,22 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get percolateToBeRead => 'To be read';
+  String get percolateToBeRead => 'To be Read';
 
   @override
-  String get percolateToBeReadAdd => 'Add to To be read';
+  String get percolateToBeReadAdd => 'Add to To be Read';
 
   @override
-  String get percolateToBeReadRemove => 'Take off To be read';
+  String get percolateToBeReadRemove => 'Take off To be Read';
 
   @override
   String get percolateToBeReadTop => 'Read next';
 
   @override
-  String get percolateToBeReadAdded => 'On your To be read list';
+  String get percolateToBeReadAdded => 'On your To be Read list';
 
   @override
-  String get percolateToBeReadRemoved => 'Off your To be read list';
+  String get percolateToBeReadRemoved => 'Off your To be Read list';
 
   @override
   String get percolateMarkFinished => 'Mark finished';
@@ -3836,14 +3842,14 @@ class AppLocalizationsEn extends AppLocalizations {
     String _temp0 = intl.Intl.pluralLogic(
       count,
       locale: localeName,
-      other: '$count books added to To be read',
-      one: 'One book added to To be read',
+      other: '$count books added to To be Read',
+      one: 'One book added to To be Read',
     );
     return '$_temp0';
   }
 
   @override
-  String get percolateAddSeriesRest => 'Add the rest to To be read';
+  String get percolateAddSeriesRest => 'Add the rest to To be Read';
 
   @override
   String get percolateDownloadAll => 'Download all';
@@ -3906,7 +3912,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get percolateNextToBeRead => 'Next on your To be read list';
+  String get percolateNextToBeRead => 'Next on your To be Read list';
 
   @override
   String get percolateRateIt => 'Rate it';
@@ -4083,18 +4089,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get finishedAndOffList => 'Finished, and off your To be read list';
+  String get finishedAndOffList => 'Finished, and off your To be Read list';
 
   @override
   String get putBack => 'Put back';
 
   @override
   String get toBeReadHow =>
-      'Use the To be read button on a book’s page, or hold a book’s cover.';
+      'Use the To be Read button on a book’s page, or hold a book’s cover.';
 
   @override
   String nextOnList(String title) {
-    return 'Next on your To be read list: $title';
+    return 'Next on your To be Read list: $title';
   }
 
   @override

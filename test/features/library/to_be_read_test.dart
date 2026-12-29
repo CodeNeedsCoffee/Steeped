@@ -199,7 +199,7 @@ void main() {
   group('the list', () {
     test('is made with the first book, and again when it was emptied', () async {
       expect(await list().add('lib', ['1']), 1);
-      expect(server.playlists.single['name'], 'To be read');
+      expect(server.playlists.single['name'], 'To be Read');
       expect(await list().add('lib', ['1', '2']), 1);
       expect(server.ids(0), ['1', '2']);
       await list().remove('lib', '1');
@@ -223,7 +223,7 @@ void main() {
       await list().add('lib', ['2']);
       expect(server.playlists, hasLength(1));
       server.playlists.single['name'] = 'Later';
-      server.make('To be read', []);
+      server.make('To be Read', []);
       await list().add('lib', ['3']);
       expect(server.ids(0), ['1', '2', '3']);
     });
@@ -327,14 +327,14 @@ void main() {
     ) async {
       await show(tester, const ToBeReadButton(libraryId: 'lib', itemId: '1'));
       await settle(tester);
-      await tester.tap(find.text('To be read'));
+      await tester.tap(find.text('To be Read'));
       await settle(tester);
       expect(server.ids(0), ['1']);
-      expect(find.text('On your To be read list'), findsNWidgets(2));
+      expect(find.text('On your To be Read list'), findsNWidgets(2));
       await tester.tap(find.text('Undo'));
       await settle(tester);
       expect(server.playlists, isEmpty);
-      expect(find.text('To be read'), findsOneWidget);
+      expect(find.text('To be Read'), findsOneWidget);
     });
 
     testWidgets('a swipe takes a book off, and Undo puts it back', (
@@ -342,7 +342,7 @@ void main() {
     ) async {
       server
         ..covers = false
-        ..make('To be read', ['1', '2']);
+        ..make('To be Read', ['1', '2']);
       await show(tester, const ToBeReadScreen(libraryId: 'lib'));
       await settle(tester);
       expect(find.textContaining('Next up'), findsOneWidget);
@@ -358,7 +358,7 @@ void main() {
     testWidgets('an unfinished book offers Mark finished, not Start over', (
       tester,
     ) async {
-      server.make('To be read', ['1', '2']);
+      server.make('To be Read', ['1', '2']);
       final item = LibraryItem.fromJson(_book('1'));
       await show(
         tester,

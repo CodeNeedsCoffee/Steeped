@@ -58,7 +58,7 @@ Map<String, Object?> _row(String id, String title) => {
 
 Map<String, Object?> _tbr(List<String> books) => {
   'id': 't',
-  'name': 'To be read',
+  'name': 'To be Read',
   'scope': 'private',
   'kind': 'tbr',
   'playlist_items': [
@@ -227,15 +227,15 @@ void main() {
         server,
         (api) => PercolateBookScreen(api: api, book: _books.first),
       );
-      expect(find.text('Add to To be read'), findsNothing);
+      expect(find.text('Add to To be Read'), findsNothing);
       desk.toBeRead.value = const [];
       await tester.pumpAndSettle();
       server.answers['/rest/v1/playlists'] = [
         _tbr(['a']),
       ];
-      await tester.tap(find.text('Add to To be read'));
+      await tester.tap(find.text('Add to To be Read'));
       await tester.pumpAndSettle();
-      expect(find.text('On your To be read list'), findsWidgets);
+      expect(find.text('On your To be Read list'), findsWidgets);
       expect(find.text('Undo'), findsOneWidget);
     });
   });
@@ -487,7 +487,7 @@ void main() {
     desk.toBeRead.value = const [];
     await tester.tap(find.byType(Checkbox));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add to To be read'));
+    await tester.tap(find.text('Add to To be Read'));
     await tester.pumpAndSettle();
     expect(
       (server.last('POST', '/rest/v1/rpc/to_be_read').body! as Map)['p_book'],

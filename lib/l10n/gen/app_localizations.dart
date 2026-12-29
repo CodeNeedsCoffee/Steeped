@@ -4885,6 +4885,18 @@ abstract class AppLocalizations {
   /// **'Shelves'**
   String get percolateShelves;
 
+  /// No description provided for @percolateReadShelf.
+  ///
+  /// In en, this message translates to:
+  /// **'Read'**
+  String get percolateReadShelf;
+
+  /// No description provided for @percolateReadShelfEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Books you finish show up here.'**
+  String get percolateReadShelfEmpty;
+
   /// No description provided for @percolateNewShelf.
   ///
   /// In en, this message translates to:
@@ -6436,19 +6448,19 @@ abstract class AppLocalizations {
   /// No description provided for @percolateToBeRead.
   ///
   /// In en, this message translates to:
-  /// **'To be read'**
+  /// **'To be Read'**
   String get percolateToBeRead;
 
   /// No description provided for @percolateToBeReadAdd.
   ///
   /// In en, this message translates to:
-  /// **'Add to To be read'**
+  /// **'Add to To be Read'**
   String get percolateToBeReadAdd;
 
   /// No description provided for @percolateToBeReadRemove.
   ///
   /// In en, this message translates to:
-  /// **'Take off To be read'**
+  /// **'Take off To be Read'**
   String get percolateToBeReadRemove;
 
   /// No description provided for @percolateToBeReadTop.
@@ -6460,13 +6472,13 @@ abstract class AppLocalizations {
   /// No description provided for @percolateToBeReadAdded.
   ///
   /// In en, this message translates to:
-  /// **'On your To be read list'**
+  /// **'On your To be Read list'**
   String get percolateToBeReadAdded;
 
   /// No description provided for @percolateToBeReadRemoved.
   ///
   /// In en, this message translates to:
-  /// **'Off your To be read list'**
+  /// **'Off your To be Read list'**
   String get percolateToBeReadRemoved;
 
   /// No description provided for @percolateMarkFinished.
@@ -6562,13 +6574,13 @@ abstract class AppLocalizations {
   /// No description provided for @percolateToBeReadCount.
   ///
   /// In en, this message translates to:
-  /// **'{count, plural, =1{One book added to To be read} other{{count} books added to To be read}}'**
+  /// **'{count, plural, =1{One book added to To be Read} other{{count} books added to To be Read}}'**
   String percolateToBeReadCount(int count);
 
   /// No description provided for @percolateAddSeriesRest.
   ///
   /// In en, this message translates to:
-  /// **'Add the rest to To be read'**
+  /// **'Add the rest to To be Read'**
   String get percolateAddSeriesRest;
 
   /// No description provided for @percolateDownloadAll.
@@ -6652,7 +6664,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateNextToBeRead.
   ///
   /// In en, this message translates to:
-  /// **'Next on your To be read list'**
+  /// **'Next on your To be Read list'**
   String get percolateNextToBeRead;
 
   /// No description provided for @percolateRateIt.
@@ -6934,7 +6946,7 @@ abstract class AppLocalizations {
   /// No description provided for @finishedAndOffList.
   ///
   /// In en, this message translates to:
-  /// **'Finished, and off your To be read list'**
+  /// **'Finished, and off your To be Read list'**
   String get finishedAndOffList;
 
   /// No description provided for @putBack.
@@ -6946,13 +6958,13 @@ abstract class AppLocalizations {
   /// No description provided for @toBeReadHow.
   ///
   /// In en, this message translates to:
-  /// **'Use the To be read button on a book’s page, or hold a book’s cover.'**
+  /// **'Use the To be Read button on a book’s page, or hold a book’s cover.'**
   String get toBeReadHow;
 
   /// No description provided for @nextOnList.
   ///
   /// In en, this message translates to:
-  /// **'Next on your To be read list: {title}'**
+  /// **'Next on your To be Read list: {title}'**
   String nextOnList(String title);
 
   /// No description provided for @nothingToAdd.
