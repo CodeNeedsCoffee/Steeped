@@ -60,6 +60,9 @@ class PercolateOffline {
 
   bool has(String asked) => _answers.containsKey(asked);
 
+  /// Every answer kept, to read a page as it was last seen.
+  Map<String, Object?> get answers => Map.of(_answers);
+
   /// A copy, so whoever reads it can't change what is kept.
   Object? answer(String asked) => jsonDecode(jsonEncode(_answers[asked]));
 

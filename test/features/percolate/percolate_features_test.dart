@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:audio_service/audio_service.dart';
+import 'package:steeped/features/percolate/percolate_offline.dart';
 import 'package:dio/dio.dart';
 import 'package:steeped/features/percolate/percolate_controls.dart';
 import 'package:flutter/material.dart';
@@ -13,6 +16,7 @@ import 'package:steeped/features/percolate/percolate_desk.dart';
 import 'package:steeped/features/percolate/percolate_history.dart';
 import 'package:steeped/features/percolate/percolate_library.dart';
 import 'package:steeped/features/percolate/percolate_jam.dart';
+import 'package:steeped/features/percolate/percolate_look_controls.dart';
 import 'package:steeped/features/percolate/percolate_providers.dart';
 import 'package:steeped/features/percolate/percolate_screen.dart';
 import 'package:steeped/features/percolate/percolate_signin.dart';
@@ -33,6 +37,30 @@ const _joined = {
     {'group_id': 'g', 'user_id': 'me'},
   ],
 };
+
+/// What was answered before, held without files, which widget tests can't read.
+class _MemoryStore extends Fake implements PercolateOffline {
+  @override
+  final answers = <String, Object?>{};
+
+  @override
+  Future<void> get ready => Future.value();
+
+  @override
+  final waiting = <PercolateWaiting>[];
+
+  @override
+  void belongsTo(String user) {}
+
+  @override
+  bool has(String asked) => answers.containsKey(asked);
+
+  @override
+  Object? answer(String asked) => answers[asked];
+
+  @override
+  void keep(String asked, Object? answer) => answers[asked] = answer;
+}
 
 void main() {
   testWidgets('a circle counts new posts, and a listening friend is joined', (
@@ -263,6 +291,69 @@ void main() {
     await tester.pump(const Duration(seconds: 3));
     await tester.pumpAndSettle();
     expect(find.text('Bookmarked'), findsNothing);
+  });
+
+  testWidgets('a book page shows that its tabs are on their way', (
+    tester,
+  ) async {
+    const b = PercolateBook(id: 'a', title: 'Low Water', authors: 'Ines');
+    final api = fakeApi(
+      FakeServer({
+        '/rest/v1/books': [
+          {'title': 'Low Water', 'owner_id': 'them'},
+        ],
+        '/rest/v1/rpc/book_age': <Object>[],
+      }),
+    );
+    await tester.pumpWidget(
+      app(
+        PercolateBookScreen(api: api, book: b),
+        api: api,
+      ),
+    );
+    expect(find.byType(PercolateSkeleton), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(find.byType(PercolateSkeleton), findsNothing);
+    expect(find.text('About'), findsOneWidget);
+  });
+
+  testWidgets('a book opened before shows as it was while the server is slow', (
+    tester,
+  ) async {
+    const b = PercolateBook(id: 'a', title: 'Low Water', authors: 'Ines');
+    final store = _MemoryStore();
+    final answers = <String, Object?>{
+      '/rest/v1/books': [
+        {'title': 'Low Water', 'owner_id': 'them', 'description': 'Tides.'},
+      ],
+      '/rest/v1/rpc/book_age': <Object>[],
+    };
+    final first = fakeApi(FakeServer(answers))..offlineStore = store;
+    await tester.pumpWidget(
+      app(
+        PercolateBookScreen(api: first, book: b),
+        api: first,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Tides.'), findsOneWidget);
+
+    final never = Completer<Object?>();
+    final slow = fakeApi(FakeServer({'/rest/v1/books': (_) => never.future}))
+      ..offlineStore = store;
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpWidget(
+      app(
+        PercolateBookScreen(api: slow, book: b),
+        api: slow,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Tides.'), findsOneWidget);
+    expect(find.byType(PercolateSkeleton), findsNothing);
+    never.complete(<Object>[]);
+    await tester.pump(const Duration(seconds: 10));
   });
 
   testWidgets('history lists what was listened to, and can be erased', (

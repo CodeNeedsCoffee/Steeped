@@ -103,8 +103,10 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
     _ => book.title,
   };
 
-  /// The page itself has to load; what is around it may be missing.
-  Future<_Data> _load() async {
+  /// The page itself has to load; what is around it may be missing. All of it
+  /// is asked for at once. [remembered] is the page as last seen, shown only
+  /// while nothing newer is here.
+  Future<_Data> _load({bool remembered = false}) async {
     final d = _Data();
     Future<void> extra(Future<void> Function() read) async {
       try {
@@ -114,19 +116,22 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       }
     }
 
-    try {
-      d.parts = await percolateParts(ref, book);
-    } catch (_) {
-      // listening asks again, and says what is wrong
-    }
-    try {
-      d.details = await api.bookDetails(book.id, book.workId);
-    } on PercolateException catch (e) {
-      // a downloaded book still opens without a connection
-      if (e.status != null || d.parts?.kept != true) rethrow;
-      return _keep(d);
-    }
+    PercolateException? failed;
     await Future.wait([
+      () async {
+        try {
+          d.parts = await percolateParts(ref, book);
+        } catch (_) {
+          // listening asks again, and says what is wrong
+        }
+      }(),
+      () async {
+        try {
+          d.details = await api.bookDetails(book.id, book.workId);
+        } on PercolateException catch (e) {
+          failed = e;
+        }
+      }(),
       if (book.workId case final work?)
         extra(() async => d.reviews = await api.reviews(work)),
       extra(() async => d.notes = await api.sharedNotes(book.id)),
@@ -151,7 +156,11 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       extra(() async => d.admin = await api.isAdmin()),
       extra(() async => d.can = await api.features()),
     ]);
-    return _keep(d);
+    if (failed case final e?) {
+      // a downloaded book still opens without a connection
+      if (e.status != null || d.parts?.kept != true) throw e;
+    }
+    return remembered && _data != null ? d : _keep(d);
   }
 
   /// The menu in the bar waits for this: before it there is nothing to act on.
@@ -186,6 +195,14 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       ),
       body: PercolateLoaded<_Data>(
         load: _load,
+        // a book opened before shows as it was, at once
+        kept: switch (api.offlineStore) {
+          final store? => () async {
+            await store.ready;
+            return api.replaying(store.answers, () => _load(remembered: true));
+          },
+          null => null,
+        },
         // everything already known is there while the rest loads
         waiting: _page(context, null, (_) async {}),
         builder: (context, data, act) {
@@ -204,7 +221,9 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       final top = PercolateSpot(book: book.id, child: _top(context, data));
       final rest = Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: data == null ? const [] : _tabs(context, data, act),
+        children: data == null
+            ? const [PercolateSkeleton(section: true)]
+            : _tabs(context, data, act),
       );
       if (box.maxWidth < 860 || percolateLargeText(context)) {
         return ListView(

@@ -65,44 +65,47 @@ typedef PercolateCredits = ({
 /// The book page: details, ratings, warnings and what's shared about it.
 extension PercolateBookApi on PercolateApi {
   Future<PercolateBookDetails> bookDetails(String book, String? work) async {
-    final rows = await _rows(
-      'books?select=title,subtitle,description,language,audience,spice,'
-      'min_age,lendable,kindle_allowed,owner_id,duration_ms,word_count'
-      '&id=eq.$book',
-    );
-    if (rows.isEmpty) throw PercolateException('not found', 404);
-    final age = await _rpc('book_age', {'p_book': book}) as List;
+    // asked together: one after another, each waits out its own round trip
+    final got = await Future.wait<Object?>([
+      _rows(
+        'books?select=title,subtitle,description,language,audience,spice,'
+        'min_age,lendable,kindle_allowed,owner_id,duration_ms,word_count'
+        '&id=eq.$book',
+      ),
+      _rpc('book_age', {'p_book': book}),
+      _rows('book_warnings?select=warning&book_id=eq.$book'),
+      warningNames(),
+      _rows('book_tags?select=tag&book_id=eq.$book'),
+      work == null
+          ? Future.value(const <Map<String, dynamic>>[])
+          : _rows(
+              'external_ratings?select=source,average,votes&work_id=eq.$work',
+            ),
+      _rows(
+        'rating_suggestions?select=id,warning,spice&book_id=eq.$book'
+        '&status=eq.pending',
+      ),
+    ]);
+    List<Map<String, dynamic>> rows(int i) =>
+        got[i]! as List<Map<String, dynamic>>;
+    if (rows(0).isEmpty) throw PercolateException('not found', 404);
+    final age = got[1]! as List;
     return PercolateBookDetails(
-      row: rows.first,
+      row: rows(0).first,
       age: age.isEmpty ? null : (age.first as Map)['effective'] as int?,
-      warnings: {
-        for (final r in await _rows(
-          'book_warnings?select=warning&book_id=eq.$book',
-        ))
-          r['warning'] as String,
-      },
-      warningNames: await warningNames(),
-      tags: {
-        for (final r in await _rows('book_tags?select=tag&book_id=eq.$book'))
-          r['tag'] as String,
-      },
-      outside: work == null
-          ? const []
-          : [
-              for (final r in await _rows(
-                'external_ratings?select=source,average,votes&work_id=eq.$work',
-              ))
-                (
-                  r['source'] as String,
-                  (r['average'] as num).toDouble(),
-                  r['votes'] as int,
-                ),
-            ],
+      warnings: {for (final r in rows(2)) r['warning'] as String},
+      warningNames: got[3]! as Map<String, String>,
+      tags: {for (final r in rows(4)) r['tag'] as String},
+      outside: [
+        for (final r in rows(5))
+          (
+            r['source'] as String,
+            (r['average'] as num).toDouble(),
+            r['votes'] as int,
+          ),
+      ],
       suggestions: [
-        for (final r in await _rows(
-          'rating_suggestions?select=id,warning,spice&book_id=eq.$book'
-          '&status=eq.pending',
-        ))
+        for (final r in rows(6))
           (r['id'] as String, r['warning'] as String?, r['spice'] as int?),
       ],
     );
@@ -253,17 +256,19 @@ extension PercolateBookApi on PercolateApi {
 
   /// Highlights and bookmarks with words in them that I may see for a book.
   Future<List<PercolateShared>> sharedNotes(String book) async {
-    final rows = [
-      for (final r in await _rows(
+    final [highlights, bookmarks] = await Future.wait([
+      _rows(
         'highlights?select=id,user_id,quote,note,scope,group_id'
         '&book_id=eq.$book&order=created_at.desc&limit=200',
-      ))
-        ('highlights', r),
-      for (final r in await _rows(
+      ),
+      _rows(
         'bookmarks?select=id,user_id,note,scope,group_id'
         '&book_id=eq.$book&order=created_at.desc&limit=200',
-      ))
-        ('bookmarks', r),
+      ),
+    ]);
+    final rows = [
+      for (final r in highlights) ('highlights', r),
+      for (final r in bookmarks) ('bookmarks', r),
     ];
     final names = await _names(rows.map((r) => r.$2['user_id'] as String));
     return [

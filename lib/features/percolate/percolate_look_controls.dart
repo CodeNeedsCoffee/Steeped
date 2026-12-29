@@ -632,10 +632,17 @@ class PercolateFlow extends StatelessWidget {
 
 /// Grey shapes where the content will be, breathing slowly.
 class PercolateSkeleton extends StatefulWidget {
-  const PercolateSkeleton({this.shelves = false, super.key});
+  const PercolateSkeleton({
+    this.shelves = false,
+    this.section = false,
+    super.key,
+  });
 
   /// Shaped like Home rather than a plain list.
   final bool shelves;
+
+  /// Shaped like a book page's tabs, to sit inside a page that scrolls.
+  final bool section;
 
   @override
   State<PercolateSkeleton> createState() => _PercolateSkeletonState();
@@ -689,37 +696,65 @@ class _PercolateSkeletonState extends State<PercolateSkeleton>
         child: block(18, width: width),
       ),
     );
+    Widget words(double? width) => Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Padding(
+        padding: const EdgeInsets.only(top: 12),
+        child: block(14, width: width, radius: 7),
+      ),
+    );
     return Semantics(
       label: context.l10n.percolateLoading,
       child: FadeTransition(
         opacity: _pulse,
-        child: ListView(
-          physics: const NeverScrollableScrollPhysics(),
-          padding:
-              MediaQuery.paddingOf(context) +
-              const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          children: widget.shelves
-              ? [
-                  block(220, radius: 28),
-                  line(160),
-                  Row(
-                    spacing: 12,
-                    children: [
-                      for (var i = 0; i < 3; i++) Expanded(child: block(112)),
-                    ],
-                  ),
-                  line(125),
-                  block(64),
-                  const SizedBox(height: 10),
-                  block(64),
-                ]
-              : [
-                  for (var i = 0; i < 6; i++) ...[
-                    block(56),
-                    const SizedBox(height: 10),
+        child: widget.section
+            ? Padding(
+                padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      spacing: 12,
+                      children: [
+                        for (var i = 0; i < 3; i++) Expanded(child: block(32)),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    words(null),
+                    words(null),
+                    words(null),
+                    words(220),
                   ],
-                ],
-        ),
+                ),
+              )
+            : ListView(
+                physics: const NeverScrollableScrollPhysics(),
+                padding:
+                    MediaQuery.paddingOf(context) +
+                    const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                children: widget.shelves
+                    ? [
+                        block(220, radius: 28),
+                        line(160),
+                        Row(
+                          spacing: 12,
+                          children: [
+                            for (var i = 0; i < 3; i++)
+                              Expanded(child: block(112)),
+                          ],
+                        ),
+                        line(125),
+                        block(64),
+                        const SizedBox(height: 10),
+                        block(64),
+                      ]
+                    : [
+                        for (var i = 0; i < 6; i++) ...[
+                          block(56),
+                          const SizedBox(height: 10),
+                        ],
+                      ],
+              ),
       ),
     );
   }

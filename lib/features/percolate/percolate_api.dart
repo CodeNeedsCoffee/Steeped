@@ -1125,15 +1125,11 @@ class PercolateApi {
   // -- circles ---------------------------------------------------------------
 
   Future<List<PercolateCircle>> circles() async {
-    final rows = await _rows(
-      'groups?select=id,name,owner_id,is_public&order=name',
-    );
-    final mine = {
-      for (final m in await _rows(
-        'group_members?select=group_id&user_id=eq.$_me',
-      ))
-        m['group_id'] as String,
-    };
+    final [rows, members] = await Future.wait([
+      _rows('groups?select=id,name,owner_id,is_public&order=name'),
+      _rows('group_members?select=group_id&user_id=eq.$_me'),
+    ]);
+    final mine = {for (final m in members) m['group_id'] as String};
     return [
       for (final r in rows)
         PercolateCircle(
