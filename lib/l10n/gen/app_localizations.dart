@@ -6247,6 +6247,18 @@ abstract class AppLocalizations {
   /// **'Friends can see the book you’re playing and join you'**
   String get percolateShareListeningBody;
 
+  /// No description provided for @percolateBookmarked.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarked'**
+  String get percolateBookmarked;
+
+  /// No description provided for @percolateNarrators.
+  ///
+  /// In en, this message translates to:
+  /// **'Narrators'**
+  String get percolateNarrators;
+
   /// No description provided for @percolateNarrator.
   ///
   /// In en, this message translates to:
@@ -6589,23 +6601,11 @@ abstract class AppLocalizations {
   /// **'Start with {title}'**
   String percolateStartWith(String title);
 
-  /// No description provided for @percolateForYou.
-  ///
-  /// In en, this message translates to:
-  /// **'For you'**
-  String get percolateForYou;
-
   /// No description provided for @percolateWithOthers.
   ///
   /// In en, this message translates to:
   /// **'With others'**
   String get percolateWithOthers;
-
-  /// No description provided for @percolateLookingAfter.
-  ///
-  /// In en, this message translates to:
-  /// **'Looking after this book'**
-  String get percolateLookingAfter;
 
   /// No description provided for @percolateDownloadOf.
   ///
@@ -6966,6 +6966,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'or use your email'**
   String get percolateOrEmail;
+
+  /// No description provided for @percolateManageBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage this book'**
+  String get percolateManageBook;
+
+  /// No description provided for @percolateYourReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Your reading'**
+  String get percolateYourReading;
 }
 
 class _AppLocalizationsDelegate

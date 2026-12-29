@@ -138,6 +138,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     _retry?.cancel();
     _resumed?.dispose();
     _desk?.show = null;
+    _desk?.player = null;
     unawaited(_taps?.cancel());
     _player.finished.removeListener(_onFinished);
     for (final c in [_address, _email, _code, _invite, _username]) {
@@ -151,6 +152,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     if (_desk != null || !mounted) return;
     final desk = ref.read(percolateDeskProvider);
     _desk = desk
+      ..player = (() => unawaited(_openPlayer()))
       ..show = (tab, {friends = false}) {
         _show(tab);
         if (tab != 2) return;

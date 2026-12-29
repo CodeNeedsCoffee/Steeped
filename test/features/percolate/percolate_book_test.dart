@@ -107,6 +107,8 @@ void main() {
 
     await tester.tap(find.byTooltip('More').first);
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage this book'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Edit details'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Dune 2');
@@ -129,6 +131,8 @@ void main() {
     final server = _server('me');
     await _open(tester, server);
     await tester.tap(find.byTooltip('More').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Manage this book'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Edit details'));
     await tester.pumpAndSettle();

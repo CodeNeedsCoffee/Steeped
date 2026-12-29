@@ -1774,6 +1774,8 @@
   "@percolateIsListening": {"placeholders": {"name": {"type": "String"}, "title": {"type": "String"}}},
   "percolateShareListening": "Share what I’m listening to",
   "percolateShareListeningBody": "Friends can see the book you’re playing and join you",
+  "percolateBookmarked": "Bookmarked",
+  "percolateNarrators": "Narrators",
   "percolateNarrator": "Narrator",
   "percolateChangeNarrator": "Change narrator",
   "percolateReportProblem": "Report a problem",
@@ -1914,9 +1916,7 @@
       }
     }
   },
-  "percolateForYou": "For you",
   "percolateWithOthers": "With others",
-  "percolateLookingAfter": "Looking after this book",
   "percolateDownloadOf": "Download ({size})",
   "@percolateDownloadOf": {
     "placeholders": {
@@ -2077,5 +2077,7 @@
   },
   "nothingToAdd": "Everything left in this series is already on the list.",
   "inviteLinkHere": "Audiobookshelf or Percolate. Invite links work too.",
-  "percolateOrEmail": "or use your email"
+  "percolateOrEmail": "or use your email",
+  "percolateManageBook": "Manage this book",
+  "percolateYourReading": "Your reading"
 }

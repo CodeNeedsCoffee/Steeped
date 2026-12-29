@@ -37,6 +37,9 @@ class PercolateDesk {
   /// Goes to a tab: 0 Home, 1 Library, 2 Together, on its friends if asked.
   void Function(int tab, {bool friends})? show;
 
+  /// Opens the whole player.
+  void Function()? player;
+
   PercolateBook? book(String? id, {String? work}) => books.value
       .where((b) => id != null ? b.id == id : work != null && b.workId == work)
       .firstOrNull;

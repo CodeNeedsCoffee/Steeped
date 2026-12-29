@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:audio_service/audio_service.dart'
+    show AudioProcessingState, PlaybackState;
 import 'package:dio/dio.dart' show CancelToken;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +13,7 @@ import '../settings/state/settings_providers.dart';
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
 import 'percolate_jam.dart';
+import 'percolate_desk.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_reader.dart';
@@ -376,21 +379,28 @@ class _PercolatePlayButtonState extends ConsumerState<PercolatePlayButton> {
 
   Future<void> _play() async {
     setState(() => _busy = true);
+    final player = ref.read(percolatePlayerProvider);
+    final desk = ref.read(percolateDeskProvider);
     await percolateListen(context, ref, widget.book, parts: widget.parts);
+    // on to the player, once it has this book
+    if (player.book.value?.id == widget.book.id) desk.player?.call();
     if (mounted) setState(() => _busy = false);
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ValueListenableBuilder(
-      valueListenable: ref.read(percolatePlayerProvider).book,
-      builder: (context, loaded, _) {
-        if (loaded?.id != widget.book.id) {
+    final player = ref.read(percolatePlayerProvider);
+    return ListenableBuilder(
+      listenable: Listenable.merge([player.book, player.starting]),
+      builder: (context, _) {
+        final starting = _busy || player.starting.value == widget.book.id;
+        if (player.book.value?.id != widget.book.id) {
           return PercolateMainButton(
             icon: Icons.play_arrow,
             label: widget.started ? l10n.percolateResume : l10n.percolateListen,
-            onPressed: _busy ? null : _play,
+            busy: starting,
+            onPressed: starting ? null : _play,
           );
         }
         final handler = ref.read(audioHandlerProvider);
@@ -401,6 +411,7 @@ class _PercolatePlayButtonState extends ConsumerState<PercolatePlayButton> {
             return PercolateMainButton(
               icon: playing ? Icons.pause : Icons.play_arrow,
               label: playing ? l10n.percolatePause : l10n.percolateResume,
+              busy: starting || percolateWaiting(snapshot.data),
               onPressed: () =>
                   unawaited(playing ? handler.pause() : handler.play()),
             );
@@ -410,6 +421,12 @@ class _PercolatePlayButtonState extends ConsumerState<PercolatePlayButton> {
     );
   }
 }
+
+/// Whether sound has been asked for and isn't there yet.
+bool percolateWaiting(PlaybackState? state) =>
+    (state?.playing ?? false) &&
+    (state!.processingState == AudioProcessingState.loading ||
+        state.processingState == AudioProcessingState.buffering);
 
 /// The books whose own play button is on screen now, so the mini player
 /// doesn't show the same book twice.

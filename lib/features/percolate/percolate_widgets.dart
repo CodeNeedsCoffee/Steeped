@@ -550,8 +550,9 @@ Future<void> percolateMenu(
 Future<void> percolateGroups(
   BuildContext context,
   String title,
-  List<(String?, List<PercolateDo>)> groups,
-) => percolateSheet<void>(context, (context) {
+  List<(String?, List<PercolateDo>)> groups, {
+  List<(IconData, String, VoidCallback)> top = const [],
+}) => percolateSheet<void>(context, (context) {
   final shown = [
     for (final g in groups)
       if (g.$2.isNotEmpty) g,
@@ -561,6 +562,27 @@ Future<void> percolateGroups(
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        // what is used most, side by side
+        if (top.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (icon, label, go) in top)
+                  Expanded(
+                    child: PercolateControl(
+                      icon: icon,
+                      label: label,
+                      onTap: () {
+                        Navigator.pop(context);
+                        go();
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
         for (final (i, (name, choices)) in shown.indexed) ...[
           if (name != null)
             Padding(

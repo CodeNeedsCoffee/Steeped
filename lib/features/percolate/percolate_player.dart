@@ -190,12 +190,28 @@ class PercolatePlayer {
     'position_ms': position.inMilliseconds,
   });
 
+  /// The id of a book on its way to playing, for its button to show.
+  final starting = ValueNotifier<String?>(null);
+
   /// [from] starts there instead of where listening stopped.
   Future<void> play(
     PercolateBook next,
     List<PercolateFile> files, {
     Duration? from,
   }) async {
+    starting.value = next.id;
+    try {
+      await _start(next, files, from);
+    } finally {
+      if (starting.value == next.id) starting.value = null;
+    }
+  }
+
+  Future<void> _start(
+    PercolateBook next,
+    List<PercolateFile> files,
+    Duration? from,
+  ) async {
     final local = await _downloads.find(next.id);
     if (local == null && await cellularBlocks(_ref, CellularAction.stream)) {
       // said here, not later by the other kind of server's player

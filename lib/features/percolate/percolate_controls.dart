@@ -68,7 +68,34 @@ class _Place extends ConsumerWidget {
 class _Playing extends ConsumerWidget {
   const _Playing(this.builder);
 
-  final Widget Function(bool playing, VoidCallback toggle) builder;
+  final Widget Function(
+    bool playing,
+    VoidCallback toggle,
+    Widget Function(Widget button) ring,
+  )
+  builder;
+
+  /// Rings the button while the sound is still on its way.
+  Widget _ringed(BuildContext context, bool waiting, Widget child) => Stack(
+    alignment: Alignment.center,
+    children: [
+      child,
+      if (waiting)
+        Positioned.fill(
+          child: IgnorePointer(
+            child: Center(
+              child: AspectRatio(
+                aspectRatio: 1,
+                child: CircularProgressIndicator(
+                  strokeWidth: 3,
+                  semanticsLabel: context.l10n.percolateLoading,
+                ),
+              ),
+            ),
+          ),
+        ),
+    ],
+  );
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -77,10 +104,17 @@ class _Playing extends ConsumerWidget {
       stream: handler.playbackState,
       builder: (context, snapshot) {
         final playing = snapshot.data?.playing ?? false;
-        return builder(playing, () {
+        void toggle() {
           _tick(ref);
           unawaited(playing ? handler.pause() : handler.play());
-        });
+        }
+
+        final waiting = percolateWaiting(snapshot.data);
+        return builder(
+          playing,
+          toggle,
+          (child) => _ringed(context, waiting, child),
+        );
       },
     );
   }
@@ -216,7 +250,7 @@ class PercolateMini extends ConsumerWidget {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 8, 2),
             child: _Playing(
-              (playing, toggle) => Row(
+              (playing, toggle, ring) => Row(
                 children: [
                   Expanded(
                     child: _Now(
@@ -237,17 +271,19 @@ class PercolateMini extends ConsumerWidget {
                       icon: const Icon(Icons.close),
                       onPressed: () => unawaited(player.stop()),
                     ),
-                  IconButton(
-                    tooltip: playing
-                        ? context.l10n.percolatePause
-                        : context.l10n.percolatePlay,
-                    iconSize: 28,
-                    constraints: const BoxConstraints(
-                      minWidth: 48,
-                      minHeight: 48,
+                  ring(
+                    IconButton(
+                      tooltip: playing
+                          ? context.l10n.percolatePause
+                          : context.l10n.percolatePlay,
+                      iconSize: 28,
+                      constraints: const BoxConstraints(
+                        minWidth: 48,
+                        minHeight: 48,
+                      ),
+                      icon: Icon(playing ? Icons.pause : Icons.play_arrow),
+                      onPressed: toggle,
                     ),
-                    icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                    onPressed: toggle,
                   ),
                 ],
               ),
@@ -295,13 +331,17 @@ class PercolatePlayerBar extends ConsumerWidget {
                       const SizedBox(width: 8),
                       _skip(context, ref, back: true),
                       _Playing(
-                        (playing, toggle) => IconButton(
-                          tooltip: playing
-                              ? context.l10n.percolatePause
-                              : context.l10n.percolatePlay,
-                          iconSize: 30,
-                          icon: Icon(playing ? Icons.pause : Icons.play_arrow),
-                          onPressed: toggle,
+                        (playing, toggle, ring) => ring(
+                          IconButton(
+                            tooltip: playing
+                                ? context.l10n.percolatePause
+                                : context.l10n.percolatePlay,
+                            iconSize: 30,
+                            icon: Icon(
+                              playing ? Icons.pause : Icons.play_arrow,
+                            ),
+                            onPressed: toggle,
+                          ),
                         ),
                       ),
                       _skip(context, ref, back: false),
@@ -578,13 +618,30 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
     if (at != null) await _player.seek(at);
   }
 
+  /// Shows on the button itself for a moment that the place was marked.
+  bool _marked = false;
+  bool _marking = false;
+  Timer? _unmark;
+
   Future<void> _bookmark() async {
+    // a second press while the first is on its way marks nothing twice
+    if (_marking) return;
+    _marking = true;
     final l10n = context.l10n;
     try {
       await _player.addBookmark();
-      if (mounted) percolateSay(context, l10n.bookmarkAdded);
-    } on PercolateException {
+      if (mounted) {
+        setState(() => _marked = true);
+        _unmark?.cancel();
+        _unmark = Timer(const Duration(seconds: 3), () {
+          if (mounted) setState(() => _marked = false);
+        });
+        percolateSay(context, l10n.bookmarkAdded);
+      }
+    } catch (_) {
       if (mounted) percolateSay(context, l10n.failedToAddBookmark);
+    } finally {
+      _marking = false;
     }
   }
 
@@ -596,6 +653,7 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
 
   @override
   void dispose() {
+    _unmark?.cancel();
     unawaited(_awake(on: false));
     super.dispose();
   }
@@ -779,14 +837,16 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
                               children: [
                                 _skip(context, ref, back: true, size: 40),
                                 _Playing(
-                                  (playing, toggle) => PercolateRound(
-                                    icon: playing
-                                        ? Icons.pause
-                                        : Icons.play_arrow,
-                                    label: playing
-                                        ? l10n.percolatePause
-                                        : l10n.percolatePlay,
-                                    onPressed: toggle,
+                                  (playing, toggle, ring) => ring(
+                                    PercolateRound(
+                                      icon: playing
+                                          ? Icons.pause
+                                          : Icons.play_arrow,
+                                      label: playing
+                                          ? l10n.percolatePause
+                                          : l10n.percolatePlay,
+                                      onPressed: toggle,
+                                    ),
                                   ),
                                 ),
                                 _skip(context, ref, back: false, size: 40),
@@ -825,8 +885,12 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
                                   child: together
                                       ? _Chat(jam: jam)
                                       : PercolateControl(
-                                          icon: Icons.bookmark_border,
-                                          label: l10n.percolateBookmark,
+                                          icon: _marked
+                                              ? Icons.bookmark
+                                              : Icons.bookmark_border,
+                                          label: _marked
+                                              ? l10n.percolateBookmarked
+                                              : l10n.percolateBookmark,
                                           semantics:
                                               l10n.addBookmarkAtCurrentPosition,
                                           onTap: _bookmark,

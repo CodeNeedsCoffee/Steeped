@@ -1,4 +1,6 @@
+import 'package:audio_service/audio_service.dart';
 import 'package:dio/dio.dart';
+import 'package:steeped/features/percolate/percolate_controls.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,7 +8,10 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_book.dart';
+import 'package:steeped/features/percolate/percolate_covers.dart';
+import 'package:steeped/features/percolate/percolate_desk.dart';
 import 'package:steeped/features/percolate/percolate_history.dart';
+import 'package:steeped/features/percolate/percolate_library.dart';
 import 'package:steeped/features/percolate/percolate_jam.dart';
 import 'package:steeped/features/percolate/percolate_providers.dart';
 import 'package:steeped/features/percolate/percolate_screen.dart';
@@ -143,6 +148,121 @@ void main() {
       'subject_id': 'a',
       'reason': 'Chapter 2 is silent',
     });
+  });
+
+  testWidgets('a search also finds series, authors and narrators', (
+    tester,
+  ) async {
+    final api = fakeApi(FakeServer(const {}));
+    await tester.pumpWidget(
+      app(
+        Scaffold(
+          body: PercolateLibrary(
+            api: api,
+            books: [
+              const PercolateBook(
+                id: 'a',
+                title: 'Low Water',
+                authors: 'Ines Harrow',
+                series: 'Tidewater',
+                narrators: 'Jonah Vell',
+              ),
+            ],
+            downloaded: const {},
+            onOpen: (_) {},
+            searching: true,
+          ),
+        ),
+        api: api,
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Narrators'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'jonah');
+    await tester.pumpAndSettle();
+    expect(find.text('Narrators'), findsOneWidget);
+    expect(find.text('Jonah Vell'), findsOneWidget);
+    expect(find.text('Ines Harrow'), findsNothing);
+  });
+
+  testWidgets('the cover of the book that is playing opens the player', (
+    tester,
+  ) async {
+    const playing = PercolateBook(
+      id: 'a',
+      title: 'Low Water',
+      authors: 'Ines',
+      hasAudio: true,
+    );
+    final api = fakeApi(
+      FakeServer({
+        '/rest/v1/books': [
+          {'title': 'Low Water', 'owner_id': 'them'},
+        ],
+        '/rest/v1/rpc/book_age': <Object>[],
+      }),
+    );
+    var opened = 0;
+    await tester.pumpWidget(
+      app(
+        PercolateBookScreen(api: api, book: playing),
+        api: api,
+        player: (ref) => FakePlayer(ref, now: playing),
+      ),
+    );
+    await tester.pumpAndSettle();
+    ProviderScope.containerOf(
+      tester.element(find.byType(PercolateBookScreen)),
+    ).read(percolateDeskProvider).player = () =>
+        opened++;
+    await tester.tap(find.byType(PercolateCover).first);
+    expect(opened, 1);
+  });
+
+  testWidgets('the player rings its button while the sound is on its way, '
+      'and its bookmark button says it marked the place', (tester) async {
+    const playing = PercolateBook(
+      id: 'a',
+      title: 'Low Water',
+      authors: 'Ines',
+      hasAudio: true,
+    );
+    final server = FakeServer(const {});
+    final api = fakeApi(server);
+    final audio = FakeAudio(playing: true);
+    await tester.pumpWidget(
+      app(
+        PercolatePlayerScreen(onBook: (_) {}),
+        api: api,
+        audio: audio,
+        player: (ref) => FakePlayer(ref, now: playing),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    audio.playbackState.add(
+      audio.playbackState.value.copyWith(
+        processingState: AudioProcessingState.buffering,
+      ),
+    );
+    await tester.pump();
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    audio.playbackState.add(
+      audio.playbackState.value.copyWith(
+        processingState: AudioProcessingState.ready,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.ensureVisible(find.text('Bookmark'));
+    await tester.tap(find.text('Bookmark'));
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Bookmarked'), findsOneWidget);
+    expect(server.changes.single.path, '/rest/v1/bookmarks');
+    await tester.pump(const Duration(seconds: 3));
+    await tester.pumpAndSettle();
+    expect(find.text('Bookmarked'), findsNothing);
   });
 
   testWidgets('history lists what was listened to, and can be erased', (

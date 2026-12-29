@@ -3638,6 +3638,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'Friends can see the book you’re playing and join you';
 
   @override
+  String get percolateBookmarked => 'Bookmarked';
+
+  @override
+  String get percolateNarrators => 'Narrators';
+
+  @override
   String get percolateNarrator => 'Narrator';
 
   @override
@@ -3864,13 +3870,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get percolateForYou => 'For you';
-
-  @override
   String get percolateWithOthers => 'With others';
-
-  @override
-  String get percolateLookingAfter => 'Looking after this book';
 
   @override
   String percolateDownloadOf(String size) {
@@ -4101,4 +4101,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateOrEmail => 'or use your email';
+
+  @override
+  String get percolateManageBook => 'Manage this book';
+
+  @override
+  String get percolateYourReading => 'Your reading';
 }

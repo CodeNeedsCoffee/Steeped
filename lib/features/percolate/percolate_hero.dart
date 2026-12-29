@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
+import 'percolate_desk.dart';
+import 'percolate_player.dart';
 import 'percolate_widgets.dart';
 
 /// The book in hand, one tap from carrying on.
@@ -110,7 +112,12 @@ class PercolateHero extends ConsumerWidget {
               ),
             );
             return InkWell(
-              onTap: onOpen,
+              // the book in the player opens the player
+              onTap: () {
+                final playing = ref.read(percolatePlayerProvider).book.value;
+                final open = ref.read(percolateDeskProvider).player;
+                playing?.id == book.id && open != null ? open() : onOpen();
+              },
               child: LayoutBuilder(
                 builder: (context, box) => box.maxWidth > 480 && !stacked
                     ? Row(

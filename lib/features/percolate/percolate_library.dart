@@ -550,6 +550,46 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
     ];
   }
 
+  /// Under a search's books, the series, authors and narrators it names.
+  List<Widget> _alsoFound(List<PercolateBook> books) {
+    final l10n = context.l10n;
+    final q = _search.trim().toLowerCase();
+    final series = percolateGathered(books, series: true);
+    final authors = percolateGathered(books, series: false);
+    final narrators = <String, List<PercolateBook>>{};
+    for (final b in books) {
+      for (final name in b.narrators.split(', ')) {
+        if (name.isNotEmpty) narrators.putIfAbsent(name, () => []).add(b);
+      }
+    }
+    return [
+      for (final (heading, groups, isSeries) in [
+        (l10n.percolateSeries, series, true),
+        (l10n.percolateAuthors, authors, false),
+        (l10n.percolateNarrators, narrators, false),
+      ])
+        if ([
+              for (final e in groups.entries)
+                if (e.key.toLowerCase().contains(q)) e,
+            ]
+            case final found when found.isNotEmpty) ...[
+          SliverToBoxAdapter(child: PercolateHeading(heading)),
+          PercolateSliverRows(
+            count: found.length,
+            row: (i) {
+              final MapEntry(:key, :value) = found[i];
+              return PercolateRow(
+                leading: PercolateAvatar(key),
+                title: key,
+                subtitle: l10n.percolateBookCount(value.length),
+                onTap: () => _openGroup(key, value, series: isSeries),
+              );
+            },
+          ),
+        ],
+    ];
+  }
+
   /// Whether something is typed in the search field.
   bool get _looking => widget.searching && _search.trim().isNotEmpty;
 
@@ -680,7 +720,10 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
           if (kind != PercolateKind.books && kind != PercolateKind.comics)
             SliverPadding(padding: EdgeInsets.only(top: bookcase ? 0 : 12)),
           ...switch (kind) {
-            PercolateKind.books => _books(books),
+            PercolateKind.books => [
+              ..._books(books),
+              if (_looking && !widget.offline) ..._alsoFound(books),
+            ],
             PercolateKind.comics => _books(comics),
             PercolateKind.series => _gathered(
               percolateGathered(searched, series: true),
