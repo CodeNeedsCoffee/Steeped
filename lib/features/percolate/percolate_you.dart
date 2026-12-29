@@ -31,7 +31,7 @@ import 'percolate_upload.dart';
 import 'percolate_widgets.dart';
 
 /// Everything that is mine: stats, downloads, sharing and settings.
-class PercolateYouScreen extends ConsumerWidget {
+class PercolateYouScreen extends ConsumerStatefulWidget {
   const PercolateYouScreen({
     required this.api,
     required this.name,
@@ -60,7 +60,18 @@ class PercolateYouScreen extends ConsumerWidget {
   final VoidCallback onDelete;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PercolateYouScreen> createState() => _PercolateYouScreenState();
+}
+
+class _PercolateYouScreenState extends ConsumerState<PercolateYouScreen> {
+  /// Which of the two tabs is open.
+  bool _settings = false;
+
+  PercolateApi get api => widget.api;
+  String get name => widget.name;
+
+  @override
+  Widget build(BuildContext context) {
     final l10n = context.l10n;
     Widget row(String title, Widget page, [String detail = '']) => PercolateRow(
       title: title,
@@ -93,94 +104,131 @@ class PercolateYouScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  if (api.hasToBeRead ?? false)
-                    row(
-                      l10n.percolateToBeRead,
-                      PercolateListScreen.toBeRead(api: api),
-                    ),
-                  row(
-                    l10n.percolateStats,
-                    PercolateStatsScreen(api: api),
-                    streak == 0 ? '' : l10n.percolateDayStreak(streak),
-                  ),
-                  row(l10n.percolateHistory, PercolateHistoryScreen(api: api)),
-                  row(
-                    l10n.percolateDownloads,
-                    const PercolateDownloadsScreen(),
-                    downloads == 0 ? '' : l10n.percolateBookCount(downloads),
-                  ),
-                  row(l10n.percolateShelves, PercolateShelvesScreen(api: api)),
-                  row(
-                    l10n.percolateReleases,
-                    PercolateReleasesScreen(api: api),
-                  ),
-                  row(l10n.percolateSharing, PercolateSharingScreen(api: api)),
-                  row(l10n.percolateInvites, PercolateInvitesScreen(api: api)),
-                  row(
-                    l10n.percolateGuardian,
-                    PercolateGuardianScreen(api: api),
-                  ),
-                  if (reports)
-                    row(
-                      l10n.percolateReports,
-                      PercolateReportsScreen(api: api),
-                    ),
-                  if (mayUpload)
-                    row(l10n.percolateUpload, PercolateUploadScreen(api: api)),
-                  row(
-                    l10n.percolateDeletedBooks,
-                    PercolateDeletedScreen(api: api),
-                  ),
                 ],
               ),
-              PercolateHeading(l10n.settings),
-              PercolateRows(
-                children: [
-                  row(l10n.appearance, const AppearanceScreen()),
-                  row(
-                    l10n.percolateDeviceSettings,
-                    const SettingsScreen(deviceOnly: true),
-                  ),
-                  row(l10n.percolateSync, const PercolateSyncScreen()),
-                  row(
-                    l10n.percolateAlerts,
-                    PercolateAlertsScreen(
-                      api: api,
-                      push: ref.read(percolatePushProvider),
-                    ),
-                  ),
-                  row(l10n.percolateEreaders, PercolateReadersScreen(api: api)),
-                  row(l10n.percolatePrivacy, PercolatePrivacyScreen(api: api)),
-                  row(
-                    l10n.percolateSecurity,
-                    PercolateSecurityScreen(api: api),
-                  ),
-                  PercolateRow(
-                    title: l10n.percolateAccounts,
-                    bold: false,
-                    onTap: () =>
-                        percolateOpen(context, const PercolateAccountsScreen()),
-                    trailing: Text(api.server?.name ?? ''),
-                  ),
-                  PercolateRow(
-                    title: l10n.percolateSignOut,
-                    bold: false,
-                    onTap: () {
-                      Navigator.pop(context);
-                      onSignOut();
-                    },
-                  ),
-                  PercolateRow(
-                    title: l10n.percolateDeleteAccount,
-                    bold: false,
-                    danger: true,
-                    onTap: () {
-                      Navigator.pop(context);
-                      onDelete();
-                    },
-                  ),
-                ],
+              PercolateSeg<bool>(
+                values: [(false, l10n.percolateLibrary), (true, l10n.settings)],
+                selected: _settings,
+                onSelected: (v) => setState(() => _settings = v),
               ),
+              if (!_settings)
+                PercolateRows(
+                  children: [
+                    row(
+                      l10n.percolateStats,
+                      PercolateStatsScreen(api: api),
+                      widget.streak == 0
+                          ? ''
+                          : l10n.percolateDayStreak(widget.streak),
+                    ),
+                    if (api.hasToBeRead ?? false)
+                      row(
+                        l10n.percolateToBeRead,
+                        PercolateListScreen.toBeRead(api: api),
+                      ),
+                    row(
+                      l10n.percolateHistory,
+                      PercolateHistoryScreen(api: api),
+                    ),
+                    row(
+                      l10n.percolateDownloads,
+                      const PercolateDownloadsScreen(),
+                      widget.downloads == 0
+                          ? ''
+                          : l10n.percolateBookCount(widget.downloads),
+                    ),
+                    row(
+                      l10n.percolateShelves,
+                      PercolateShelvesScreen(api: api),
+                    ),
+                    row(
+                      l10n.percolateReleases,
+                      PercolateReleasesScreen(api: api),
+                    ),
+                    row(
+                      l10n.percolateSharing,
+                      PercolateSharingScreen(api: api),
+                    ),
+                    row(
+                      l10n.percolateInvites,
+                      PercolateInvitesScreen(api: api),
+                    ),
+                    row(
+                      l10n.percolateGuardian,
+                      PercolateGuardianScreen(api: api),
+                    ),
+                    if (widget.reports)
+                      row(
+                        l10n.percolateReports,
+                        PercolateReportsScreen(api: api),
+                      ),
+                    if (widget.mayUpload)
+                      row(
+                        l10n.percolateUpload,
+                        PercolateUploadScreen(api: api),
+                      ),
+                    row(
+                      l10n.percolateDeletedBooks,
+                      PercolateDeletedScreen(api: api),
+                    ),
+                  ],
+                )
+              else
+                PercolateRows(
+                  children: [
+                    row(l10n.appearance, const AppearanceScreen()),
+                    row(
+                      l10n.percolateDeviceSettings,
+                      const SettingsScreen(deviceOnly: true),
+                    ),
+                    row(l10n.percolateSync, const PercolateSyncScreen()),
+                    row(
+                      l10n.percolateAlerts,
+                      PercolateAlertsScreen(
+                        api: api,
+                        push: ref.read(percolatePushProvider),
+                      ),
+                    ),
+                    row(
+                      l10n.percolateEreaders,
+                      PercolateReadersScreen(api: api),
+                    ),
+                    row(
+                      l10n.percolatePrivacy,
+                      PercolatePrivacyScreen(api: api),
+                    ),
+                    row(
+                      l10n.percolateSecurity,
+                      PercolateSecurityScreen(api: api),
+                    ),
+                    PercolateRow(
+                      title: l10n.percolateAccounts,
+                      bold: false,
+                      onTap: () => percolateOpen(
+                        context,
+                        const PercolateAccountsScreen(),
+                      ),
+                      trailing: Text(api.server?.name ?? ''),
+                    ),
+                    PercolateRow(
+                      title: l10n.percolateSignOut,
+                      bold: false,
+                      onTap: () {
+                        Navigator.pop(context);
+                        widget.onSignOut();
+                      },
+                    ),
+                    PercolateRow(
+                      title: l10n.percolateDeleteAccount,
+                      bold: false,
+                      danger: true,
+                      onTap: () {
+                        Navigator.pop(context);
+                        widget.onDelete();
+                      },
+                    ),
+                  ],
+                ),
             ],
           ),
         ),

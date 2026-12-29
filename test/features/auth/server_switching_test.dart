@@ -301,6 +301,8 @@ void main() {
     Future<void> openList() async {
       await tester.tap(find.byTooltip('You'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
       await tester.scrollUntilVisible(
         find.text('Servers and accounts'),
         300,

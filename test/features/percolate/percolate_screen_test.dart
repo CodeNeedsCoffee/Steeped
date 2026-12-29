@@ -81,6 +81,8 @@ void main() {
     Future<void> ask() async {
       await tester.tap(find.text('You'));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('Settings'));
+      await tester.pumpAndSettle();
       // the page is longer than the window
       await tester.scrollUntilVisible(
         find.text('Delete account'),
