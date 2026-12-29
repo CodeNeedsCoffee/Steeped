@@ -119,6 +119,45 @@ extension PercolateListsApi on PercolateApi {
   Future<void> setShelfScope(String id, String scope) =>
       _write('PATCH', 'playlists?id=eq.$id', {'scope': scope});
 
+  /// Who sees my to-be-read list, which may not have been made yet.
+  Future<void> setToBeReadScope(PercolateShelf? list, String scope) =>
+      list != null
+      ? setShelfScope(list.id, scope)
+      : _write('POST', 'playlists', {
+          'user_id': _me,
+          // the name the server gives it
+          'name': 'To be read',
+          'kind': 'tbr',
+          'scope': scope,
+        });
+
+  /// Who sees my Read shelf; null on a server that can't share it.
+  Future<String?> readScope() async {
+    try {
+      final rows = await _rows(
+        'privacy_settings?select=read_scope&user_id=eq.$_me',
+      );
+      return (rows.firstOrNull?['read_scope'] as String?) ?? 'private';
+    } on PercolateException catch (e) {
+      if (e.status != 400) rethrow;
+      return null;
+    }
+  }
+
+  /// The books [person] has finished that I may see, latest first.
+  Future<List<String>> finishedBooks(String person) async {
+    try {
+      final rows = await _rpc('finished_books', {'p_user': person});
+      return [
+        if (rows is List)
+          for (final r in rows) (r as Map)['book_id'] as String,
+      ];
+    } on PercolateException catch (e) {
+      if (e.status != 404) rethrow;
+      return const [];
+    }
+  }
+
   Future<void> setOnShelf(PercolateShelf shelf, String book, bool on) =>
       on ? putOnShelf(shelf.id, book, shelf.next) : _takeOff(shelf.id, book);
 

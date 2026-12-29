@@ -23,6 +23,37 @@ String percolateScopeName(AppLocalizations l10n, String scope) =>
       _ => l10n.percolateScopeMe,
     };
 
+/// Asks who should see a list; null when nothing is chosen.
+Future<String?> percolatePickScope(BuildContext context, String current) {
+  final l10n = context.l10n;
+  return percolatePick<String>(
+    context,
+    [
+      for (final v in const ['private', 'friends', 'public'])
+        (v, percolateScopeName(l10n, v)),
+    ],
+    current: current,
+    title: l10n.percolateWhoCanSee,
+  );
+}
+
+/// A list's row button: who sees it now, and a tap to change that.
+class PercolateScopeButton extends StatelessWidget {
+  const PercolateScopeButton(this.scope, {required this.onPicked, super.key});
+
+  final String scope;
+  final void Function(String) onPicked;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    onPressed: () async {
+      final next = await percolatePickScope(context, scope);
+      if (next != null && next != scope) onPicked(next);
+    },
+    child: Text(percolateScopeName(context.l10n, scope)),
+  );
+}
+
 typedef _Act = Future<void> Function(Future<void> Function());
 
 /// One of my lists on a page of its own: a shelf, or what I mean to read next.
@@ -235,16 +266,7 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
   }
 
   Future<void> _share(PercolateShelf shelf) async {
-    final l10n = context.l10n;
-    final scope = await percolatePick<String>(
-      context,
-      [
-        for (final v in const ['private', 'friends', 'public'])
-          (v, percolateScopeName(l10n, v)),
-      ],
-      current: shelf.scope,
-      title: l10n.percolateWhoCanSee,
-    );
+    final scope = await percolatePickScope(context, shelf.scope);
     if (scope != null) await _change(() => api.setShelfScope(shelf.id, scope));
   }
 

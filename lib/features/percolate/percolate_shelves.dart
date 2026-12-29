@@ -20,11 +20,14 @@ class PercolateShelvesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return PercolatePage<(List<PercolateShelf>, List<PercolateReading>)>(
+    return PercolatePage<
+      (List<PercolateShelf>, List<PercolateReading>, String?)
+    >(
       title: l10n.percolateShelves,
-      load: () async => (await api.lists(), await api.myReading()),
+      load: () async =>
+          (await api.lists(), await api.myReading(), await api.readScope()),
       builder: (context, data, act) {
-        final (lists, reading) = data;
+        final (lists, reading, readScope) = data;
         final read = reading.where((r) => r.finished).length;
         final shelves = [
           for (final s in lists)
@@ -36,10 +39,6 @@ class PercolateShelvesScreen extends StatelessWidget {
           await act(() async {});
         }
 
-        String about(int books, String scope) => [
-          l10n.percolateBookCount(books),
-          percolateScopeName(l10n, scope),
-        ].join(' · ');
         return [
           PercolateRows(
             children: [
@@ -47,9 +46,11 @@ class PercolateShelvesScreen extends StatelessWidget {
                 PercolateRow(
                   leading: const Icon(Icons.bookmark_outline),
                   title: l10n.percolateToBeRead,
-                  subtitle: about(
-                    next?.books.length ?? 0,
+                  subtitle: l10n.percolateBookCount(next?.books.length ?? 0),
+                  trailing: PercolateScopeButton(
                     next?.scope ?? 'private',
+                    onPicked: (scope) =>
+                        act(() => api.setToBeReadScope(next, scope)),
                   ),
                   onTap: () => open(PercolateListScreen.toBeRead(api: api)),
                 ),
@@ -58,13 +59,26 @@ class PercolateShelvesScreen extends StatelessWidget {
                 leading: const Icon(Icons.check),
                 title: l10n.percolateReadShelf,
                 subtitle: l10n.percolateBookCount(read),
+                trailing: readScope == null
+                    ? null
+                    : PercolateScopeButton(
+                        readScope,
+                        onPicked: (scope) => act(
+                          () => api.setSharingChoice('read_scope', scope),
+                        ),
+                      ),
                 onTap: () => open(PercolateReadScreen(api: api)),
               ),
               for (final s in shelves)
                 PercolateRow(
                   leading: percolateShelfIcon(s.icon),
                   title: s.name,
-                  subtitle: about(s.books.length, s.scope),
+                  subtitle: l10n.percolateBookCount(s.books.length),
+                  trailing: PercolateScopeButton(
+                    s.scope,
+                    onPicked: (scope) =>
+                        act(() => api.setShelfScope(s.id, scope)),
+                  ),
                   onTap: () =>
                       open(PercolateListScreen.shelf(api: api, id: s.id)),
                 ),

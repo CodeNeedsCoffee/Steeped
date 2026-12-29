@@ -1,12 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../core/storage/app_database.dart';
 import '../../l10n/l10n.dart';
 import '../../core/utils/format_duration.dart';
 import 'percolate_api.dart';
 import 'percolate_desk.dart';
+import 'percolate_list.dart';
 import 'percolate_privacy.dart';
 import 'percolate_reviews.dart';
+import 'percolate_shelves.dart';
 import 'percolate_shelf_icons.dart';
 import 'percolate_widgets.dart';
 
@@ -85,6 +91,8 @@ typedef _Page = ({
   List<(String, String)> wishes,
   Map<String, String> titles,
   PercolateFriend? friendship,
+  List<String> read,
+  String? readScope,
 });
 
 /// Someone's page: who they are, how much they've read, and what they share.
@@ -121,6 +129,8 @@ class PercolateProfileScreen extends StatelessWidget {
         friendship: _mine
             ? null
             : (await api.friends()).where((f) => f.id == person).firstOrNull,
+        read: await api.finishedBooks(person),
+        readScope: _mine ? await api.readScope() : null,
       ),
       builder: (context, data, act) {
         final card = data.card;
@@ -135,6 +145,50 @@ class PercolateProfileScreen extends StatelessWidget {
         final reviews = hidden.contains('reviews')
             ? const <(String, double, String, bool)>[]
             : data.reviews;
+        final toBeRead = shelves.where((s) => s.toBeRead).firstOrNull;
+        final named = [
+          for (final s in shelves)
+            if (!s.toBeRead) s,
+        ];
+        // books I can't open stay out
+        List<String> known(List<String> ids) => [
+          for (final id in ids)
+            if (data.titles.containsKey(id)) id,
+        ];
+        final read = hidden.contains('shelves')
+            ? const <String>[]
+            : known(data.read);
+        // mine are listed even while empty, so who sees them can be set
+        final showToBeRead =
+            !hidden.contains('shelves') &&
+            (toBeRead != null || (_mine && (api.hasToBeRead ?? false)));
+        final showRead =
+            !hidden.contains('shelves') && (_mine || read.isNotEmpty);
+        Future<void> open(Widget page) async {
+          await percolateOpen(context, page);
+          await act(() async {});
+        }
+
+        Widget shelf({
+          required Widget leading,
+          required String title,
+          required List<String> books,
+          String? scope,
+          void Function(String)? onScope,
+          Widget? page,
+        }) => PercolateRow(
+          leading: leading,
+          title: title,
+          subtitle: l10n.percolateBookCount(books.length),
+          trailing: _mine && scope != null && onScope != null
+              ? PercolateScopeButton(scope, onPicked: onScope)
+              : null,
+          onTap: () => open(
+            _mine && page != null
+                ? page
+                : PercolateShelfBooks(api: api, title: title, books: books),
+          ),
+        );
         final wishes = hidden.contains('wishes')
             ? const <(String, String)>[]
             : data.wishes;
@@ -230,38 +284,61 @@ class PercolateProfileScreen extends StatelessWidget {
               act: act,
             ),
           if (reading.isEmpty &&
-              shelves.isEmpty &&
+              !showToBeRead &&
+              !showRead &&
+              named.isEmpty &&
               reviews.isEmpty &&
               wishes.isEmpty)
             PercolateNote(l10n.percolateNothingShared),
-          if (reading.isNotEmpty) ...[
-            PercolateHeading(l10n.percolateReadingNow),
-            PercolateRows(
-              children: [
-                for (final r in reading)
-                  PercolateRow(
-                    title: data.titles[r.book] ?? r.title,
-                    onTap: percolateOpensBook(context, api, id: r.book),
-                    below: PercolateProgress(r.percent),
-                    trailing: Text(l10n.percolatePercent(r.percent.round())),
-                  ),
-              ],
+          if (reading.isNotEmpty)
+            _Folding(
+              title: l10n.percolateReadingNow,
+              count: reading.length,
+              child: PercolateRows(
+                children: [
+                  for (final r in reading)
+                    PercolateRow(
+                      title: data.titles[r.book] ?? r.title,
+                      onTap: percolateOpensBook(context, api, id: r.book),
+                      below: PercolateProgress(r.percent),
+                      trailing: Text(l10n.percolatePercent(r.percent.round())),
+                    ),
+                ],
+              ),
             ),
-          ],
-          if (shelves.isNotEmpty) ...[
+          if (showToBeRead || showRead || named.isNotEmpty) ...[
             PercolateHeading(l10n.percolateShelves),
             PercolateRows(
               children: [
-                for (final s in shelves)
-                  PercolateRow(
-                    leading: s.toBeRead
-                        ? const Icon(Icons.bookmark_outline)
-                        : percolateShelfIcon(s.icon),
-                    title: s.toBeRead ? l10n.percolateToBeRead : s.name,
-                    // books I can't open stay unnamed
-                    subtitle: [
-                      for (final id in s.books) ?data.titles[id],
-                    ].join(', '),
+                if (showToBeRead)
+                  shelf(
+                    leading: const Icon(Icons.bookmark_outline),
+                    title: l10n.percolateToBeRead,
+                    books: known(toBeRead?.books ?? const []),
+                    scope: toBeRead?.scope ?? 'private',
+                    onScope: (scope) =>
+                        act(() => api.setToBeReadScope(toBeRead, scope)),
+                    page: PercolateListScreen.toBeRead(api: api),
+                  ),
+                if (showRead)
+                  shelf(
+                    leading: const Icon(Icons.check),
+                    title: l10n.percolateReadShelf,
+                    books: read,
+                    scope: data.readScope,
+                    onScope: (scope) =>
+                        act(() => api.setSharingChoice('read_scope', scope)),
+                    page: PercolateReadScreen(api: api),
+                  ),
+                for (final s in named)
+                  shelf(
+                    leading: percolateShelfIcon(s.icon),
+                    title: s.name,
+                    books: known(s.books),
+                    scope: s.scope,
+                    onScope: (scope) =>
+                        act(() => api.setShelfScope(s.id, scope)),
+                    page: PercolateListScreen.shelf(api: api, id: s.id),
                   ),
               ],
             ),
@@ -295,6 +372,118 @@ class PercolateProfileScreen extends StatelessWidget {
       },
     );
   }
+}
+
+/// Someone else's shelf, or one of mine that has no page of its own.
+class PercolateShelfBooks extends StatelessWidget {
+  const PercolateShelfBooks({
+    required this.api,
+    required this.title,
+    required this.books,
+    super.key,
+  });
+
+  final PercolateApi api;
+  final String title;
+  final List<String> books;
+
+  @override
+  Widget build(BuildContext context) => PercolatePage<List<PercolateBook>>(
+    title: title,
+    load: () async {
+      final all = {for (final b in await api.books()) b.id: b};
+      return [for (final id in books) ?all[id]];
+    },
+    builder: (context, found, act) => [
+      if (found.isEmpty) PercolateNote(context.l10n.percolateShelfEmpty),
+      if (found.isNotEmpty)
+        PercolateRows(
+          children: [
+            for (final b in found)
+              PercolateRow(
+                leading: PercolateThumb(
+                  child: PercolateCover(api: api, book: b, label: false),
+                ),
+                title: b.title,
+                subtitle: b.authors,
+                onTap: percolateOpensBook(context, api, id: b.id),
+              ),
+          ],
+        ),
+    ],
+  );
+}
+
+/// A section under a heading that folds away, and stays as it was left.
+class _Folding extends ConsumerStatefulWidget {
+  const _Folding({
+    required this.title,
+    required this.count,
+    required this.child,
+  });
+
+  final String title;
+  final int count;
+  final Widget child;
+
+  @override
+  ConsumerState<_Folding> createState() => _FoldingState();
+}
+
+class _FoldingState extends ConsumerState<_Folding> {
+  static const _key = 'percolate_profile_reading_closed';
+  bool _open = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_read());
+  }
+
+  Future<void> _read() async {
+    final db = ref.read(appDatabaseProvider);
+    final row = await (db.select(
+      db.keyValueEntries,
+    )..where((t) => t.key.equals(_key))).getSingleOrNull();
+    if (row?.value == 'yes' && mounted) setState(() => _open = false);
+  }
+
+  Future<void> _toggle() async {
+    setState(() => _open = !_open);
+    final db = ref.read(appDatabaseProvider);
+    await db
+        .into(db.keyValueEntries)
+        .insertOnConflictUpdate(
+          KeyValueEntriesCompanion.insert(
+            key: _key,
+            value: _open ? 'no' : 'yes',
+          ),
+        );
+  }
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Semantics(
+        expanded: _open,
+        child: InkWell(
+          onTap: _toggle,
+          child: Row(
+            children: [
+              Expanded(child: PercolateHeading(widget.title)),
+              Text('${widget.count}', style: percolateSoft(context)),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                child: Icon(_open ? Icons.expand_more : Icons.chevron_right),
+              ),
+            ],
+          ),
+        ),
+      ),
+      if (_open) widget.child,
+    ],
+  );
 }
 
 class _Number extends StatelessWidget {

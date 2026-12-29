@@ -74,4 +74,94 @@ void main() {
     expect(saved['profile_hidden'], ['reading']);
     expect(saved['bio'], 'Dragons, mostly.');
   });
+
+  testWidgets('Reading now folds, and finished books are left out of it', (
+    tester,
+  ) async {
+    final server = FakeServer({
+      '/rest/v1/rpc/profile_card': card(),
+      '/rest/v1/progress': [
+        {
+          'user_id': 'me',
+          'book_id': 'a',
+          'percent': 40,
+          'finished_at': null,
+          'works': {'title': 'Halfway there'},
+        },
+        {
+          'user_id': 'me',
+          'book_id': 'b',
+          'percent': 100,
+          'finished_at': null,
+          'works': {'title': 'At the end'},
+        },
+        {
+          'user_id': 'me',
+          'book_id': 'c',
+          'percent': 30,
+          'finished_at': '2026-05-01T00:00:00Z',
+          'works': {'title': 'Marked done'},
+        },
+      ],
+    });
+    await tester.pumpWidget(
+      app(
+        PercolateProfileScreen(
+          api: fakeApi(server),
+          person: 'me',
+          name: 'Kira',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('At the end'), findsNothing);
+    expect(find.text('Marked done'), findsNothing);
+    await tester.scrollUntilVisible(
+      find.text('Reading now'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Halfway there'), findsOneWidget);
+    await tester.tap(find.text('Reading now'));
+    await tester.pumpAndSettle();
+    expect(find.text('Halfway there'), findsNothing);
+  });
+
+  testWidgets('the Read shelf is listed, with its own choice of who sees it', (
+    tester,
+  ) async {
+    final server = FakeServer({
+      '/rest/v1/rpc/profile_card': card(),
+      '/rest/v1/privacy_settings': [
+        {'read_scope': 'private'},
+      ],
+    });
+    await tester.pumpWidget(
+      app(
+        PercolateProfileScreen(
+          api: fakeApi(server),
+          person: 'me',
+          name: 'Kira',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Read'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Only me').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+
+    expect(server.last('POST', '/rest/v1/privacy_settings').body, {
+      'user_id': 'me',
+      'read_scope': 'friends',
+    });
+  });
 }
