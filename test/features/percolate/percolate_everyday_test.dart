@@ -177,6 +177,9 @@ void main() {
 
       await tester.drag(find.text('Emma'), const Offset(-800, 0));
       await tester.pumpAndSettle();
+      // the request leaves after the row has closed up, with no frame to wait on
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle(); // the message with Undo slides in
       expect(server.last('POST', '/rest/v1/rpc/to_be_read').body, {
         'p_book': 'b',
         'p_on': false,

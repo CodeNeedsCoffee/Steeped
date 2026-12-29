@@ -1,5 +1,6 @@
 import 'dart:math' show max, min;
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/theme/bookcase.dart';
@@ -118,11 +119,17 @@ class PercolateCover extends StatelessWidget {
   Widget build(BuildContext context) {
     final none = PercolateNoCover(title: book.title, label: label);
     if (api.server == null) return none;
-    Widget image(BoxFit fit, {Color? shade}) => Image.network(
-      api.coverUrl(book.id),
-      headers: api.authHeaders,
-      // one size for every use, so it is read from the server once
-      cacheWidth: 640,
+    // kept on the phone, so scrolling back doesn't fetch it again; one decoded
+    // size for every use
+    final picture = ResizeImage(
+      CachedNetworkImageProvider(
+        api.coverUrl(book.id),
+        headers: api.authHeaders,
+      ),
+      width: 640,
+    );
+    Widget image(BoxFit fit, {Color? shade}) => Image(
+      image: picture,
       fit: fit,
       color: shade,
       colorBlendMode: BlendMode.srcATop,
