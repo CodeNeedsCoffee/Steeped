@@ -267,6 +267,62 @@ class PercolateDownloads {
     if (await folder.exists()) await folder.delete(recursive: true);
   }
 
+  /// The library as last read, kept with the account's downloads so signing
+  /// out removes it too. It is what the app shows while it asks again.
+  Future<List<PercolateBook>> keptLibrary() async {
+    try {
+      final file = File('${(await _root()).path}/library.json');
+      final j = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      if (j['user'] != _api.session?.userId) return const [];
+      return [
+        for (final b in j['books'] as List)
+          PercolateBook.fromJson(b as Map<String, dynamic>),
+      ]..sort(PercolateBook.inOrder);
+    } catch (_) {
+      return const []; // never kept, or unreadable: the server has it
+    }
+  }
+
+  Future<void> keepLibrary(List<Object?> rows) async {
+    final user = _api.session?.userId;
+    if (user == null) return;
+    try {
+      final root = await _root();
+      await root.create(recursive: true);
+      final part = File('${root.path}/library.json.part');
+      await part.writeAsString(jsonEncode({'user': user, 'books': rows}));
+      await part.rename('${root.path}/library.json');
+    } catch (_) {
+      // only makes the next start slower
+    }
+  }
+
+  /// The server's answers behind Home, as last read, so it opens filled in.
+  Future<Map<String, Object?>> keptHome() async {
+    try {
+      final file = File('${(await _root()).path}/home.json');
+      final j = jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+      if (j['user'] != _api.session?.userId) return const {};
+      return j['answers'] as Map<String, dynamic>;
+    } catch (_) {
+      return const {};
+    }
+  }
+
+  Future<void> keepHome(Map<String, Object?> answers) async {
+    final user = _api.session?.userId;
+    if (user == null) return;
+    try {
+      final root = await _root();
+      await root.create(recursive: true);
+      final part = File('${root.path}/home.json.part');
+      await part.writeAsString(jsonEncode({'user': user, 'answers': answers}));
+      await part.rename('${root.path}/home.json');
+    } catch (_) {
+      // only makes the next start slower
+    }
+  }
+
   Future<void> removeAll() async {
     final root = await _root();
     if (await root.exists()) await root.delete(recursive: true);

@@ -485,7 +485,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
       if (shown.isEmpty)
         _note(narrowed ? l10n.percolateNoMatches : l10n.percolateNoBooks)
       else if (_asList)
-        _rows([for (final b in shown) _row(b)])
+        PercolateSliverRows(count: shown.length, row: (i) => _row(shown[i]))
       else
         PercolateGrid(
           count: shown.length,
@@ -506,7 +506,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
   }
 
   Widget _rows(List<Widget> rows) =>
-      SliverToBoxAdapter(child: PercolateRows(children: rows));
+      PercolateSliverRows(count: rows.length, row: (i) => rows[i]);
 
   List<Widget> _gathered(Map<String, List<PercolateBook>> groups, bool series) {
     final l10n = context.l10n;
@@ -535,15 +535,18 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
       ];
     }
     return [
-      _rows([
-        for (final MapEntry(:key, :value) in all)
-          PercolateRow(
+      PercolateSliverRows(
+        count: all.length,
+        row: (i) {
+          final MapEntry(:key, :value) = all[i];
+          return PercolateRow(
             leading: PercolateAvatar(key),
             title: key,
             subtitle: l10n.percolateBookCount(value.length),
             onTap: () => _openGroup(key, value),
-          ),
-      ]),
+          );
+        },
+      ),
     ];
   }
 
@@ -662,7 +665,6 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
             ),
           )
         else ...[
-          if (widget.offline) _note(l10n.percolateOfflineLibrary),
           SliverToBoxAdapter(
             child: _Recessed(
               child: PercolateKinds(

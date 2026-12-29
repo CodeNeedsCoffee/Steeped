@@ -311,7 +311,8 @@ void main() {
 
   group('the library', () {
     test('is read in parts, showing what has come so far', () async {
-      final server = FakeServer();
+      // a server from before it sent the list in one answer
+      final server = FakeServer({'/rest/v1/rpc/my_books': const Refused(404)});
       server.answers['/rest/v1/books'] = (RequestOptions o) {
         final from = int.parse(o.uri.queryParameters['offset']!);
         return [

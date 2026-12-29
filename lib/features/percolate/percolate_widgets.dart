@@ -17,8 +17,12 @@ class PercolateLoaded<T> extends StatefulWidget {
     this.onPull,
     this.again,
     this.waiting = const PercolateSkeleton(),
+    this.kept,
     super.key,
   });
+
+  /// What was shown last time, to stand in until the first load is done.
+  final Future<T> Function()? kept;
 
   final Future<T> Function() load;
 
@@ -55,6 +59,9 @@ class _PercolateLoadedState<T> extends State<PercolateLoaded<T>> {
     super.initState();
     widget.again?.addListener(_reload);
     _run(null);
+    widget.kept?.call().then((data) {
+      if (mounted && _data == null) setState(() => _data = data);
+    }, onError: (_) {});
   }
 
   void _reload() => _run(null);

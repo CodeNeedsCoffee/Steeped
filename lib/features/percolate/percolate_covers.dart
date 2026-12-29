@@ -2,6 +2,7 @@ import 'dart:math' show max, min;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_cache_manager/flutter_cache_manager.dart';
 
 import '../../core/theme/bookcase.dart';
 import '../../l10n/l10n.dart';
@@ -99,6 +100,12 @@ class PercolateNoCover extends StatelessWidget {
   }
 }
 
+/// Covers on the phone. The shared cache keeps only 200 pictures, fewer than a
+/// library soon holds, and would then fetch them again while scrolling.
+final percolateCoverCache = CacheManager(
+  Config('percolateCovers', maxNrOfCacheObjects: 1500),
+);
+
 /// A book's cover, whole, with its own colours filling the square around a
 /// tall one. A coloured one stands in when it has none.
 class PercolateCover extends StatelessWidget {
@@ -124,6 +131,7 @@ class PercolateCover extends StatelessWidget {
     final picture = ResizeImage(
       CachedNetworkImageProvider(
         api.coverUrl(book.id),
+        cacheManager: percolateCoverCache,
         headers: api.authHeaders,
       ),
       width: 640,

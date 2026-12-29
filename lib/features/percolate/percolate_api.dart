@@ -1,10 +1,13 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
 
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart' show ValueNotifier;
 
 import 'percolate_models.dart';
+import 'percolate_offline.dart';
 import 'percolate_words.dart';
 
 export 'percolate_models.dart';
@@ -61,6 +64,62 @@ class PercolateApi {
     bool auth = true,
     Map<String, String> headers = const {},
   }) async {
+    // what was asked, leaving out the moment it was asked
+    final asked =
+        '$method ${url.replaceAll(_moment, '')} ${data is Map ? jsonEncode(data) : ''}';
+    if (Zone.current[#percolateReplay] case final Map<String, Object?> kept) {
+      if (!kept.containsKey(asked)) throw PercolateException('not kept');
+      return kept[asked];
+    }
+    final store = offlineStore;
+    final reads = _reads(method, url);
+    final waits = !reads && _mayWait(method, url);
+    if (store != null) {
+      await store.ready;
+      if (session case final s?) store.belongsTo(s.userId);
+      // known to be out of reach: no waiting to find that out again
+      if (away.value) {
+        if (reads && store.has(asked)) return store.answer(asked);
+        if (waits) {
+          store.wait((method: method, url: url, data: data, headers: headers));
+          return null;
+        }
+      }
+      // what was changed out of reach goes first, so an answer includes it
+      if ((reads || waits) && store.waiting.isNotEmpty) await sendWaiting();
+    }
+    try {
+      // behind changes still waiting, a new one waits its turn
+      if (waits && store != null && store.waiting.isNotEmpty) {
+        throw PercolateException(percolateWords().percolateNotReached);
+      }
+      final answer = await _ask(method, url, data, auth, headers);
+      if (Zone.current[#percolateRecord] case final Map<String, Object?> into) {
+        into[asked] = answer;
+      }
+      if (reads) store?.keep(asked, answer);
+      away.value = false;
+      return answer;
+    } on PercolateException catch (e) {
+      // only being out of reach is covered for; a no from the server stands
+      if (store == null || !_outOfReach(e)) rethrow;
+      away.value = true;
+      if (reads && store.has(asked)) return store.answer(asked);
+      if (waits) {
+        store.wait((method: method, url: url, data: data, headers: headers));
+        return null;
+      }
+      rethrow;
+    }
+  }
+
+  Future<dynamic> _ask(
+    String method,
+    String url,
+    Object? data,
+    bool auth,
+    Map<String, String> headers,
+  ) async {
     if (auth) await _freshen();
     try {
       final res = await _dio.request<dynamic>(
@@ -86,6 +145,92 @@ class PercolateApi {
         message ?? percolateWords().percolateNotReached,
         e.response?.statusCode,
       );
+    }
+  }
+
+  static bool _outOfReach(PercolateException e) =>
+      e.status == null || e.status! >= 500;
+
+  /// Calls that only ask, though they are sent as if they changed something.
+  static const _asking = {
+    'my_books',
+    'my_stats',
+    'my_storage',
+    'book_age',
+    'friends_listening',
+    'circle_new_posts',
+    'most_wanted',
+  };
+
+  /// Personal changes that lose nothing by arriving later, and need no answer.
+  /// Listening places are not among them: the outbox has those.
+  static const _laterTables = {
+    'preferences',
+    'privacy_settings',
+    'profiles',
+    'follows',
+    'wishlist_items',
+    'reviews',
+    'playlists',
+    'playlist_items',
+    'reading_goals',
+    'notifications',
+    'progress',
+  };
+  static const _laterCalls = {
+    'to_be_read',
+    'reorder_playlist',
+    'set_finished',
+    'start_over',
+  };
+
+  bool _reads(String method, String url) => method == 'GET'
+      ? !url.contains('/token')
+      : url.contains('/rest/v1/rpc/') &&
+            _asking.contains(Uri.parse(url).pathSegments.last);
+
+  bool _mayWait(String method, String url) {
+    if (method == 'GET' || !url.contains('/rest/v1/')) return false;
+    final path = Uri.parse(url).path.split('/rest/v1/').last;
+    if (path.startsWith('rpc/')) return _laterCalls.contains(path.substring(4));
+    // a new playlist's id is needed at once
+    if (path == 'playlists' && method == 'POST') return false;
+    return _laterTables.contains(path);
+  }
+
+  /// Tries the server again, and sends what waited. True once it answers.
+  Future<bool> reach() async {
+    if (server == null || session == null) return false;
+    try {
+      await _ask('GET', '$_rest/books?select=id&limit=1', null, true, {});
+    } on PercolateException catch (e) {
+      if (_outOfReach(e)) return false;
+    }
+    away.value = false;
+    await sendWaiting();
+    return true;
+  }
+
+  Future<void>? _sending;
+
+  /// Sends the changes made out of reach, in order. One the server refuses is
+  /// dropped; the first that can't reach it stops the rest.
+  Future<void> sendWaiting() =>
+      _sending ??= _sendWaiting().whenComplete(() => _sending = null);
+
+  Future<void> _sendWaiting() async {
+    final store = offlineStore;
+    if (store == null || session == null) return;
+    await store.ready;
+    store.belongsTo(session!.userId);
+    while (store.waiting.isNotEmpty) {
+      final w = store.waiting.first;
+      try {
+        await _ask(w.method, w.url, w.data, true, w.headers);
+      } on PercolateException catch (e) {
+        if (_outOfReach(e) || e.status == 401 || e.status == 429) return;
+      }
+      store.sent(w);
     }
   }
 
@@ -201,14 +346,47 @@ class PercolateApi {
         data: {'code': invite, 'username': username, 'display_name': name},
       );
 
+  /// What the app reads and keeps changes in while the server is out of reach.
+  PercolateOffline? offlineStore;
+
+  /// Whether the last request couldn't reach the server.
+  final away = ValueNotifier(false);
+
+  static final _moment = RegExp(r'\d{4}-\d\d-\d\dT[\d:.]+Z?');
+
+  /// Runs [read], noting what the server answered into [into].
+  Future<T> remembering<T>(
+    Map<String, Object?> into,
+    Future<T> Function() read,
+  ) => runZoned(read, zoneValues: {#percolateRecord: into});
+
+  /// Runs [read] on answers noted before, without asking the server. Fails if
+  /// it asks for something that wasn't noted.
+  Future<T> replaying<T>(
+    Map<String, Object?> kept,
+    Future<T> Function() read,
+  ) => runZoned(read, zoneValues: {#percolateReplay: kept});
+
   /// Books asked for at a time.
   static const _page = 500;
 
-  /// The whole library, read a part at a time so a large one doesn't have to
-  /// arrive in one answer. [soFar] gets what is there after each part.
+  /// The whole library. The server sends it in one answer; one from before it
+  /// could is read a part at a time, and [soFar] gets what is there after each.
+  /// [rows] gets the answer as it came, to be kept for next time.
   Future<List<PercolateBook>> books({
     void Function(List<PercolateBook>)? soFar,
+    void Function(List<Object?>)? rows,
   }) async {
+    try {
+      final list = await _rpc('my_books') as List;
+      rows?.call(list);
+      return [
+        for (final b in list) PercolateBook.fromJson(b as Map<String, dynamic>),
+      ]..sort(PercolateBook.inOrder);
+    } on PercolateException catch (e) {
+      if (e.status != 404) rethrow;
+    }
+    final raw = <Object?>[];
     final all = <String, PercolateBook>{};
     List<PercolateBook> sorted() =>
         [...all.values]..sort(PercolateBook.inOrder);
@@ -223,7 +401,11 @@ class PercolateApi {
       for (final b in part) {
         all[b['id'] as String] = PercolateBook.fromJson(b);
       }
-      if (part.length < _page) return sorted();
+      raw.addAll(part);
+      if (part.length < _page) {
+        rows?.call(raw);
+        return sorted();
+      }
       soFar?.call(sorted());
     }
   }
@@ -320,7 +502,10 @@ class PercolateApi {
 
   // -- covers and ebooks -----------------------------------------------------
 
-  String coverUrl(String bookId) => '${server!.url}/api/v1/books/$bookId/cover';
+  /// A cover at the size the app shows it; a server without thumbnails sends
+  /// the whole picture.
+  String coverUrl(String bookId) =>
+      '${server!.url}/api/v1/books/$bookId/cover?size=small';
 
   Map<String, String> get authHeaders => {
     if (session != null) 'Authorization': 'Bearer ${session!.accessToken}',

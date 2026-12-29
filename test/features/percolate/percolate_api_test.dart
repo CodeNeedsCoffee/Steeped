@@ -59,7 +59,7 @@ void main() {
             'expires_in': path == '/auth/verify' ? 1 : 3600,
             'user': {'id': 'u1'},
           };
-        } else if (path == '/rest/v1/books') {
+        } else if (path == '/rest/v1/rpc/my_books') {
           body = [
             {
               'id': 'b1',
@@ -97,7 +97,7 @@ void main() {
       await api.verifyCode('a@b.c', '123456');
       final books = await api.books();
       expect(books.single.authors, 'Herbert');
-      expect(seen.last, 'GET /rest/v1/books Bearer second');
+      expect(seen.last, 'POST /rest/v1/rpc/my_books Bearer second');
       expect(saved.map((s) => s?.accessToken), ['first', 'second']);
     });
 

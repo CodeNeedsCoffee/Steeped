@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import '../../core/storage/session_storage.dart';
 
 import 'percolate_api.dart';
+import 'percolate_offline.dart';
 import 'percolate_downloads.dart';
 import 'percolate_words.dart';
 
@@ -51,12 +52,24 @@ final percolateAccountProvider = StateProvider<PercolateAccount?>(
   (ref) => null,
 );
 
+/// Where the signed-in account's answers and unsent changes are kept.
+final percolateOfflineProvider = Provider<PercolateOffline?>((ref) {
+  final account = ref.watch(percolateAccountProvider);
+  if (account == null) return null;
+  final documents = ref.watch(percolateDocumentsProvider);
+  return PercolateOffline(() async {
+    final root = await percolateDownloadRoot(documents, account.profileId);
+    return File('${root.path}/offline.json');
+  });
+});
+
 /// The open account's connection, so playback keeps saving after the screen
 /// closes. Its session is kept in that account's secure storage as it changes,
 /// so a late refresh can never land in another account.
 final percolateApiProvider = Provider<PercolateApi>((ref) {
   final account = ref.watch(percolateAccountProvider);
   final storage = ref.watch(sessionStorageProvider);
+  final offline = ref.watch(percolateOfflineProvider);
   return PercolateApi(
       dio: ref.watch(percolateDioProvider),
       onSession: account == null
@@ -69,7 +82,8 @@ final percolateApiProvider = Provider<PercolateApi>((ref) {
             ),
     )
     ..server = account?.server
-    ..session = account?.session;
+    ..session = account?.session
+    ..offlineStore = offline;
 });
 
 /// Each account keeps its downloads in a folder of its own.

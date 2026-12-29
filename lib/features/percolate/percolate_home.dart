@@ -82,8 +82,14 @@ class PercolateHome extends StatelessWidget {
     this.onBrowse,
     this.above = const [],
     this.offline = false,
+    this.kept,
+    this.keep,
     super.key,
   });
+
+  /// The server's answers from last time, and where to note them for next.
+  final Future<Map<String, Object?>> Function()? kept;
+  final void Function(Map<String, Object?>)? keep;
 
   final PercolateApi api;
   final List<PercolateBook> books;
@@ -125,6 +131,13 @@ class PercolateHome extends StatelessWidget {
     );
   }
 
+  Future<_Home> _loadAndKeep() async {
+    final answers = <String, Object?>{};
+    final data = await api.remembering(answers, _load);
+    keep?.call(answers);
+    return data;
+  }
+
   /// My to-be-read list. Home does without it when it can't be read.
   Future<List<String>> _next() async {
     try {
@@ -155,7 +168,10 @@ class PercolateHome extends StatelessWidget {
         )
       : PercolateLoaded<_Home>(
           onPull: onRefresh,
-          load: _load,
+          load: _loadAndKeep,
+          kept: kept == null
+              ? null
+              : () async => api.replaying(await kept!(), _load),
           again: percolateDesk(context)?.changes,
           waiting: const PercolateSkeleton(shelves: true),
           builder: _page,
@@ -170,7 +186,6 @@ class PercolateHome extends StatelessWidget {
     return ListView(
       padding: _padding(context),
       children: [
-        PercolateNote(l10n.percolateOfflineHome),
         PercolateHeading(l10n.percolateDownloadedHeading),
         PercolateShelfRow(
           children: [

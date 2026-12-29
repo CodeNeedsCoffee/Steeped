@@ -67,6 +67,7 @@ void main() {
           audioHandlerProvider.overrideWithValue(FakeAudio()),
           // real file access never finishes inside a widget test
           percolateDownloadsProvider.overrideWithValue(_NoDownloads()),
+          percolateOfflineProvider.overrideWithValue(null),
         ],
         child: const MaterialApp(
           localizationsDelegates: AppLocalizations.localizationsDelegates,
@@ -158,10 +159,11 @@ void main() {
       ],
     );
     await tester.pumpAndSettle();
-    expect(find.text("You're offline. Showing what's downloaded."), findsOne);
+    expect(find.textContaining("You're offline"), findsNothing);
+    expect(find.text('Emma'), findsWidgets);
     await tester.tap(find.text('Library'));
     await tester.pumpAndSettle();
-    expect(find.text("You're offline. Showing downloads."), findsOne);
+    expect(find.textContaining("You're offline"), findsNothing);
     expect(find.text('Emma'), findsWidgets);
     expect(tester.takeException(), isNull);
   });
@@ -257,6 +259,18 @@ class _Fake implements HttpClientAdapter {
 
 /// The player is never touched in this test beyond being stopped.
 class _NoDownloads extends Fake implements PercolateDownloads {
+  @override
+  Future<Map<String, Object?>> keptHome() async => const {};
+
+  @override
+  Future<void> keepHome(Map<String, Object?> answers) async {}
+
+  @override
+  Future<List<PercolateBook>> keptLibrary() async => const [];
+
+  @override
+  Future<void> keepLibrary(List<Object?> rows) async {}
+
   @override
   Future<List<PercolateDownload>> all() async => const [];
 

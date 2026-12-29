@@ -5437,29 +5437,11 @@ abstract class AppLocalizations {
   /// **'Chapter {now} of {all}'**
   String percolateChapterOf(int now, int all);
 
-  /// No description provided for @percolateOfflineHome.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re offline. Showing what\'s downloaded.'**
-  String get percolateOfflineHome;
-
-  /// No description provided for @percolateOfflineLibrary.
-  ///
-  /// In en, this message translates to:
-  /// **'You\'re offline. Showing downloads.'**
-  String get percolateOfflineLibrary;
-
   /// No description provided for @percolateOfflineBook.
   ///
   /// In en, this message translates to:
   /// **'You\'re offline. The rest of this page needs your server.'**
   String get percolateOfflineBook;
-
-  /// No description provided for @percolateOfflinePlaying.
-  ///
-  /// In en, this message translates to:
-  /// **'Playing your download. Your place is saved to the server when you\'re back online.'**
-  String get percolateOfflinePlaying;
 
   /// No description provided for @percolateDownloadedHeading.
   ///

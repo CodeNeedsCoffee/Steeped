@@ -817,3 +817,79 @@ class PercolateQuote extends StatelessWidget {
     ),
   );
 }
+
+/// [PercolateRows] for a list that grows with the library: a row is built only
+/// as it scrolls into view.
+class PercolateSliverRows extends StatelessWidget {
+  const PercolateSliverRows({
+    required this.count,
+    required this.row,
+    super.key,
+  });
+
+  final int count;
+  final Widget Function(int i) row;
+
+  @override
+  Widget build(BuildContext context) {
+    if (count == 0) return const SliverToBoxAdapter();
+    final bookcase = percolateBookcase(context);
+    final around = Theme.of(context);
+    final theme = bookcase ? BookcasePaper.ink(around) : around;
+    final rows = SliverList.builder(
+      itemCount: count,
+      itemBuilder: (_, i) {
+        final tile = Builder(
+          builder: (context) => percolateTiles(
+            context,
+            DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  top: i == 0 && !bookcase
+                      ? BorderSide(color: percolateLine(context))
+                      : BorderSide.none,
+                  bottom: bookcase && i == count - 1
+                      ? BorderSide.none
+                      : BorderSide(color: percolateLine(context)),
+                ),
+              ),
+              child: row(i),
+            ),
+          ),
+        );
+        if (!bookcase) return tile;
+        return Theme(
+          data: theme,
+          child: Material(type: MaterialType.transparency, child: tile),
+        );
+      },
+    );
+    if (!bookcase) {
+      return SliverPadding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        sliver: rows,
+      );
+    }
+    // the same sheet of paper BookcasePaper draws, around a lazy list
+    return SliverPadding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      sliver: DecoratedSliver(
+        decoration: const BoxDecoration(
+          gradient: Bookcase.page,
+          borderRadius: BookcasePaper.shape,
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x8C000000),
+              offset: Offset(0, 6),
+              blurRadius: 12,
+            ),
+          ],
+        ),
+        sliver: SliverPadding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+          sliver: rows,
+        ),
+      ),
+    );
+  }
+}

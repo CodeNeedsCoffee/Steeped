@@ -128,11 +128,15 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   void initState() {
     super.initState();
     _player.finished.addListener(_onFinished);
+    _retry = Timer.periodic(const Duration(seconds: 10), (_) => _comeBack());
+    _resumed = AppLifecycleListener(onResume: _comeBack);
     _restore();
   }
 
   @override
   void dispose() {
+    _retry?.cancel();
+    _resumed?.dispose();
     _desk?.show = null;
     unawaited(_taps?.cancel());
     _player.finished.removeListener(_onFinished);
@@ -167,6 +171,29 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         )?.call(),
       );
     }, onError: (Object _) {});
+  }
+
+  Timer? _retry;
+  AppLifecycleListener? _resumed;
+  bool _coming = false;
+
+  /// While the server is out of reach it is tried now and then, and once it
+  /// answers everything is read again without saying anything.
+  Future<void> _comeBack() async {
+    if (_coming || !mounted || _busy || !_loaded || _draft) return;
+    if (_step != _Step.library || (!_offline && !_api.away.value)) return;
+    _coming = true;
+    try {
+      if (!await _api.reach() || !mounted) return;
+      await (_offline ? _enterOnline() : _loadBooks());
+      // pages that read for themselves read again
+      _desk?.changes.value++;
+      if (mounted) setState(() {});
+    } on PercolateException catch (_) {
+      // gone again, or signed out elsewhere: the next thing tapped says so
+    } finally {
+      _coming = false;
+    }
   }
 
   /// A book played to its end: what to do next.
@@ -351,7 +378,24 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
 
   /// Asks for the second factor when one is due, otherwise opens the library.
   /// Without a connection, the downloaded books are shown instead.
+  /// Puts up last time's library at once, while the server is asked who I am.
+  Future<void> _showKept() async {
+    if (_draft || _loaded) return;
+    final downloads = _downloads;
+    final books = await downloads.keptLibrary();
+    if (books.isEmpty) return;
+    final downloaded = {for (final d in await downloads.all()) d.book.id};
+    if (!mounted || _loaded || _factor != null || _api.session == null) return;
+    setState(() {
+      _books = books;
+      _downloaded = downloaded;
+      _step = _Step.library;
+      _loaded = true;
+    });
+  }
+
   Future<void> _enter() async {
+    unawaited(_showKept());
     try {
       await _enterOnline();
     } on PercolateException catch (e) {
@@ -472,23 +516,30 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     // whatever happened here while out of reach
     unawaited(ref.read(percolateSenderProvider).send());
     _openDesk();
+    _desk?.books.value = _books;
     void show(List<PercolateBook> books) {
       _books = books;
       _desk?.books.value = books;
     }
 
-    show(
-      await _api.books(
-        // a large library shows what has come so far
-        soFar: (some) {
-          if (_loaded || !mounted) return;
-          setState(() {
-            show(some);
-            _loaded = true;
-          });
-        },
-      ),
+    // shown until something newer is there
+    void early(List<PercolateBook> books) {
+      if (_loaded || !mounted || books.isEmpty) return;
+      setState(() {
+        show(books);
+        _loaded = true;
+      });
+    }
+
+    final downloads = _downloads;
+    final asked = _api.books(
+      // a large library shows what has come so far
+      soFar: early,
+      rows: (rows) => unawaited(downloads.keepLibrary(rows)),
     );
+    // last time's list, alongside: it must never hold the request up
+    if (!_loaded) unawaited(downloads.keptLibrary().then(early));
+    show(await asked);
     _desk?.changed = false;
     // whatever a closed app left half fetched
     unawaited(ref.read(percolateFetchingProvider).carryOn());
@@ -1106,6 +1157,8 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         api: _api,
         books: _books,
         offline: _offline,
+        kept: _downloads.keptHome,
+        keep: (answers) => unawaited(_downloads.keepHome(answers)),
         onOpen: _open,
         onRefresh: _refresh,
         onBrowse: () => _show(1),

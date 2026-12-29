@@ -3136,19 +3136,8 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get percolateOfflineHome =>
-      'You\'re offline. Showing what\'s downloaded.';
-
-  @override
-  String get percolateOfflineLibrary => 'You\'re offline. Showing downloads.';
-
-  @override
   String get percolateOfflineBook =>
       'You\'re offline. The rest of this page needs your server.';
-
-  @override
-  String get percolateOfflinePlaying =>
-      'Playing your download. Your place is saved to the server when you\'re back online.';
 
   @override
   String get percolateDownloadedHeading => 'Downloaded';

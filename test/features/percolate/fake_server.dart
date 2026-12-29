@@ -59,9 +59,13 @@ class FakeServer implements HttpClientAdapter {
       query: options.uri.queryParameters,
       body: options.data,
     ));
-    var body = answers.containsKey('${options.method} $path')
-        ? answers['${options.method} $path']
-        : answers[path] ?? <Object>[];
+    // the one-call book list answers with what a test says the books are
+    final asked = path == '/rest/v1/rpc/my_books' && !answers.containsKey(path)
+        ? '/rest/v1/books'
+        : path;
+    var body = answers.containsKey('${options.method} $asked')
+        ? answers['${options.method} $asked']
+        : answers['GET $asked'] ?? answers[asked] ?? <Object>[];
     if (body is Function) {
       body = (body as Object? Function(RequestOptions))(options);
     }
@@ -186,6 +190,18 @@ class FakeDownloads extends Fake implements PercolateDownloads {
   FakeDownloads([this.kept = const []]);
 
   final List<PercolateDownload> kept;
+
+  @override
+  Future<Map<String, Object?>> keptHome() async => const {};
+
+  @override
+  Future<void> keepHome(Map<String, Object?> answers) async {}
+
+  @override
+  Future<List<PercolateBook>> keptLibrary() async => const [];
+
+  @override
+  Future<void> keepLibrary(List<Object?> rows) async {}
 
   @override
   Future<List<PercolateDownload>> all() async => kept;

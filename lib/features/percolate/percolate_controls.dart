@@ -844,11 +844,6 @@ class _PercolatePlayerScreenState extends ConsumerState<PercolatePlayerScreen> {
                                 l10n.percolateLent,
                                 margin: EdgeInsets.zero,
                               ),
-                            if (_player.offline)
-                              PercolateNote(
-                                l10n.percolateOfflinePlaying,
-                                margin: EdgeInsets.zero,
-                              ),
                             if (!together && jam.endedByHost)
                               PercolateNote(
                                 l10n.percolateHostEnded,
