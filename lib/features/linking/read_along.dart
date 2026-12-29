@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/library_item_detail.dart';
@@ -6,6 +7,11 @@ import '../player/state/playback_controller.dart';
 import 'link_providers.dart';
 import 'link_switch.dart';
 import 'sync_strategy.dart';
+
+/// Starts this ebook's audiobook from the reader, for a server that keeps both
+/// under one book and so has no link to look up. Null elsewhere.
+final readerListenProvider =
+    Provider<Future<void> Function(BuildContext, EbookPoint?)?>((ref) => null);
 
 /// The audiobook linked to the ebook [ebookId], once its details are loaded;
 /// null for an unlinked book.

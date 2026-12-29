@@ -256,6 +256,51 @@ final percolateJamProvider = Provider<PercolateJam>((ref) {
 
 const percolateReactions = ['❤️', '😮', '😂', '😢', '👏'];
 
+const _moreReactions = [
+  '👍', '👎', '🙌', '🤝', '🙏', '💯', '🔥', '✨', //
+  '😀', '😅', '🤣', '😊', '😍', '🥰', '😘', '😜',
+  '🤔', '🤨', '😏', '🙄', '😬', '😳', '🥺', '😭',
+  '😱', '😨', '😡', '🤯', '🤢', '😴', '🥱', '🤐',
+  '💀', '👻', '🤡', '🐉', '🗡️', '👑', '💔', '💖',
+  '🎉', '🥳', '🍿', '☕', '📖', '🎧', '⏸️', '▶️',
+];
+
+/// The "+" beside the reactions: any of a longer list.
+class PercolateMoreReactions extends StatelessWidget {
+  const PercolateMoreReactions({required this.onPicked, super.key});
+
+  final ValueChanged<String> onPicked;
+
+  @override
+  Widget build(BuildContext context) => TextButton(
+    style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+    onPressed: () async {
+      final picked = await percolateSheet<String>(
+        context,
+        (context) => PercolateSheet(
+          title: context.l10n.percolateMoreReactions,
+          child: Wrap(
+            alignment: WrapAlignment.center,
+            children: [
+              for (final r in _moreReactions)
+                TextButton(
+                  style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+                  onPressed: () => Navigator.pop(context, r),
+                  child: Text(r, style: const TextStyle(fontSize: 24)),
+                ),
+            ],
+          ),
+        ),
+      );
+      if (picked != null) onPicked(picked);
+    },
+    child: Semantics(
+      label: context.l10n.percolateMoreReactions,
+      child: const Text('+', style: TextStyle(fontSize: 24)),
+    ),
+  );
+}
+
 /// Invite friends, react, chat, leave.
 Future<void> showPercolateJamSheet(BuildContext context, WidgetRef ref) =>
     percolateSheet<void>(context, (context) => const _JamSheet());
@@ -346,6 +391,7 @@ class _JamSheetState extends ConsumerState<_JamSheet> {
                   onPressed: () => _send(reaction: r),
                   child: Text(r, style: const TextStyle(fontSize: 24)),
                 ),
+              PercolateMoreReactions(onPicked: (r) => _send(reaction: r)),
             ],
           ),
           if (_jam.hosting)

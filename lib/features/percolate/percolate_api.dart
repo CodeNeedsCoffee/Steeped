@@ -33,6 +33,9 @@ class PercolateException implements Exception {
   String toString() => message;
 }
 
+/// The oldest server this app can work with.
+const percolateApiNeeded = 1;
+
 /// Talks to Supabase for sign-in and data, and to the Percolate server for
 /// files, as the server's API describes.
 class PercolateApi {
@@ -277,6 +280,9 @@ class PercolateApi {
     final body = await _send('GET', '$url/api/v1/server', auth: false);
     if (body is! Map<String, dynamic> || body['supabase_url'] == null) {
       throw PercolateException(percolateWords().percolateNotAServer);
+    }
+    if (((body['api_version'] as num?) ?? 1) < percolateApiNeeded) {
+      throw PercolateException(percolateWords().percolateServerOld);
     }
     return server = PercolateServer.fromJson({...body, 'url': url});
   }

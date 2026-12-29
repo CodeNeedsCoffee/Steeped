@@ -4152,4 +4152,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateYourReading => 'Your reading';
+
+  @override
+  String get percolateShareLater =>
+      'Saved. It couldn\'t be shared just now: share it from the book\'s Notes tab.';
+
+  @override
+  String get percolateAlertsAsk => 'What should we tell you about?';
+
+  @override
+  String get percolateAlertsAskBody => 'All off until you choose.';
+
+  @override
+  String get percolateAlertsSkip => 'Continue without';
+
+  @override
+  String get percolateAlertsOn => 'Turn these on';
+
+  @override
+  String get percolateMoreReactions => 'More reactions';
+
+  @override
+  String get percolatePairScan =>
+      'Scan this with the camera on their phone, with Steeped installed. Or type the code there.';
+
+  @override
+  String get percolatePairQr => 'Pairing code as a QR';
+
+  @override
+  String get percolatePairConfirm => 'Set up a child\'s account?';
+
+  @override
+  String percolatePairConfirmBody(String server) {
+    return 'This phone will be signed in to $server as a child, with a guardian\'s code. Only carry on if a guardian is showing you this.';
+  }
+
+  @override
+  String get percolatePairSetUp => 'Set up this phone';
+
+  @override
+  String get percolateSearchSettings => 'Search settings';
+
+  @override
+  String get percolateDaysListened => 'Days you listened';
+
+  @override
+  String get percolateLongestStreak => 'Longest streak';
+
+  @override
+  String get percolateBusiestMonth => 'Busiest month';
+
+  @override
+  String get percolateMostHeard => 'Most listened to';
+
+  @override
+  String get percolateServerOld =>
+      'Your server needs an update before this app can use it. Ask whoever runs it to update. Books you downloaded still play.';
+
+  @override
+  String get percolateSignedOut =>
+      'You were signed out. Please sign in again; your downloads are still here.';
+
+  @override
+  String get percolateUploadFull =>
+      'Not enough space for this upload. Remove one of your books, or ask your admin for more room.';
 }

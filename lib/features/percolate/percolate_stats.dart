@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -124,6 +125,15 @@ class PercolateStatsScreen extends StatelessWidget {
         return [
           PercolateRows(
             children: [
+              PercolateRow(
+                title: l10n.yearInReview,
+                bold: false,
+                trailing: Text('$year'),
+                onTap: () => percolateOpen(
+                  context,
+                  PercolateYearScreen(api: api, year: year),
+                ),
+              ),
               row(l10n.percolateHoursThisYear, time(stats.thisYear)),
               row(l10n.percolateHoursAllTime, time(stats.total)),
               row(
@@ -146,6 +156,99 @@ class PercolateStatsScreen extends StatelessWidget {
                 ),
             ],
           ),
+        ];
+      },
+    );
+  }
+}
+
+/// The year's listening, boiled down.
+({int days, int longestRun, int? month, List<(String, Duration)> books}) yearOf(
+  int year,
+  Iterable<DateTime> days,
+  Iterable<({String title, DateTime at, Duration listened})> sessions,
+) {
+  final heard = {
+    for (final d in days)
+      if (d.year == year) DateTime.utc(d.year, d.month, d.day),
+  }.toList()..sort();
+  var longest = 0, run = 0;
+  for (final (i, d) in heard.indexed) {
+    run = i > 0 && d.difference(heard[i - 1]).inDays == 1 ? run + 1 : 1;
+    if (run > longest) longest = run;
+  }
+  final books = <String, Duration>{};
+  final months = <int, Duration>{};
+  for (final s in sessions) {
+    if (s.at.year != year) continue;
+    if (s.title.isNotEmpty) {
+      books[s.title] = (books[s.title] ?? Duration.zero) + s.listened;
+    }
+    months[s.at.month] = (months[s.at.month] ?? Duration.zero) + s.listened;
+  }
+  final ranked = [for (final e in books.entries) (e.key, e.value)]
+    ..sort((a, b) => b.$2.compareTo(a.$2));
+  int? month;
+  for (final e in months.entries) {
+    if (month == null || e.value > months[month]!) month = e.key;
+  }
+  return (
+    days: heard.length,
+    longestRun: longest,
+    month: month,
+    books: ranked.take(5).toList(),
+  );
+}
+
+class PercolateYearScreen extends StatelessWidget {
+  const PercolateYearScreen({required this.api, required this.year, super.key});
+
+  final PercolateApi api;
+  final int year;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    String time(Duration d) => formatDurationText(l10n, d.inSeconds.toDouble());
+    Widget row(String label, String value) =>
+        PercolateRow(title: label, bold: false, trailing: Text(value));
+    return PercolatePage<(PercolateStats, List<PercolateSitting>)>(
+      title: '${l10n.yearInReview} $year',
+      load: () async {
+        final stats = await api.stats(year);
+        return (stats, await api.sessionsIn(year));
+      },
+      builder: (context, data, act) {
+        final (stats, sessions) = data;
+        final review = yearOf(year, stats.days, [
+          for (final s in sessions)
+            (title: s.title, at: s.at, listened: s.listened),
+        ]);
+        return [
+          PercolateRows(
+            children: [
+              row(l10n.percolateHoursThisYear, time(stats.thisYear)),
+              row(l10n.percolateFinishedThisYear, '${stats.finished}'),
+              row(l10n.percolateDaysListened, '${review.days}'),
+              row(l10n.percolateLongestStreak, '${review.longestRun}'),
+              if (review.month case final month?)
+                row(
+                  l10n.percolateBusiestMonth,
+                  DateFormat.MMMM(
+                    Localizations.localeOf(context).toString(),
+                  ).format(DateTime(year, month)),
+                ),
+            ],
+          ),
+          if (review.books.isNotEmpty) ...[
+            PercolateHeading(l10n.percolateMostHeard),
+            PercolateRows(
+              children: [
+                for (final (title, heard) in review.books)
+                  row(title, time(heard)),
+              ],
+            ),
+          ],
         ];
       },
     );

@@ -26,6 +26,11 @@ import '../linking/reader_dock.dart';
 import '../library/state/library_providers.dart';
 import '../player/data/progress_repository.dart';
 import '../player/state/playback_controller.dart';
+import '../../l10n/l10n.dart';
+import '../ebook/reader_sharing.dart';
+import 'percolate_reader_sharing.dart';
+import 'percolate_widgets.dart';
+import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_downloads.dart';
 import 'percolate_notes.dart';
@@ -55,6 +60,36 @@ Future<void> openPercolateReader(
       return null;
     }
     return percolateListeningItem(book, player.chapters, total);
+  }
+
+  final downloads = ref.read(percolateDownloadsProvider);
+  // Starts the audio where the page is, without leaving it. Holds on to what
+  // it needs, since the screen that opened the reader may be gone by then.
+  Future<void> listen(BuildContext context, EbookPoint? point) {
+    final nothing = context.l10n.percolateNothingToOpen;
+    return percolateTry(context, () async {
+      final kept = await downloads.find(book.id);
+      final audio = PercolateParts(
+        kept?.files ?? await api.files(book.id),
+      ).audio;
+      if (audio.isEmpty) throw PercolateException(nothing);
+      Duration? from;
+      if (point != null) {
+        try {
+          from = audioPlaceFor(
+            point.fraction,
+            point.spans,
+            percolateAudioSpans(
+              await api.chapters(book.id),
+              audio.fold(Duration.zero, (sum, f) => sum + f.duration),
+            ),
+          );
+        } on PercolateException {
+          // offline: carry on from where it was last heard
+        }
+      }
+      await player.play(book, audio, from: from);
+    });
   }
 
   // KOReader saves only how far in it got: open there by that.
@@ -103,6 +138,10 @@ Future<void> openPercolateReader(
             ),
           ),
           ...percolateReadAlong(player.book, listening),
+          readerSharingProvider.overrideWithValue(
+            PercolateReaderSharing(api, book.id),
+          ),
+          if (book.hasAudio) readerListenProvider.overrideWithValue(listen),
           preciseAudioProvider.overrideWithValue(
             (_) => percolatePreciseAudio(
               api,

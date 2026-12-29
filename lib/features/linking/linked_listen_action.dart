@@ -52,7 +52,7 @@ class LinkedListenAction extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final link = ref.watch(itemLinkProvider(itemId)).valueOrNull;
     if (link == null || link.ebookItemId != itemId) {
-      return const SizedBox.shrink();
+      return _own(context, ref);
     }
     // Watched so both are loaded before the button is pressed (they are
     // auto-disposing, so reading them on tap could mean a network wait).
@@ -73,6 +73,30 @@ class LinkedListenAction extends ConsumerWidget {
               : () => _go(buttonContext, ref, audio, ebook, playing, false),
         ),
       ),
+    );
+  }
+
+  /// The same button for a book whose audio needs no link: starts it, then
+  /// shows or hides the player strip.
+  Widget _own(BuildContext context, WidgetRef ref) {
+    final listen = ref.watch(readerListenProvider);
+    if (listen == null) return const SizedBox.shrink();
+    final playing = ref.watch(linkedPlayingProvider(itemId)) != null;
+    // a PDF or comic has no strip to show or hide
+    if (playing && !canListenAlongside) return const SizedBox.shrink();
+    return IconButton(
+      icon: const PatchIcon(PatchIcons.headphones),
+      tooltip: playing
+          ? (playerShown ? context.l10n.hidePlayer : context.l10n.showPlayer)
+          : context.l10n.listenWhileReading,
+      onPressed: () async {
+        if (playing) {
+          return (playerShown ? onHidePlayer : onListenAlongside)?.call();
+        }
+        saveFirst();
+        await listen(context, pointNow?.call());
+        onListenAlongside?.call();
+      },
     );
   }
 

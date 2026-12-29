@@ -7026,6 +7026,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Your reading'**
   String get percolateYourReading;
+
+  /// No description provided for @percolateShareLater.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. It couldn\'t be shared just now: share it from the book\'s Notes tab.'**
+  String get percolateShareLater;
+
+  /// No description provided for @percolateAlertsAsk.
+  ///
+  /// In en, this message translates to:
+  /// **'What should we tell you about?'**
+  String get percolateAlertsAsk;
+
+  /// No description provided for @percolateAlertsAskBody.
+  ///
+  /// In en, this message translates to:
+  /// **'All off until you choose.'**
+  String get percolateAlertsAskBody;
+
+  /// No description provided for @percolateAlertsSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue without'**
+  String get percolateAlertsSkip;
+
+  /// No description provided for @percolateAlertsOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn these on'**
+  String get percolateAlertsOn;
+
+  /// No description provided for @percolateMoreReactions.
+  ///
+  /// In en, this message translates to:
+  /// **'More reactions'**
+  String get percolateMoreReactions;
+
+  /// No description provided for @percolatePairScan.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan this with the camera on their phone, with Steeped installed. Or type the code there.'**
+  String get percolatePairScan;
+
+  /// No description provided for @percolatePairQr.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing code as a QR'**
+  String get percolatePairQr;
+
+  /// No description provided for @percolatePairConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up a child\'s account?'**
+  String get percolatePairConfirm;
+
+  /// No description provided for @percolatePairConfirmBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This phone will be signed in to {server} as a child, with a guardian\'s code. Only carry on if a guardian is showing you this.'**
+  String percolatePairConfirmBody(String server);
+
+  /// No description provided for @percolatePairSetUp.
+  ///
+  /// In en, this message translates to:
+  /// **'Set up this phone'**
+  String get percolatePairSetUp;
+
+  /// No description provided for @percolateSearchSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Search settings'**
+  String get percolateSearchSettings;
+
+  /// No description provided for @percolateDaysListened.
+  ///
+  /// In en, this message translates to:
+  /// **'Days you listened'**
+  String get percolateDaysListened;
+
+  /// No description provided for @percolateLongestStreak.
+  ///
+  /// In en, this message translates to:
+  /// **'Longest streak'**
+  String get percolateLongestStreak;
+
+  /// No description provided for @percolateBusiestMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'Busiest month'**
+  String get percolateBusiestMonth;
+
+  /// No description provided for @percolateMostHeard.
+  ///
+  /// In en, this message translates to:
+  /// **'Most listened to'**
+  String get percolateMostHeard;
+
+  /// No description provided for @percolateServerOld.
+  ///
+  /// In en, this message translates to:
+  /// **'Your server needs an update before this app can use it. Ask whoever runs it to update. Books you downloaded still play.'**
+  String get percolateServerOld;
+
+  /// No description provided for @percolateSignedOut.
+  ///
+  /// In en, this message translates to:
+  /// **'You were signed out. Please sign in again; your downloads are still here.'**
+  String get percolateSignedOut;
+
+  /// No description provided for @percolateUploadFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Not enough space for this upload. Remove one of your books, or ask your admin for more room.'**
+  String get percolateUploadFull;
 }
 
 class _AppLocalizationsDelegate

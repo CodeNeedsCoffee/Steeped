@@ -9,6 +9,8 @@ import '../../l10n/l10n.dart';
 import '../auth/data/server_profile_repository.dart';
 import '../auth/state/profile_switcher.dart';
 import '../auth/state/session_controller.dart';
+import '../../core/storage/app_database.dart';
+import 'percolate_alerts.dart';
 import 'percolate_logos.dart';
 import 'percolate_api.dart';
 import 'percolate_actions.dart';
@@ -43,8 +45,12 @@ class PercolateScreen extends ConsumerStatefulWidget {
     this.invite,
     this.code,
     this.failed,
+    this.pair,
     super.key,
   });
+
+  /// A guardian's code from their QR, for setting up a child's phone.
+  final String? pair;
 
   /// Signing in to another account, leaving the open one alone until it works.
   final bool adding;
@@ -289,6 +295,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       _api.forget();
       throw PercolateException(l10n.percolateNotMember);
     }
+    _fresh = true;
     await _enter();
   }
 
@@ -338,6 +345,30 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       _step = _api.server == null ? _Step.server : _Step.email;
     });
     if (widget.invite != null) await _warnOfAccount(linked);
+    if (widget.pair case final code? when linked != null) {
+      await _pairFromLink(code);
+    }
+  }
+
+  /// A link only asks: any web page or app could send one.
+  Future<void> _pairFromLink(String code) async {
+    await Future<void>.value();
+    if (!mounted) return;
+    await _connect();
+    if (!mounted || _step != _Step.email) return;
+    final l10n = context.l10n;
+    final yes = await percolateConfirm(
+      context,
+      title: l10n.percolatePairConfirm,
+      body: l10n.percolatePairConfirmBody(_api.server!.url),
+      action: l10n.percolatePairSetUp,
+      danger: false,
+    );
+    if (!yes || !mounted) return;
+    await _run(() async {
+      await _api.pair(code);
+      await _enter();
+    });
   }
 
   /// An invite to a server already signed in to would add a second account.
@@ -429,11 +460,46 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     }
     _step = _Step.library;
     await _loadBooks();
+    if (_fresh) {
+      _fresh = false;
+      unawaited(_askAlerts());
+    }
+  }
+
+  /// Just signed in, and not asked on this phone before.
+  bool _fresh = false;
+
+  Future<void> _askAlerts() async {
+    final db = ref.read(appDatabaseProvider);
+    final push = ref.read(percolatePushProvider);
+    final key = 'percolate_alerts_asked:${_api.session?.userId}';
+    try {
+      if (!await push.available()) return;
+      final asked = await (db.select(
+        db.keyValueEntries,
+      )..where((t) => t.key.equals(key))).getSingleOrNull();
+      if (asked != null || (await _api.notifyChoices()).isNotEmpty) return;
+      final admin = await _api.isAdmin();
+      if (!mounted) return;
+      await db
+          .into(db.keyValueEntries)
+          .insertOnConflictUpdate(
+            KeyValueEntriesCompanion.insert(key: key, value: '1'),
+          );
+      if (!mounted) return;
+      await percolateSheet<void>(
+        context,
+        (_) => PercolateAlertsWelcome(api: _api, push: push, admin: admin),
+      );
+    } on PercolateException {
+      // still in settings, under notifications
+    }
   }
 
   /// Runs one action, showing progress and any problem.
   Future<void> _run(Future<void> Function() action) async {
     final wentWrong = context.l10n.percolateWentWrong;
+    final signedOut = context.l10n.percolateSignedOut;
     setState(() {
       _busy = true;
       _error = null;
@@ -446,6 +512,9 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       if (_api.session == null &&
           (_step == _Step.library || _step == _Step.factor)) {
         _step = _Step.email;
+        // say what happened, not what the server answered
+        _error = null;
+        _notice = signedOut;
         if (!_draft) _useDraft(_api.server);
         await _loadProviders();
       }
@@ -490,6 +559,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
       final username = _username.text.trim().toLowerCase();
       await _api.redeemInvite(invite, username, username);
     }
+    _fresh = true;
     await _enter();
   });
 

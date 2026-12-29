@@ -1054,6 +1054,12 @@ class _Reactions extends ConsumerWidget {
           ),
           child: Text(r, style: const TextStyle(fontSize: 24)),
         ),
+      PercolateMoreReactions(
+        onPicked: (r) => percolateTry(
+          context,
+          () => ref.read(percolateJamProvider).say(reaction: r),
+        ),
+      ),
     ],
   );
 }

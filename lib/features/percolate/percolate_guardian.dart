@@ -1,3 +1,5 @@
+import 'percolate_signin.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n.dart';
@@ -233,10 +235,13 @@ class PercolateChildScreen extends StatelessWidget {
                 onTap: () => act(() async {
                   final code = await api.createPairing(id);
                   if (!context.mounted) return;
-                  await percolateShow(
+                  await percolateDialog<void>(
                     context,
-                    l10n.percolatePairCodeTitle,
-                    code,
+                    dismissible: false,
+                    (_) => PercolatePairDialog(
+                      server: api.server!.url,
+                      code: code,
+                    ),
                   );
                 }),
               ),
@@ -246,4 +251,63 @@ class PercolateChildScreen extends StatelessWidget {
       },
     );
   }
+}
+
+/// What a child's phone opens to sign in: the server and the one-off code.
+String percolatePairLink(String server, String code) => Uri.parse(
+  percolateSignInReturn,
+).replace(queryParameters: {'server': server, 'pair': code}).toString();
+
+/// The code as a QR for the child's camera, and as words to type.
+class PercolatePairDialog extends StatelessWidget {
+  const PercolatePairDialog({
+    required this.server,
+    required this.code,
+    super.key,
+  });
+
+  final String server;
+  final String code;
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    scrollable: true,
+    title: PercolateSheetTitle(context.l10n.percolatePairCodeTitle),
+    content: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        // white behind it, or a dark theme makes it unreadable to a camera
+        Container(
+          width: 200,
+          height: 200,
+          color: Colors.white,
+          padding: const EdgeInsets.all(8),
+          child: QrImageView(
+            data: percolatePairLink(server, code),
+            semanticsLabel: context.l10n.percolatePairQr,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Text(context.l10n.percolatePairScan, textAlign: TextAlign.center),
+        const SizedBox(height: 8),
+        SelectableText(
+          code,
+          style: Theme.of(context).textTheme.headlineSmall!.copyWith(
+            fontWeight: FontWeight.w700,
+            letterSpacing: 1,
+          ),
+        ),
+      ],
+    ),
+    actions: [
+      TextButton(
+        onPressed: () => percolateCopy(context, code),
+        child: Text(context.l10n.percolateCopy),
+      ),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: Text(context.l10n.percolateDone),
+      ),
+    ],
+  );
 }

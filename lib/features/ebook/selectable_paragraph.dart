@@ -188,6 +188,14 @@ class _SelectableParagraphState extends State<SelectableParagraph> {
             next = style.copyWith(fontSize: (style.fontSize ?? 16) * 0.75);
           case 'mark':
             next = style.copyWith(backgroundColor: const Color(0x66FFC83D));
+          case 'a' when node.classes.contains('theirs'):
+            // someone else's highlight: underlined, never only tinted
+            nextHref = node.attributes['href'];
+            next = style.copyWith(
+              decoration: TextDecoration.underline,
+              decorationStyle: TextDecorationStyle.dotted,
+              decorationThickness: 2,
+            );
           case 'a':
             nextHref = node.attributes['href'];
             next = style.copyWith(

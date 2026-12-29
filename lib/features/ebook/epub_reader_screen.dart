@@ -31,6 +31,7 @@ import '../linking/sync_strategy.dart' show ChapterSpan, SyncMode;
 import 'ereader_settings_panel.dart';
 import 'epub_cfi_fix.dart';
 import 'reader_chrome.dart';
+import 'reader_sharing.dart';
 import 'selectable_paragraph.dart';
 import 'state/ebook_providers.dart';
 import '../../l10n/l10n.dart';
@@ -50,6 +51,8 @@ import '../../l10n/l10n.dart';
 ChaptersBuilder _safeChapterBuilder({
   required bool justify,
   required Map<int, List<String>> Function() highlights,
+  required Map<int, List<OthersHighlight>> Function() others,
+  required void Function(OthersHighlight) onOthers,
   required void Function(List<Paragraph>) onParagraphs,
   required void Function(EpubBook, List<EpubChapter>) onBook,
   required int Function() marked,
@@ -73,6 +76,21 @@ ChaptersBuilder _safeChapterBuilder({
           builders as EpubViewBuilders<DefaultBuilderOptions>;
       final options = defaultBuilder.options;
 
+      final theirs = others()[index];
+      final html = _withHighlights(
+        paragraphs[index].element,
+        highlights()[index],
+        theirs,
+      );
+      void link(String href) {
+        final at = int.tryParse(href.replaceFirst('theirs:', ''));
+        if (href.startsWith('theirs:') && at != null) {
+          if (theirs != null && at < theirs.length) onOthers(theirs[at]);
+          return;
+        }
+        onExternalLinkPressed(href);
+      }
+
       return _AudioMarker(
         active: marked() == index,
         child: Column(
@@ -81,25 +99,18 @@ ChaptersBuilder _safeChapterBuilder({
               builders.chapterDividerBuilder(chapters[chapterIndex]),
             isSelectableParagraph(paragraphs[index].element)
                 ? SelectableParagraph(
-                    html: _withHighlights(
-                      paragraphs[index].element,
-                      highlights()[index],
-                    ),
+                    html: html,
                     style: options.textStyle,
                     padding:
                         (options.paragraphPadding as EdgeInsets?) ??
                         EdgeInsets.zero,
                     justify: justify,
-                    onLink: onExternalLinkPressed,
+                    onLink: link,
                     index: index,
                   )
                 : Html(
-                    data: _withHighlights(
-                      paragraphs[index].element,
-                      highlights()[index],
-                    ),
-                    onLinkTap: (href, attributes, element) =>
-                        onExternalLinkPressed(href ?? ''),
+                    data: html,
+                    onLinkTap: (href, attributes, element) => link(href ?? ''),
                     style: {
                       'html': Style(
                         padding: HtmlPaddings.only(
@@ -112,6 +123,11 @@ ChaptersBuilder _safeChapterBuilder({
                         ),
                       ).merge(Style.fromTextStyle(options.textStyle)),
                       if (justify) 'p': Style(textAlign: TextAlign.justify),
+                      '.theirs': Style(
+                        color: options.textStyle.color,
+                        textDecoration: TextDecoration.underline,
+                        textDecorationStyle: TextDecorationStyle.dotted,
+                      ),
                       'mark': Style(
                         backgroundColor: const Color(0x66FFC83D),
                         color: options.textStyle.color,
@@ -157,19 +173,25 @@ class _AudioMarker extends StatelessWidget {
       : child;
 }
 
-/// Wraps each highlighted snippet in `<mark>` inside a copy of the paragraph.
-/// Best effort: a snippet that spans inline tags (bold, links) inside one
+/// Wraps each highlighted snippet in `<mark>` inside a copy of the paragraph,
+/// and each of someone else's in a dotted-underlined link. Best effort: a snippet that spans inline tags (bold, links) inside one
 /// paragraph isn't found as a single text run and simply isn't painted.
-String _withHighlights(dom.Element element, List<String>? snippets) {
-  if (snippets == null || snippets.isEmpty) return element.outerHtml;
+String _withHighlights(
+  dom.Element element,
+  List<String>? snippets, [
+  List<OthersHighlight>? others,
+]) {
+  if ((snippets ?? const []).isEmpty && (others ?? const []).isEmpty) {
+    return element.outerHtml;
+  }
   final copy = element.clone(true);
-  for (final snippet in snippets) {
+  void wrap(String snippet, dom.Element Function() tag) {
     void walk(dom.Node node) {
       for (final child in List<dom.Node>.of(node.nodes)) {
         if (child is dom.Text) {
           final at = child.text.indexOf(snippet);
           if (at < 0) continue;
-          final mark = dom.Element.tag('mark')..append(dom.Text(snippet));
+          final mark = tag()..append(dom.Text(snippet));
           final after = child.text.substring(at + snippet.length);
           final before = child.text.substring(0, at);
           final parent = child.parent!;
@@ -189,6 +211,18 @@ String _withHighlights(dom.Element element, List<String>? snippets) {
     }
 
     walk(copy);
+  }
+
+  for (final snippet in snippets ?? const <String>[]) {
+    wrap(snippet, () => dom.Element.tag('mark'));
+  }
+  for (final (i, o) in (others ?? const <OthersHighlight>[]).indexed) {
+    wrap(
+      o.text,
+      () => dom.Element.tag('a')
+        ..attributes['href'] = 'theirs:$i'
+        ..attributes['class'] = 'theirs',
+    );
   }
   return copy.outerHtml;
 }
@@ -334,6 +368,7 @@ class _EpubReaderScreenState extends ConsumerState<EpubReaderScreen> {
       }
       _bookmarks = await repo.loadBookmarks(widget.itemId);
       _highlights = await repo.loadHighlights(widget.itemId);
+      unawaited(_loadShared());
       if (!mounted) return;
       final cfi = start?.location;
       final controller = EpubController(
@@ -896,6 +931,51 @@ class _EpubReaderScreenState extends ConsumerState<EpubReaderScreen> {
     await repo.saveBookmarks(widget.itemId, _bookmarks);
   }
 
+  List<OthersHighlight> _others = [];
+  bool _showOwn = true;
+  bool _showOthers = true;
+
+  /// Other people's highlights arrive when they arrive: the page opens first.
+  Future<void> _loadShared() async {
+    final sharing = ref.read(readerSharingProvider);
+    if (sharing == null) return;
+    final shown = await sharing.shown();
+    final others = await sharing.others();
+    if (!mounted) return;
+    setState(() {
+      _showOwn = shown.own;
+      _showOthers = shown.others;
+      _others = others;
+    });
+  }
+
+  Map<int, List<OthersHighlight>> _othersByParagraph() {
+    final map = <int, List<OthersHighlight>>{};
+    if (!_showOthers) return map;
+    for (final o in _others) {
+      (map[o.paragraph] ??= []).add(o);
+    }
+    return map;
+  }
+
+  void _showOthersHighlight(OthersHighlight o) {
+    showModalBottomSheet<void>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListTile(
+          title: Text(o.who),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(o.text, style: const TextStyle(fontStyle: FontStyle.italic)),
+              if (o.note.isNotEmpty) Text(o.note),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _addHighlight([double? anchorY]) async {
     final c = _controller;
     final v = c?.currentValue;
@@ -939,10 +1019,16 @@ class _EpubReaderScreenState extends ConsumerState<EpubReaderScreen> {
     await ref
         .read(ebookRepositoryProvider)
         .saveHighlights(widget.itemId, _highlights);
+    if (!mounted) return;
+    await ref.read(readerSharingProvider)?.offerToShare(context, [
+      for (final h in added)
+        if (merged.contains(h)) h,
+    ]);
   }
 
   Map<int, List<String>> _highlightsByParagraph() {
     final map = <int, List<String>>{};
+    if (!_showOwn) return map;
     for (final h in _highlights) {
       (map[h.paragraph] ??= []).add(h.text);
     }
@@ -1078,6 +1164,8 @@ class _EpubReaderScreenState extends ConsumerState<EpubReaderScreen> {
                   chapterBuilder: _safeChapterBuilder(
                     justify: settings.justify,
                     highlights: _highlightsByParagraph,
+                    others: _othersByParagraph,
+                    onOthers: _showOthersHighlight,
                     marked: () => wantPlayer ? _marked : -1,
                     onParagraphs: (p) {
                     _paragraphs = p;
@@ -1277,6 +1365,48 @@ class _EpubReaderScreenState extends ConsumerState<EpubReaderScreen> {
     );
   }
 
+  /// The list of highlights, under the Mine and Others switches where there is
+  /// anyone to share with.
+  Widget _highlightsTab(
+    BuildContext context,
+    StateSetter setSheet,
+    Widget list,
+  ) {
+    final sharing = ref.read(readerSharingProvider);
+    if (sharing == null) return list;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Wrap(
+            spacing: 8,
+            children: [
+              FilterChip(
+                label: Text(context.l10n.percolateMine),
+                selected: _showOwn,
+                onSelected: (v) {
+                  setState(() => _showOwn = v);
+                  setSheet(() {});
+                  sharing.show(own: v);
+                },
+              ),
+              FilterChip(
+                label: Text(context.l10n.percolateOthers),
+                selected: _showOthers,
+                onSelected: (v) {
+                  setState(() => _showOthers = v);
+                  setSheet(() {});
+                  sharing.show(others: v);
+                },
+              ),
+            ],
+          ),
+        ),
+        Expanded(child: list),
+      ],
+    );
+  }
+
   void _showNotes(BuildContext context, EpubController controller) {
     showModalBottomSheet<void>(
       context: context,
@@ -1353,7 +1483,7 @@ class _EpubReaderScreenState extends ConsumerState<EpubReaderScreen> {
                                   ),
                               ],
                             ),
-                      _highlights.isEmpty
+                      _highlightsTab(context, setSheet, _highlights.isEmpty
                           ? Center(child: Text(context.l10n.noHighlightsYet))
                           : ListView(
                               children: [
@@ -1391,7 +1521,7 @@ class _EpubReaderScreenState extends ConsumerState<EpubReaderScreen> {
                                     },
                                   ),
                               ],
-                            ),
+                            )),
                     ],
                   ),
                 ),

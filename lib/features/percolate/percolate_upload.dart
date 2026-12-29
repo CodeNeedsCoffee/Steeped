@@ -178,7 +178,9 @@ class _PercolateUploadScreenState extends State<PercolateUploadScreen> {
       if (!mounted) return;
       setState(() {
         _progress = null;
-        _error = '${e.message} ${l10n.percolateUploadStopped}';
+        _error = e.status == 507
+            ? l10n.percolateUploadFull
+            : '${e.message} ${l10n.percolateUploadStopped}';
       });
     } on FileSystemException {
       if (!mounted) return;

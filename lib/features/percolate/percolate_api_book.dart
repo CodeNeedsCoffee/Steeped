@@ -256,6 +256,27 @@ extension PercolateBookApi on PercolateApi {
     {'user_id': _me, column: value},
   );
 
+  /// What other people highlighted in a book and let me see.
+  Future<List<({int paragraph, String text, String who, String note})>>
+  othersHighlights(String book) async {
+    final rows = await _rows(
+      'highlights?select=user_id,locator,quote,note'
+      '&book_id=eq.$book&user_id=neq.$_me&quote=not.is.null&limit=500',
+    );
+    final names = await _names(rows.map((r) => r['user_id'] as String));
+    return [
+      for (final r in rows)
+        if (int.tryParse((r['locator'] as String).replaceFirst('p:', ''))
+            case final paragraph?)
+          (
+            paragraph: paragraph,
+            text: r['quote'] as String,
+            who: names[r['user_id']] ?? '',
+            note: (r['note'] as String?) ?? '',
+          ),
+    ];
+  }
+
   /// Highlights and bookmarks with words in them that I may see for a book, and
   /// my own audio bookmarks whether or not anything was written.
   Future<List<PercolateShared>> sharedNotes(String book) async {

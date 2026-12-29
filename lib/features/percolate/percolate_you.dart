@@ -70,6 +70,112 @@ class _PercolateYouScreenState extends ConsumerState<PercolateYouScreen> {
   PercolateApi get api => widget.api;
   String get name => widget.name;
 
+  /// What was typed into the settings search.
+  String _wanted = '';
+
+  Widget _settingsRows(
+    BuildContext context,
+    Widget Function(String, Widget, [String]) row,
+  ) {
+    final l10n = context.l10n;
+    // each row with the other words it can be found by
+    final all = <(String, List<String>, Widget)>[
+      (
+        l10n.appearance,
+        [l10n.skin],
+        row(l10n.appearance, const AppearanceScreen()),
+      ),
+      (
+        l10n.percolateDeviceSettings,
+        [
+          l10n.playbackSpeed,
+          l10n.sleepTimer,
+          l10n.percolateDownloads,
+          l10n.percolateRead,
+        ],
+        row(
+          l10n.percolateDeviceSettings,
+          const SettingsScreen(deviceOnly: true),
+        ),
+      ),
+      (
+        l10n.percolateSync,
+        const [],
+        row(l10n.percolateSync, const PercolateSyncScreen()),
+      ),
+      (
+        l10n.percolateAlerts,
+        const [],
+        row(
+          l10n.percolateAlerts,
+          PercolateAlertsScreen(
+            api: api,
+            push: ref.read(percolatePushProvider),
+          ),
+        ),
+      ),
+      (
+        l10n.percolateEreaders,
+        [l10n.percolateKindle],
+        row(l10n.percolateEreaders, PercolateReadersScreen(api: api)),
+      ),
+      (
+        l10n.percolatePrivacy,
+        [l10n.percolateHistory],
+        row(l10n.percolatePrivacy, PercolatePrivacyScreen(api: api)),
+      ),
+      (
+        l10n.percolateSecurity,
+        [l10n.percolateTwoFactor],
+        row(l10n.percolateSecurity, PercolateSecurityScreen(api: api)),
+      ),
+      (
+        l10n.percolateAccounts,
+        [l10n.percolateSwitchServer],
+        PercolateRow(
+          title: l10n.percolateAccounts,
+          bold: false,
+          onTap: () => percolateOpen(context, const PercolateAccountsScreen()),
+          trailing: Text(api.server?.name ?? ''),
+        ),
+      ),
+      (
+        l10n.percolateSignOut,
+        const [],
+        PercolateRow(
+          title: l10n.percolateSignOut,
+          bold: false,
+          onTap: () {
+            Navigator.pop(context);
+            widget.onSignOut();
+          },
+        ),
+      ),
+      (
+        l10n.percolateDeleteAccount,
+        const [],
+        PercolateRow(
+          title: l10n.percolateDeleteAccount,
+          bold: false,
+          danger: true,
+          onTap: () {
+            Navigator.pop(context);
+            widget.onDelete();
+          },
+        ),
+      ),
+    ];
+    final wanted = _wanted.trim().toLowerCase();
+    final found = [
+      for (final (title, words, tile) in all)
+        if ([title, ...words].any((w) => w.toLowerCase().contains(wanted)))
+          tile,
+    ];
+    return found.isEmpty
+        ? PercolateNote(l10n.noResults)
+        : PercolateRows(children: found);
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -173,62 +279,19 @@ class _PercolateYouScreenState extends ConsumerState<PercolateYouScreen> {
                     ),
                   ],
                 )
-              else
-                PercolateRows(
-                  children: [
-                    row(l10n.appearance, const AppearanceScreen()),
-                    row(
-                      l10n.percolateDeviceSettings,
-                      const SettingsScreen(deviceOnly: true),
+              else ...[
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: TextField(
+                    decoration: InputDecoration(
+                      prefixIcon: const Icon(Icons.search),
+                      hintText: l10n.percolateSearchSettings,
                     ),
-                    row(l10n.percolateSync, const PercolateSyncScreen()),
-                    row(
-                      l10n.percolateAlerts,
-                      PercolateAlertsScreen(
-                        api: api,
-                        push: ref.read(percolatePushProvider),
-                      ),
-                    ),
-                    row(
-                      l10n.percolateEreaders,
-                      PercolateReadersScreen(api: api),
-                    ),
-                    row(
-                      l10n.percolatePrivacy,
-                      PercolatePrivacyScreen(api: api),
-                    ),
-                    row(
-                      l10n.percolateSecurity,
-                      PercolateSecurityScreen(api: api),
-                    ),
-                    PercolateRow(
-                      title: l10n.percolateAccounts,
-                      bold: false,
-                      onTap: () => percolateOpen(
-                        context,
-                        const PercolateAccountsScreen(),
-                      ),
-                      trailing: Text(api.server?.name ?? ''),
-                    ),
-                    PercolateRow(
-                      title: l10n.percolateSignOut,
-                      bold: false,
-                      onTap: () {
-                        Navigator.pop(context);
-                        widget.onSignOut();
-                      },
-                    ),
-                    PercolateRow(
-                      title: l10n.percolateDeleteAccount,
-                      bold: false,
-                      danger: true,
-                      onTap: () {
-                        Navigator.pop(context);
-                        widget.onDelete();
-                      },
-                    ),
-                  ],
+                    onChanged: (v) => setState(() => _wanted = v),
+                  ),
                 ),
+                _settingsRows(context, row),
+              ],
             ],
           ),
         ),

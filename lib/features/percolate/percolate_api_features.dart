@@ -82,10 +82,19 @@ extension PercolateFeatureApi on PercolateApi {
   }
 
   /// My listening, newest first.
-  Future<List<PercolateSitting>> listeningHistory() async => [
+  Future<List<PercolateSitting>> listeningHistory() => _sittings('&limit=200');
+
+  /// Everything listened to in [year], by this device's calendar.
+  Future<List<PercolateSitting>> sessionsIn(int year) => _sittings(
+    '&started_at=gte.${DateTime(year).toUtc().toIso8601String()}'
+    '&started_at=lt.${DateTime(year + 1).toUtc().toIso8601String()}'
+    '&limit=10000',
+  );
+
+  Future<List<PercolateSitting>> _sittings(String which) async => [
     for (final r in await _rows(
       'listening_sessions?select=book_id,started_at,listened_ms,books(title)'
-      '&user_id=eq.$_me&order=started_at.desc&limit=200',
+      '&user_id=eq.$_me&order=started_at.desc$which',
     ))
       (
         book: (r['book_id'] as String?) ?? '',
