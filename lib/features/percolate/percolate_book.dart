@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -547,6 +548,51 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
     }
   }
 
+  /// My copies in the same format as this one, this one among them.
+  List<PercolateBook> get _alike => [
+    for (final b in _copies)
+      if (setEquals(b.formats, book.formats)) b,
+  ];
+
+  /// Which of the copies alike is the main one; null when given up.
+  Future<PercolateBook?> _askMain(List<PercolateBook> alike) {
+    final l10n = context.l10n;
+    final chosen = [
+      for (final b in alike)
+        if (b.preferredAt != null) b,
+    ]..sort((a, b) => b.preferredAt!.compareTo(a.preferredAt!));
+    String about(PercolateBook b) => [
+      b.title,
+      if (b.duration > Duration.zero)
+        formatDurationText(l10n, b.duration.inSeconds.toDouble())
+      else if (b.pages case final pages?)
+        l10n.percolatePageCount(pages),
+      if (b.addedAt case final added?)
+        MaterialLocalizations.of(context).formatMediumDate(added),
+    ].join(' · ');
+    return percolatePick<PercolateBook>(
+      context,
+      [for (final b in alike) (b, about(b))],
+      current: chosen.firstOrNull,
+      title: l10n.percolateMainCopy,
+    );
+  }
+
+  /// Makes [copy] the main one and turns to it.
+  Future<void> _makeMain(PercolateBook copy) async {
+    await api.setMainCopy(copy.id);
+    _desk.books.value = await api.books();
+    await percolateNoteChange(ref);
+    if (!mounted) return;
+    if (_desk.book(copy.id) case final now?) await _turnTo(now);
+  }
+
+  Future<void> _pickMain() async {
+    final copy = await _askMain(_alike);
+    if (copy == null || !mounted) return;
+    await percolateTry(context, () => _makeMain(copy));
+  }
+
   Future<void> _restory(String? like) async {
     if (!mounted) return;
     await percolateTry(context, () async {
@@ -554,7 +600,22 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       _desk.books.value = await api.books();
       await percolateNoteChange(ref);
       if (!mounted) return;
-      if (_desk.book(book.id) case final now?) await _turnTo(now);
+      final now = _desk.book(book.id);
+      if (now == null) return;
+      // two of one kind: say which is shown
+      final alike = [
+        for (final b in _desk.books.value)
+          if (b.workId != null &&
+              b.workId == now.workId &&
+              setEquals(b.formats, now.formats))
+            b,
+      ];
+      if (like != null && alike.length > 1) {
+        final main = await _askMain(alike);
+        if (!mounted) return;
+        if (main != null) return _makeMain(main);
+      }
+      await _turnTo(now);
     });
   }
 
@@ -1090,8 +1151,9 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
             },
           ),
         if (book.isPaper && mine) (l10n.percolatePagesInCopy, _pagesInCopy),
-        if (mine) ...[
+        if (mine || data.admin) ...[
           (l10n.percolateJoinTitle, _join),
+          if (_alike.length > 1) (l10n.percolateMainCopy, _pickMain),
           if (_copies.length > 1) (l10n.percolateSplitTitle, _separate),
         ],
         // a printed copy is seen where its place or shelf is shared

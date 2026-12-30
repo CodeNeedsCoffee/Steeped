@@ -111,6 +111,7 @@ class PercolateBook {
     this.duration = Duration.zero,
     this.audience,
     this.spice,
+    this.preferredAt,
     this.narrators = '',
     this.tags = const [],
     this.pages,
@@ -130,6 +131,9 @@ class PercolateBook {
   /// Who it is for and how spicy, when someone has said.
   final String? audience;
   final int? spice;
+
+  /// When this was chosen as the main one of the copies in its format.
+  final DateTime? preferredAt;
 
   /// How long the audiobook is; zero when that isn't known.
   final Duration duration;
@@ -214,6 +218,7 @@ class PercolateBook {
     duration: Duration(milliseconds: (j['duration_ms'] as num?)?.toInt() ?? 0),
     audience: j['audience'] as String?,
     spice: (j['spice'] as num?)?.toInt(),
+    preferredAt: DateTime.tryParse((j['preferred_at'] as String?) ?? ''),
     hasAudio: _mimes(j, 'audio').isNotEmpty,
     // comics are ebook files too, listed apart
     isComic: _mimes(j, 'ebook').any((m) => m.contains('comicbook')),

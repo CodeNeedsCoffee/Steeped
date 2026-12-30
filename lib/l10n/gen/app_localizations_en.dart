@@ -4606,6 +4606,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateJoinTitle => 'Same story as another book';
 
   @override
+  String get percolateMainCopy => 'Choose the main copy';
+
+  @override
   String get percolateSplitTitle => 'Not the same story';
 
   @override

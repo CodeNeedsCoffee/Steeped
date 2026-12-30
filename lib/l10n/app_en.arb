@@ -2242,6 +2242,7 @@
   "@percolatePlaceSaved": {"placeholders": {"percent": {"type": "String"}}},
   "percolatePagesInCopy": "Pages in my copy",
   "percolateJoinTitle": "Same story as another book",
+  "percolateMainCopy": "Choose the main copy",
   "percolateSplitTitle": "Not the same story",
   "percolateSplitTitleBody": "This copy becomes a title of its own, apart from the others.",
   "percolateSplit": "Separate",

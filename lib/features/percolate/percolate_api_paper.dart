@@ -118,6 +118,10 @@ extension PercolatePaperApi on PercolateApi {
   Future<void> setStory(String book, String? like) =>
       _rpc('set_paper_story', {'p_book': book, 'p_like': like});
 
+  /// Makes [book] the one shown of the copies in its format.
+  Future<void> setMainCopy(String book) =>
+      _rpc('set_main_copy', {'p_book': book});
+
   /// The last page of the story in my copy.
   Future<void> setPages(String book, int pages) =>
       editBook(book, {'page_count': pages});

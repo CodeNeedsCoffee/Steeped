@@ -7777,6 +7777,12 @@ abstract class AppLocalizations {
   /// **'Same story as another book'**
   String get percolateJoinTitle;
 
+  /// No description provided for @percolateMainCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose the main copy'**
+  String get percolateMainCopy;
+
   /// No description provided for @percolateSplitTitle.
   ///
   /// In en, this message translates to:

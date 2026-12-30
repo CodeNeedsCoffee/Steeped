@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/patch_icons.dart';
@@ -57,11 +58,23 @@ class PercolateTitles {
     };
   }
 
+  /// Whether another copy of the same kind was chosen over [b].
+  bool _passedOver(PercolateBook b) {
+    final mine = b.preferredAt ?? DateTime(0);
+    return copies(b).any(
+      (c) =>
+          (c.preferredAt?.isAfter(mine) ?? false) &&
+          setEquals(c.formats, b.formats),
+    );
+  }
+
   /// Each title in [books] once, where its first copy stood: the copy used
-  /// last, or else the one with most to offer.
+  /// last, or else the one with most to offer. A main copy stands in for the
+  /// others of its kind.
   List<PercolateBook> once(Iterable<PercolateBook> books) {
     int rank(PercolateBook b) =>
-        _places[b.id] ?? _places.length + (b.formats.firstOrNull?.index ?? 9);
+        (_passedOver(b) ? _places.length + 100 : 0) +
+        (_places[b.id] ?? _places.length + (b.formats.firstOrNull?.index ?? 9));
 
     final out = <String, PercolateBook>{};
     for (final b in books) {
