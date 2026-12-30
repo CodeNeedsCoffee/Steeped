@@ -903,16 +903,10 @@ class PercolateApi {
     if (rows.isEmpty) return const [];
     String work(Map r) => (r['tandems'] as Map)['work_id'] as String;
     final names = await _names(rows.map((r) => r['user_id'] as String));
-    // the access rules return my own places and my partners'
-    final places = await _rows(
-      'progress?select=user_id,work_id,percent'
-      '&work_id=in.(${rows.map(work).toSet().join(',')})',
+    final at = await places(
+      rows.map(work),
+      rows.map((r) => r['user_id'] as String),
     );
-    double percent(String person, String w) => [
-      for (final p in places)
-        if (p['user_id'] == person && p['work_id'] == w)
-          (p['percent'] as num).toDouble(),
-    ].fold(0, (a, b) => a > b ? a : b);
     final ids = rows.map((r) => r['tandem_id'] as String).toSet();
     return [
       for (final id in ids)
@@ -931,7 +925,7 @@ class PercolateApi {
               for (final r in group)
                 (
                   names[r['user_id']] ?? '',
-                  percent(r['user_id'] as String, work(r)),
+                  at[(r['user_id'] as String, work(r))],
                   r['joined_at'] != null,
                 ),
             ],

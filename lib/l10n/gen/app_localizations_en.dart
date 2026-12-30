@@ -3525,6 +3525,25 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateWherePeopleAre => 'Where people are';
 
   @override
+  String get percolateNotSharingHere =>
+      'This circle can\'t see how far you are.';
+
+  @override
+  String percolateNoticeShare(String title, String circle) {
+    return 'Share how far you are in $title with $circle';
+  }
+
+  @override
+  String percolatePlaceTime(String percent, String at, String total) {
+    return '$percent · $at of $total';
+  }
+
+  @override
+  String percolatePlacePage(String percent, int page, int pages) {
+    return '$percent · page $page of $pages';
+  }
+
+  @override
   String get percolateNotShared => 'Hasn\'t shared their place';
 
   @override

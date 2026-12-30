@@ -5,6 +5,7 @@ typedef PercolateReading = ({
   String who,
   String userId,
   String book,
+  String work,
   String title,
   double percent,
   bool finished,
@@ -15,7 +16,7 @@ extension PercolateHomeApi on PercolateApi {
   /// My places, most recently moved first.
   Future<List<PercolateReading>> myReading() async => [
     for (final r in await _rows(
-      'progress?select=user_id,book_id,percent,finished_at'
+      'progress?select=user_id,book_id,work_id,percent,finished_at'
       '&user_id=eq.$_me&order=updated_at.desc&limit=1000',
     ))
       _reading(r, ''),
@@ -38,7 +39,7 @@ extension PercolateHomeApi on PercolateApi {
   /// What people who share their place with me are reading.
   Future<List<PercolateReading>> friendsReading({String? person}) async {
     final rows = await _rows(
-      'progress?select=user_id,book_id,percent,finished_at,works(title)'
+      'progress?select=user_id,book_id,work_id,percent,finished_at,works(title)'
       '&user_id=${person == null ? 'neq.$_me' : 'eq.$person'}'
       '&order=updated_at.desc&limit=50',
     );
@@ -50,6 +51,7 @@ extension PercolateHomeApi on PercolateApi {
     who: who,
     userId: r['user_id'] as String,
     book: r['book_id'] as String,
+    work: r['work_id'] as String? ?? '',
     title: (r['works'] as Map?)?['title'] as String? ?? '',
     percent: (r['percent'] as num).toDouble(),
     finished: r['finished_at'] != null,

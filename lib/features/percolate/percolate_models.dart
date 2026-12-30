@@ -420,7 +420,7 @@ class PercolateTandem {
   final bool invited;
 
   /// (name, percent read, has joined).
-  final List<(String, double, bool)> readers;
+  final List<(String, PercolateHowFar?, bool)> readers;
 }
 
 class PercolateNotice {
@@ -515,3 +515,13 @@ class PercolateProfileCard {
   final List<String> picks;
   final String range;
 }
+
+/// How far into a book someone is.
+typedef PercolateHowFar = ({
+  double percent,
+  bool audio,
+  int? positionMs,
+  int? durationMs,
+  int? page,
+  int? pages,
+});

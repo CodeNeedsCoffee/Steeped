@@ -87,19 +87,36 @@ extension PercolateCircleApi on PercolateApi {
     return (day('starts_on'), day('ends_on'));
   }
 
-  /// How far each person who lets me see it has got in a story, by id.
-  Future<Map<String, double>> placesIn(String work) async {
-    final out = <String, double>{};
-    for (final r in await _rows(
-      'progress?select=user_id,percent&work_id=eq.$work',
-    )) {
-      final who = r['user_id'] as String;
-      final percent = (r['percent'] as num).toDouble();
-      // listening and reading are kept apart: the further one counts
-      if (percent > (out[who] ?? -1)) out[who] = percent;
-    }
-    return out;
+  /// How far the people who let me see it have got, by (person, work). The
+  /// further of listening and reading counts.
+  Future<Map<(String, String), PercolateHowFar>> places(
+    Iterable<String> works,
+    Iterable<String> people,
+  ) async {
+    if (works.isEmpty || people.isEmpty) return const {};
+    final rows = await _rpc('places', {
+      'p_works': works.toSet().toList(),
+      'p_people': people.toSet().toList(),
+    });
+    return {
+      for (final r in (rows as List? ?? const []).cast<Map<String, dynamic>>())
+        (r['user_id'] as String, r['work_id'] as String): (
+          percent: (r['percent'] as num).toDouble(),
+          audio: r['medium'] == 'audio',
+          positionMs: (r['position_ms'] as num?)?.toInt(),
+          durationMs: (r['duration_ms'] as num?)?.toInt(),
+          page: (r['page'] as num?)?.toInt(),
+          pages: (r['pages'] as num?)?.toInt(),
+        ),
+    };
   }
+
+  /// Whether I have the circle's book without the circle seeing my place.
+  Future<bool> circleNeedsShare(String circle) async =>
+      await _rpc('circle_needs_share', {'p_group': circle}) == true;
+
+  Future<void> shareCircleProgress(String circle) =>
+      _rpc('share_circle_progress', {'p_group': circle});
 
   Future<void> removeMember(String circle, String person) =>
       _write('DELETE', 'group_members?group_id=eq.$circle&user_id=eq.$person');

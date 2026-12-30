@@ -7,6 +7,7 @@ import 'package:intl/intl.dart';
 import '../../core/storage/app_database.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
+import 'percolate_place.dart';
 import 'percolate_desk.dart';
 import 'percolate_list.dart';
 import 'percolate_privacy.dart';
@@ -86,6 +87,7 @@ class PercolateFace extends StatelessWidget {
 typedef _Page = ({
   PercolateProfileCard? card,
   List<PercolateReading> reading,
+  Map<(String, String), PercolateHowFar> places,
   List<PercolateShelf> shelves,
   List<(String, double, String, bool)> reviews,
   List<(String, String)> wishes,
@@ -115,23 +117,33 @@ class PercolateProfileScreen extends StatelessWidget {
     final l10n = context.l10n;
     return PercolatePage<_Page>(
       title: l10n.percolateProfile,
-      load: () async => (
-        card: await api.profileCard(person),
+      load: () async {
         // what's finished, or not really begun, isn't being read now
-        reading: [
+        final reading = [
           for (final r in await api.friendsReading(person: person))
             if (!r.finished && r.percent >= 0.5 && r.percent < 99.5) r,
-        ],
-        shelves: await api.lists(person),
-        reviews: await api.reviewsBy(person),
-        wishes: await api.wishesOf(person),
-        titles: {for (final b in await api.books()) b.id: b.title},
-        friendship: _mine
-            ? null
-            : (await api.friends()).where((f) => f.id == person).firstOrNull,
-        read: await api.finishedBooks(person),
-        readScope: _mine ? await api.readScope() : null,
-      ),
+        ];
+        return (
+          card: await api.profileCard(person),
+          reading: reading,
+          places: await api.places(
+            [
+              for (final r in reading)
+                if (r.work.isNotEmpty) r.work,
+            ],
+            [person],
+          ),
+          shelves: await api.lists(person),
+          reviews: await api.reviewsBy(person),
+          wishes: await api.wishesOf(person),
+          titles: {for (final b in await api.books()) b.id: b.title},
+          friendship: _mine
+              ? null
+              : (await api.friends()).where((f) => f.id == person).firstOrNull,
+          read: await api.finishedBooks(person),
+          readScope: _mine ? await api.readScope() : null,
+        );
+      },
       builder: (context, data, act) {
         final card = data.card;
         final hidden = card?.hidden ?? const <String>{};
@@ -310,8 +322,11 @@ class PercolateProfileScreen extends StatelessWidget {
                     PercolateRow(
                       title: data.titles[r.book] ?? r.title,
                       onTap: percolateOpensBook(context, api, id: r.book),
+                      subtitle: switch (data.places[(person, r.work)]) {
+                        final place? => percolatePlaceText(l10n, place),
+                        null => l10n.percolatePercent(r.percent.round()),
+                      },
                       below: PercolateProgress(r.percent),
-                      trailing: Text(l10n.percolatePercent(r.percent.round())),
                     ),
                 ],
               ),

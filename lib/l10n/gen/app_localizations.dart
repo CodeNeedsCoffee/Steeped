@@ -6073,6 +6073,30 @@ abstract class AppLocalizations {
   /// **'Where people are'**
   String get percolateWherePeopleAre;
 
+  /// No description provided for @percolateNotSharingHere.
+  ///
+  /// In en, this message translates to:
+  /// **'This circle can\'t see how far you are.'**
+  String get percolateNotSharingHere;
+
+  /// No description provided for @percolateNoticeShare.
+  ///
+  /// In en, this message translates to:
+  /// **'Share how far you are in {title} with {circle}'**
+  String percolateNoticeShare(String title, String circle);
+
+  /// No description provided for @percolatePlaceTime.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} · {at} of {total}'**
+  String percolatePlaceTime(String percent, String at, String total);
+
+  /// No description provided for @percolatePlacePage.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent} · page {page} of {pages}'**
+  String percolatePlacePage(String percent, int page, int pages);
+
   /// No description provided for @percolateNotShared.
   ///
   /// In en, this message translates to:

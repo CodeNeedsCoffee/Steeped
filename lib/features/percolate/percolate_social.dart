@@ -8,6 +8,7 @@ import 'percolate_profile.dart';
 import 'percolate_list.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
+import 'percolate_place.dart';
 import 'percolate_book.dart';
 import 'percolate_circles.dart';
 import 'percolate_desk.dart';
@@ -388,11 +389,14 @@ class PercolateTogetherState extends State<PercolateTogether> {
               subtitle: t.invited
                   ? l10n.percolateReadInvite
                   : [
-                      for (final (name, percent, joined) in t.readers)
-                        joined
-                            ? '$name ${l10n.percolatePercent(percent.round())}'
-                            : l10n.percolateInvited(name),
-                    ].join(', '),
+                      for (final (name, place, joined) in t.readers)
+                        if (!joined)
+                          l10n.percolateInvited(name)
+                        else if (place == null)
+                          '$name ${l10n.percolatePercent(0)}'
+                        else
+                          '$name: ${percolatePlaceText(l10n, place)}',
+                    ].join('\n'),
               trailing: t.invited
                   ? button(l10n.percolateAccept, () async {
                       final mine = (await api.books())
@@ -837,7 +841,8 @@ typedef _Circle = ({
   double mine,
   (DateTime?, DateTime?) dates,
   List<(String, String, String)> members,
-  Map<String, double> places,
+  Map<String, PercolateHowFar> places,
+  bool needsShare,
   bool moderator,
 });
 
@@ -882,6 +887,7 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
     } on PercolateException {
       // an older server doesn't count them
     }
+    final members = await api.circleMembers(id);
     return (
       posts: posts,
       book: book,
@@ -890,10 +896,16 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
           : await api.checkpoints(id, book.$1),
       mine: book == null ? 0.0 : await api.myPercent(book.$1),
       dates: book == null ? (null, null) : await api.circleDates(id),
-      members: await api.circleMembers(id),
+      members: members,
       places: book == null
-          ? const <String, double>{}
-          : await api.placesIn(book.$1),
+          ? const <String, PercolateHowFar>{}
+          : {
+              for (final e in (await api.places([
+                book.$1,
+              ], members.map((m) => m.$1))).entries)
+                e.key.$1: e.value,
+            },
+      needsShare: book != null && await api.circleNeedsShare(id),
       moderator: await api.moderates(id),
     );
   }
@@ -1033,6 +1045,25 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
                 if (data.book != null) ...[
                   ..._checkpoints(context, data, act),
                   PercolateHeading(l10n.percolateWherePeopleAre),
+                  if (data.needsShare)
+                    PercolateCard(
+                      outlined: true,
+                      padding: const EdgeInsets.fromLTRB(14, 12, 6, 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l10n.percolateNotSharingHere),
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: TextButton(
+                              onPressed: () =>
+                                  act(() => api.shareCircleProgress(circle.id)),
+                              child: Text(l10n.percolateShare),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   PercolateRows(
                     children: [
                       for (final (id, name, _) in data.members)
@@ -1041,11 +1072,12 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
                           title: id == api.session?.userId
                               ? l10n.percolateYou
                               : name,
-                          subtitle: data.places.containsKey(id)
-                              ? null
-                              : l10n.percolateNotShared,
+                          subtitle: switch (data.places[id]) {
+                            final p? => percolatePlaceText(l10n, p),
+                            null => l10n.percolateNotShared,
+                          },
                           below: switch (data.places[id]) {
-                            final p? => PercolateProgress(p),
+                            final p? => PercolateProgress(p.percent),
                             null => null,
                           },
                         ),
