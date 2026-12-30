@@ -3042,9 +3042,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateShareProgressCircle => 'Share your progress?';
 
   @override
-  String percolateShareProgressCircleBody(String title) {
-    return 'Let this circle\'s members see how far you are in $title.';
-  }
+  String get percolateShareProgressCircleBody =>
+      'Let this circle\'s members see how far you are in its books.';
 
   @override
   String get percolateTakeOut => 'Remove';
@@ -3541,6 +3540,16 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String percolatePlacePage(String percent, int page, int pages) {
     return '$percent · page $page of $pages';
+  }
+
+  @override
+  String percolateRemoveCircleBook(String title) {
+    return 'Remove $title';
+  }
+
+  @override
+  String percolateTickAll(int count) {
+    return 'Tick all $count';
   }
 
   @override
@@ -4074,9 +4083,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateNoEndDate => 'No end date';
-
-  @override
-  String get percolateChangeCircleBook => 'Change book';
 
   @override
   String get percolateRemoveOwnPostBody =>

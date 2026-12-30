@@ -317,11 +317,15 @@ class PercolatePost {
     required this.mine,
     this.spoilerAt,
     this.authorId = '',
+    this.workId,
   });
   final String authorId;
   final String id;
   final String author;
   final String body;
+
+  /// The book it was written about, if it says.
+  final String? workId;
   final bool mine;
 
   /// How far into the circle's book a reader must be to see it unasked.

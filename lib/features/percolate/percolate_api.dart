@@ -935,29 +935,54 @@ class PercolateApi {
 
   // -- a circle's book -------------------------------------------------------
 
-  /// (work, title) of the book a circle is reading, or null.
-  Future<(String, String)?> circleBook(String circle) async {
-    final rows = await _rows(
+  /// A circle's books as (work, title), in order.
+  Future<List<(String, String)>> circleBooks(String circle) async => [
+    for (final r in await _rows(
       'group_books?select=work_id,works(title)&group_id=eq.$circle'
-      '&order=starts_on.desc.nullslast&limit=1',
-    );
-    if (rows.isEmpty) return null;
-    return (
-      rows.first['work_id'] as String,
-      (rows.first['works'] as Map?)?['title'] as String? ?? '',
-    );
+      '&order=position,starts_on.asc.nullslast',
+    ))
+      (r['work_id'] as String, (r['works'] as Map?)?['title'] as String? ?? ''),
+  ];
+
+  /// The book a circle is on for me: the first I haven't finished.
+  Future<(String, String)?> circleBook(String circle) async {
+    final books = await circleBooks(circle);
+    final me = session?.userId;
+    if (books.length < 2 || me == null) return books.firstOrNull;
+    final mine = await places(books.map((b) => b.$1), [me]);
+    return books
+            .where((b) => (mine[(me, b.$1)]?.percent ?? 0) < 99)
+            .firstOrNull ??
+        books.last;
   }
 
-  /// Replaces the book a circle is reading; its checkpoints go with it.
-  Future<void> setCircleBook(String circle, String work) async {
-    if ((await circleBook(circle))?.$1 == work) return;
-    await _write('DELETE', 'group_books?group_id=eq.$circle');
-    await _write('POST', 'group_books', {
-      'group_id': circle,
-      'work_id': work,
-      'starts_on': DateTime.now().toIso8601String().substring(0, 10),
-    });
+  /// Adds books after the ones the circle has, in the order given.
+  Future<void> addCircleBooks(String circle, List<String> works) async {
+    final rows = await _rows(
+      'group_books?select=work_id,position&group_id=eq.$circle',
+    );
+    final have = {for (final r in rows) r['work_id'] as String};
+    var at = 0;
+    for (final r in rows) {
+      final taken = (r['position'] as num?)?.toInt() ?? 0;
+      if (taken >= at) at = taken + 1;
+    }
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final added = [
+      for (final work in works)
+        if (have.add(work))
+          {
+            'group_id': circle,
+            'work_id': work,
+            'position': at++,
+            'starts_on': today,
+          },
+    ];
+    if (added.isNotEmpty) await _write('POST', 'group_books', added);
   }
+
+  Future<void> removeCircleBook(String circle, String work) =>
+      _write('DELETE', 'group_books?group_id=eq.$circle&work_id=eq.$work');
 
   /// When the circle means to have finished its book; null for no date.
   Future<void> setCircleEnd(String circle, String work, DateTime? day) =>
@@ -1181,7 +1206,7 @@ class PercolateApi {
 
   Future<List<PercolatePost>> posts(String circle) async {
     final rows = await _rows(
-      'group_posts?select=id,body,author_id,created_at,spoiler_pct'
+      'group_posts?select=id,body,author_id,created_at,spoiler_pct,work_id'
       '&group_id=eq.$circle&order=created_at.desc&limit=100',
     );
     final names = await _names(rows.map((r) => r['author_id'] as String));
@@ -1194,17 +1219,23 @@ class PercolateApi {
           mine: r['author_id'] == _me,
           spoilerAt: (r['spoiler_pct'] as num?)?.toDouble(),
           authorId: r['author_id'] as String,
+          workId: r['work_id'] as String?,
         ),
     ];
   }
 
-  Future<void> post(String circle, String body, {double? spoilerAt}) =>
-      _write('POST', 'group_posts', {
-        'group_id': circle,
-        'author_id': _me,
-        'body': body,
-        'spoiler_pct': ?spoilerAt,
-      });
+  Future<void> post(
+    String circle,
+    String body, {
+    double? spoilerAt,
+    String? work,
+  }) => _write('POST', 'group_posts', {
+    'group_id': circle,
+    'work_id': ?work,
+    'author_id': _me,
+    'body': body,
+    'spoiler_pct': ?spoilerAt,
+  });
 
   Future<void> deletePost(String id) =>
       _write('DELETE', 'group_posts?id=eq.$id');

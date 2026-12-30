@@ -140,16 +140,15 @@ Future<void> percolateOfferProgress(
 ) async {
   final book = await api.circleBook(circle);
   if (book == null) return;
-  final mine = await api.myCopy(book.$1);
-  if (mine == null || !context.mounted) return;
+  if (await api.myCopy(book.$1) == null || !context.mounted) return;
   final l10n = context.l10n;
   if (await percolateConfirm(
     context,
     title: l10n.percolateShareProgressCircle,
-    body: l10n.percolateShareProgressCircleBody(book.$2),
+    body: l10n.percolateShareProgressCircleBody,
     action: l10n.percolateShare,
     danger: false,
   )) {
-    await api.setProgressShare(mine, circle: circle, on: true);
+    await api.shareCircleProgress(circle);
   }
 }

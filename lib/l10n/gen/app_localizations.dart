@@ -5242,8 +5242,8 @@ abstract class AppLocalizations {
   /// No description provided for @percolateShareProgressCircleBody.
   ///
   /// In en, this message translates to:
-  /// **'Let this circle\'s members see how far you are in {title}.'**
-  String percolateShareProgressCircleBody(String title);
+  /// **'Let this circle\'s members see how far you are in its books.'**
+  String get percolateShareProgressCircleBody;
 
   /// No description provided for @percolateTakeOut.
   ///
@@ -6097,6 +6097,18 @@ abstract class AppLocalizations {
   /// **'{percent} · page {page} of {pages}'**
   String percolatePlacePage(String percent, int page, int pages);
 
+  /// No description provided for @percolateRemoveCircleBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {title}'**
+  String percolateRemoveCircleBook(String title);
+
+  /// No description provided for @percolateTickAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Tick all {count}'**
+  String percolateTickAll(int count);
+
   /// No description provided for @percolateNotShared.
   ///
   /// In en, this message translates to:
@@ -6888,12 +6900,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No end date'**
   String get percolateNoEndDate;
-
-  /// No description provided for @percolateChangeCircleBook.
-  ///
-  /// In en, this message translates to:
-  /// **'Change book'**
-  String get percolateChangeCircleBook;
 
   /// No description provided for @percolateRemoveOwnPostBody.
   ///

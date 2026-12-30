@@ -86,7 +86,9 @@ class PercolateTogetherState extends State<PercolateTogether> {
               circle: c,
               book: book,
               percent: book == null ? 0.0 : await api.myPercent(book.$1),
-              ends: book == null ? null : (await api.circleDates(c.id)).$2,
+              ends: book == null
+                  ? null
+                  : (await api.circleDates(c.id, book.$1)).$2,
             );
           }(),
       ]),
@@ -837,6 +839,8 @@ class _EditWishState extends State<_EditWish> {
 typedef _Circle = ({
   List<PercolatePost> posts,
   (String, String)? book,
+  List<(String, String)> books,
+  Map<String, double> mineBy,
   List<(String, String, double)> marks,
   double mine,
   (DateTime?, DateTime?) dates,
@@ -873,13 +877,27 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
   PercolateApi get api => widget.api;
   PercolateCircle get circle => widget.circle;
 
+  /// The book of the circle being looked at; null for the one I am on.
+  String? _chosen;
+
   /// What was loaded last, and how to load it again: for the bar's menu.
   _Circle? _data;
   _Act? _act;
 
   Future<_Circle> _load() async {
     final id = circle.id;
-    final book = await api.circleBook(id);
+    final books = await api.circleBooks(id);
+    final book =
+        books.where((b) => b.$1 == _chosen).firstOrNull ??
+        await api.circleBook(id);
+    final me = api.session?.userId;
+    final mineBy = <String, double>{
+      if (books.length > 1 && me != null)
+        for (final e in (await api.places(books.map((b) => b.$1), [
+          me,
+        ])).entries)
+          e.key.$2: e.value.percent,
+    };
     final posts = await api.posts(id);
     // its posts are no longer new to me
     try {
@@ -891,11 +909,13 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
     return (
       posts: posts,
       book: book,
+      books: books,
+      mineBy: mineBy,
       marks: book == null
           ? const <(String, String, double)>[]
           : await api.checkpoints(id, book.$1),
       mine: book == null ? 0.0 : await api.myPercent(book.$1),
-      dates: book == null ? (null, null) : await api.circleDates(id),
+      dates: book == null ? (null, null) : await api.circleDates(id, book.$1),
       members: members,
       places: book == null
           ? const <String, PercolateHowFar>{}
@@ -910,38 +930,44 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
     );
   }
 
-  Future<void> _pickBook(_Act act) async {
-    final l10n = context.l10n;
+  Future<void> _addBooks(_Act act) async {
     var books = widget.books;
     if (books.isEmpty) await act(() async => books = await api.books());
     if (!mounted) return;
     // one row for a story, however many copies of it there are
-    final seen = <String>{};
+    final seen = {for (final b in _data?.books ?? const []) b.$1};
     final picked = await Navigator.of(context).push(
-      MaterialPageRoute<PercolateBook>(
-        builder: (_) => PercolatePickBook(
+      MaterialPageRoute<List<PercolateBook>>(
+        builder: (_) => PercolatePickBooks(
           api: api,
-          title: l10n.percolatePickBook,
           books: [
             for (final b in books)
               if (b.workId case final work? when seen.add(work)) b,
-          ],
+          ]..sort(PercolateBook.inOrder),
         ),
       ),
     );
-    final work = picked?.workId;
-    if (work == null) return;
-    await act(() => api.setCircleBook(circle.id, work));
+    if (picked == null || picked.isEmpty) return;
+    // a series goes in by its numbers, whatever order it was ticked in
+    final ordered = [...picked]..sort(PercolateBook.inOrder);
+    await act(
+      () => api.addCircleBooks(circle.id, [for (final b in ordered) b.workId!]),
+    );
   }
 
-  Future<void> _write(double? mine, _Act act) async {
+  Future<void> _write(double? mine, String? work, _Act act) async {
     final made = await percolateSheet<(String, bool)>(
       context,
       (_) => _WritePost(canHide: mine != null),
     );
     if (made == null) return;
     await act(
-      () => api.post(circle.id, made.$1, spoilerAt: made.$2 ? mine : null),
+      () => api.post(
+        circle.id,
+        made.$1,
+        spoilerAt: made.$2 ? mine : null,
+        work: work,
+      ),
     );
   }
 
@@ -983,12 +1009,19 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
         ),
         if (circle.owned) ...[
           if (act != null && data?.book != null) ...[
-            (l10n.percolateChangeCircleBook, () => _pickBook(act)),
+            (l10n.percolateAddBooks, () => _addBooks(act)),
+            (
+              l10n.percolateRemoveCircleBook(data!.book!.$2),
+              () async {
+                _chosen = null;
+                await act(() => api.removeCircleBook(circle.id, data.book!.$1));
+              },
+            ),
             (
               l10n.percolateFinishBy,
-              () => _finishBy(data!.book!.$1, data.dates.$2, act),
+              () => _finishBy(data.book!.$1, data.dates.$2, act),
             ),
-            if (data!.dates.$2 != null)
+            if (data.dates.$2 != null)
               (
                 l10n.percolateNoEndDate,
                 () =>
@@ -1087,8 +1120,11 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
                 PercolateHeading(
                   l10n.percolateDiscussion,
                   action: l10n.percolatePostAction,
-                  onAction: () =>
-                      _write(data.book == null ? null : data.mine, act),
+                  onAction: () => _write(
+                    data.book == null ? null : data.mine,
+                    data.book?.$1,
+                    act,
+                  ),
                 ),
                 PercolatePad(
                   child: Column(
@@ -1127,7 +1163,7 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
               ? l10n.percolatePickBook
               : l10n.percolateOwnerPicks,
           action: circle.owned ? l10n.percolatePick : null,
-          onAction: () => _pickBook(act),
+          onAction: () => _addBooks(act),
         ),
       ];
     }
@@ -1135,6 +1171,24 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
     final format = MaterialLocalizations.of(context).formatShortMonthDay;
     final (from, to) = data.dates;
     return [
+      if (data.books.length > 1)
+        PercolatePad(
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            children: [
+              for (final (i, (work, title)) in data.books.indexed)
+                ChoiceChip(
+                  label: Text('${i + 1}. $title'),
+                  selected: work == book.$1,
+                  onSelected: (_) {
+                    _chosen = work;
+                    unawaited(act(() async {}));
+                  },
+                ),
+            ],
+          ),
+        ),
       PercolateCard(
         onTap: mine == null
             ? null
@@ -1248,7 +1302,12 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
   Widget _post(BuildContext context, PercolatePost p, _Circle data, _Act act) {
     final l10n = context.l10n;
     final at = p.spoilerAt ?? 0;
-    final hidden = !p.mine && at > data.mine && !_revealed.contains(p.id);
+    // measured against my place in the book it was written about
+    final mine = data.mineBy[p.workId] ?? data.mine;
+    final about = data.books.length > 1
+        ? data.books.where((b) => b.$1 == p.workId).firstOrNull?.$2
+        : null;
+    final hidden = !p.mine && at > mine && !_revealed.contains(p.id);
     Future<void> remove() => act(() => api.deletePost(p.id));
     return PercolateQuote(
       trailing: p.mine
@@ -1288,7 +1347,7 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
             ),
       children: [
         Text(
-          p.mine ? l10n.percolateYou : p.author,
+          [p.mine ? l10n.percolateYou : p.author, ?about].join(' · '),
           style: const TextStyle(fontWeight: FontWeight.w700),
         ),
         if (hidden) ...[

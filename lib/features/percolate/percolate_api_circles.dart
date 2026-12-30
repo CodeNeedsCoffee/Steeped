@@ -77,10 +77,10 @@ extension PercolateCircleApi on PercolateApi {
       _rpc('answer_circle_ask', {'p_group': circle, 'p_accept': accept});
 
   /// When a circle started its book and hopes to finish it.
-  Future<(DateTime?, DateTime?)> circleDates(String circle) async {
+  Future<(DateTime?, DateTime?)> circleDates(String circle, String work) async {
     final r = (await _rows(
-      'group_books?select=starts_on,ends_on&group_id=eq.$circle'
-      '&order=starts_on.desc.nullslast&limit=1',
+      'group_books?select=starts_on,ends_on'
+      '&group_id=eq.$circle&work_id=eq.$work',
     )).firstOrNull;
     DateTime? day(String column) =>
         DateTime.tryParse((r?[column] as String?) ?? '');

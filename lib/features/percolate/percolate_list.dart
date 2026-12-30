@@ -558,6 +558,19 @@ class _PercolatePickBooksState extends State<PercolatePickBooks> {
               ),
             ),
             if (shown.isEmpty) PercolateNote(l10n.percolateNothingFound),
+            // a search for a series can be taken whole
+            if (_search.isNotEmpty && shown.length > 1)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: () => setState(
+                    () => _picked.addAll(
+                      shown.where((b) => !_picked.contains(b)),
+                    ),
+                  ),
+                  child: Text(l10n.percolateTickAll(shown.length)),
+                ),
+              ),
             Expanded(
               child: ListView.builder(
                 itemCount: shown.length,
@@ -572,7 +585,12 @@ class _PercolatePickBooksState extends State<PercolatePickBooks> {
                         ),
                       ),
                       title: Text(shown[i].title),
-                      subtitle: Text(shown[i].authors),
+                      subtitle: Text(
+                        [
+                          shown[i].authors,
+                          ?shown[i].seriesLabel,
+                        ].where((s) => s.isNotEmpty).join(' · '),
+                      ),
                       value: _picked.contains(shown[i]),
                       onChanged: (on) => setState(
                         () => on ?? false

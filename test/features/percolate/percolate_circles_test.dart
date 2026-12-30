@@ -195,4 +195,44 @@ void main() {
       false,
     );
   });
+
+  test('a series goes into a circle after the books already there', () async {
+    final server = FakeServer({
+      '/rest/v1/group_books': [
+        {'work_id': 'a', 'position': 0},
+      ],
+    });
+    await fakeApi(server).addCircleBooks('g', ['a', 'b', 'c']);
+    final body = server.last('POST', '/rest/v1/group_books').body as List;
+    expect(
+      [for (final r in body) ((r as Map)['work_id'], r['position'])],
+      [('b', 1), ('c', 2)],
+    );
+  });
+
+  test('a circle is on the first book I have not finished', () async {
+    final server = FakeServer();
+    final api = fakeApi(server);
+    server.answers.addAll({
+      '/rest/v1/group_books': [
+        {
+          'work_id': 'a',
+          'works': {'title': 'One'},
+        },
+        {
+          'work_id': 'b',
+          'works': {'title': 'Two'},
+        },
+      ],
+      '/rest/v1/rpc/places': [
+        {
+          'user_id': api.session!.userId,
+          'work_id': 'a',
+          'percent': 100,
+          'medium': 'audio',
+        },
+      ],
+    });
+    expect(await api.circleBook('g'), ('b', 'Two'));
+  });
 }
