@@ -430,6 +430,26 @@ void main() {
       expect(sent.containsKey('p_title'), isFalse);
     });
 
+    testWidgets('typed under another name can be linked to a book here', (
+      tester,
+    ) async {
+      final server = await open(tester);
+      await tester.enterText(_field('Title, author or ISBN'), 'Arrakis');
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Type it in').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Link to a book in your library'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Dune, Frank').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+      final sent = _body(server, 'add_paper_book');
+      expect(sent['p_book'], 'dune-a');
+      expect(sent.containsKey('p_title'), isFalse);
+      expect(sent['p_authors'] ?? const <Object>[], isEmpty);
+    });
+
     testWidgets('of a title I share offers to share, before saving', (
       tester,
     ) async {

@@ -4611,6 +4611,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateJoinTitle => 'Same story as another book';
 
   @override
+  String get percolateLinkBook => 'Link to a book in your library';
+
+  @override
+  String get percolateLinkBookHint =>
+      'So people listening to it or reading it on screen are on the same book';
+
+  @override
+  String get percolateLinkBookChosen =>
+      'Your paper copy will be the same book as this';
+
+  @override
   String get percolateMainCopy => 'Choose the main copy';
 
   @override

@@ -82,6 +82,7 @@ typedef _Filled = ({
   int? pages,
   int? page,
   bool share,
+  PercolateBook? link,
 });
 
 Future<String?> _details(
@@ -111,14 +112,34 @@ Future<String?> _details(
   if (!context.mounted) return null;
   final filled = await percolateSheet<_Filled>(
     context,
-    (_) => _DetailsSheet(pick: pick, typed: typed, shared: shared),
+    (_) => _DetailsSheet(
+      pick: pick,
+      typed: typed,
+      shared: shared,
+      // nothing to link where it is already a copy of a book or a story
+      books: pick.book != null || pick.story != null
+          ? const []
+          : [
+              for (final b in desk.titles.once(desk.books.value))
+                if (!b.isPaper) b,
+            ],
+    ),
   );
   if (filled == null || !context.mounted) return null;
   final authors = [
     for (final a in filled.author.split(','))
       if (a.trim().isNotEmpty) a.trim(),
   ];
-  if (settle != null) {
+  if (filled.link case final link?) {
+    pick = (
+      title: link.title,
+      authors: pick.authors,
+      book: link,
+      story: null,
+      found: pick.found,
+      isbn: pick.isbn,
+    );
+  } else if (settle != null) {
     // only now is it known what it is called
     final settled = await settle((
       title: filled.title,
@@ -138,7 +159,12 @@ Future<String?> _details(
     id = await api.addPaper(
       // a copy of mine lends its details
       title: made.book == null ? filled.title : null,
-      authors: typed ? authors : found?.authors ?? const [],
+      // a linked book lends its own
+      authors: filled.link != null
+          ? const []
+          : typed
+          ? authors
+          : found?.authors ?? const [],
       pages: filled.pages,
       isbn: found?.isbn ?? made.isbn,
       openLibrary: found?.work ?? '',
@@ -175,7 +201,11 @@ class _DetailsSheet extends StatefulWidget {
     required this.pick,
     required this.typed,
     required this.shared,
+    required this.books,
   });
+
+  /// The books in the library it may be said to be a copy of.
+  final List<PercolateBook> books;
 
   final _Pick pick;
   final bool typed;
@@ -195,6 +225,20 @@ class _DetailsSheetState extends State<_DetailsSheet> {
   );
   final _page = TextEditingController();
   late bool _share = _mayShare;
+  PercolateBook? _link;
+
+  Future<void> _chooseLink() async {
+    final chosen = await percolatePick<PercolateBook>(
+      context,
+      [
+        for (final b in widget.books)
+          (b, [b.title, if (b.authors.isNotEmpty) b.authors].join(', ')),
+      ],
+      current: _link,
+      title: context.l10n.percolateLinkBook,
+    );
+    if (chosen != null && mounted) setState(() => _link = chosen);
+  }
 
   bool get _mayShare => widget.shared || widget.pick.story != null;
 
@@ -259,6 +303,25 @@ class _DetailsSheetState extends State<_DetailsSheet> {
               ),
             ),
           ],
+          if (widget.books.isNotEmpty)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.menu_book),
+              title: Text(_link?.title ?? l10n.percolateLinkBook),
+              subtitle: Text(
+                _link == null
+                    ? l10n.percolateLinkBookHint
+                    : l10n.percolateLinkBookChosen,
+              ),
+              trailing: _link == null
+                  ? null
+                  : IconButton(
+                      tooltip: l10n.percolateRemove,
+                      icon: const Icon(Icons.close),
+                      onPressed: () => setState(() => _link = null),
+                    ),
+              onTap: _chooseLink,
+            ),
           number(_pages, l10n.percolateLastPage, l10n.percolateLastPageHint),
           number(_page, l10n.percolatePageNow),
           if (_mayShare)
@@ -285,6 +348,7 @@ class _DetailsSheetState extends State<_DetailsSheet> {
                     pages: pages,
                     page: page,
                     share: _share,
+                    link: _link,
                   )),
           ),
         ],

@@ -7783,6 +7783,24 @@ abstract class AppLocalizations {
   /// **'Same story as another book'**
   String get percolateJoinTitle;
 
+  /// No description provided for @percolateLinkBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to a book in your library'**
+  String get percolateLinkBook;
+
+  /// No description provided for @percolateLinkBookHint.
+  ///
+  /// In en, this message translates to:
+  /// **'So people listening to it or reading it on screen are on the same book'**
+  String get percolateLinkBookHint;
+
+  /// No description provided for @percolateLinkBookChosen.
+  ///
+  /// In en, this message translates to:
+  /// **'Your paper copy will be the same book as this'**
+  String get percolateLinkBookChosen;
+
   /// No description provided for @percolateMainCopy.
   ///
   /// In en, this message translates to:
