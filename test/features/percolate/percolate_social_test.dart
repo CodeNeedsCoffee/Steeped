@@ -29,6 +29,23 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('a phone leaves the wish list to its heart', (tester) async {
+    tester.view.physicalSize = const Size(1200, 2400);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    final api = fakeApi(FakeServer());
+    await tester.pumpWidget(
+      app(
+        Scaffold(body: PercolateTogether(api: api)),
+        api: api,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Friends'));
+    await tester.pumpAndSettle();
+    expect(find.text('Wish list'), findsNothing);
+  });
+
   testWidgets('a friend is asked by name, and a refusal stays small', (
     tester,
   ) async {

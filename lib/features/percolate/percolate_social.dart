@@ -482,12 +482,14 @@ class PercolateTogetherState extends State<PercolateTogether> {
                 ],
               ),
             ),
-          PercolateRow(
-            title: l10n.percolateWishes,
-            subtitle: l10n.percolateWishesBody,
-            onTap: () =>
-                percolateOpen(context, PercolateWishesScreen(api: api)),
-          ),
+          // a phone has the heart in its top bar; a wide screen has no such bar
+          if (MediaQuery.sizeOf(context).width >= percolateWide)
+            PercolateRow(
+              title: l10n.percolateWishes,
+              subtitle: l10n.percolateWishesBody,
+              onTap: () =>
+                  percolateOpen(context, PercolateWishesScreen(api: api)),
+            ),
           for (final (id, name) in data.blocked)
             PercolateRow(
               title: name.isEmpty ? l10n.percolateBlockedPerson : name,
