@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../core/storage/app_database.dart';
+import '../../core/patch_icons.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_place.dart';
@@ -14,6 +15,7 @@ import 'percolate_privacy.dart';
 import 'percolate_reviews.dart';
 import 'percolate_shelves.dart';
 import 'percolate_shelf_icons.dart';
+import 'percolate_social.dart';
 import 'percolate_stat_picks.dart';
 import 'percolate_widgets.dart';
 
@@ -374,7 +376,7 @@ class PercolateProfileScreen extends StatelessWidget {
                 ],
               ),
             ),
-          if (showToBeRead || showRead || named.isNotEmpty) ...[
+          if (showToBeRead || showRead || named.isNotEmpty || _mine) ...[
             PercolateHeading(l10n.percolateShelves),
             PercolateRows(
               children: [
@@ -397,6 +399,14 @@ class PercolateProfileScreen extends StatelessWidget {
                     onScope: (scope) =>
                         act(() => api.setSharingChoice('read_scope', scope)),
                     page: PercolateReadScreen(api: api),
+                  ),
+                // mine is listed even while empty, to add to
+                if (_mine)
+                  PercolateRow(
+                    leading: const PatchIcon(PatchIcons.favorite),
+                    title: l10n.percolateWishes,
+                    subtitle: l10n.percolateBookCount(data.wishes.length),
+                    onTap: () => open(PercolateWishesScreen(api: api)),
                   ),
                 for (final s in named)
                   shelf(
@@ -427,7 +437,7 @@ class PercolateProfileScreen extends StatelessWidget {
               ],
             ),
           ],
-          if (wishes.isNotEmpty) ...[
+          if (!_mine && wishes.isNotEmpty) ...[
             PercolateHeading(l10n.percolateWishes),
             PercolateRows(
               children: [

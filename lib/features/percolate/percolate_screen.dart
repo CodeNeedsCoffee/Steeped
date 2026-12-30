@@ -1174,29 +1174,41 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   }
 
   /// The server's name, which opens the other servers and accounts.
-  Widget _switcher() => Semantics(
-    button: true,
-    hint: context.l10n.percolateSwitchServer,
-    child: InkWell(
-      onTap: () => _push(const PercolateAccountsScreen()),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 48),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: Text(
-                _api.server!.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+  /// With only one saved it is just its name.
+  Widget _switcher() {
+    final several =
+        (ref.watch(serverProfilesProvider).valueOrNull?.length ?? 0) > 1;
+    if (!several) {
+      return Text(
+        _api.server!.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+    return Semantics(
+      button: true,
+      hint: context.l10n.percolateSwitchServer,
+      child: InkWell(
+        onTap: () => _push(const PercolateAccountsScreen(canAdd: false)),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  _api.server!.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
               ),
-            ),
-            const Icon(Icons.arrow_drop_down),
-          ],
+              const Icon(Icons.arrow_drop_down),
+            ],
+          ),
         ),
       ),
-    ),
-  );
+    );
+  }
 
   Widget _wishList() => IconButton(
     tooltip: context.l10n.percolateWishes,
@@ -1235,12 +1247,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         root: true,
         title: l10n.percolateTogether,
         actions: [
-          if (!_offline) _wishList(),
           IconButton(
             tooltip: l10n.percolateAdd,
             icon: const Icon(Icons.add),
             onPressed: () => _together.currentState?.add(),
           ),
+          if (!_offline) _wishList(),
           _avatar(),
         ],
       ),

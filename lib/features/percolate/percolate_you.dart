@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../l10n/l10n.dart';
 import '../auth/accounts_list.dart';
+import '../auth/data/server_profile_repository.dart';
 import '../settings/appearance_screen.dart';
 import '../settings/settings_screen.dart';
 import 'percolate_profile.dart';
@@ -18,6 +20,7 @@ import 'percolate_guardian.dart';
 import 'percolate_history.dart';
 import 'percolate_invites.dart';
 import 'percolate_list.dart';
+import 'percolate_models.dart';
 import 'percolate_privacy.dart';
 import 'percolate_providers.dart';
 import 'percolate_push.dart';
@@ -73,6 +76,91 @@ class _PercolateYouScreenState extends ConsumerState<PercolateYouScreen> {
 
   /// What was typed into the settings search.
   String _wanted = '';
+
+  /// My picture and names, as the card at the top shows them.
+  late Future<PercolateProfileCard?> _card = _readCard();
+
+  /// Without it the card has just my name.
+  Future<PercolateProfileCard?> _readCard() async {
+    try {
+      return await api.profileCard(api.session!.userId);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Who I am, large, leading to my profile.
+  Widget _me(BuildContext context) => FutureBuilder(
+    future: _card,
+    builder: (context, snapshot) {
+      final l10n = context.l10n;
+      final card = snapshot.data;
+      final shown = card?.name ?? (name.isEmpty ? l10n.percolateYou : name);
+      return PercolateRows(
+        children: [
+          Semantics(
+            button: true,
+            child: InkWell(
+              onTap: () async {
+                await percolateOpen(
+                  context,
+                  PercolateProfileScreen(
+                    api: api,
+                    person: api.session!.userId,
+                    name: shown,
+                  ),
+                );
+                // it may have been changed there
+                if (mounted) setState(() => _card = _readCard());
+              },
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                child: Row(
+                  spacing: 16,
+                  children: [
+                    PercolateFace(
+                      name: shown,
+                      emoji: card?.emoji,
+                      color: card?.color,
+                      size: 68,
+                    ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        spacing: 2,
+                        children: [
+                          Text(
+                            shown,
+                            style: Theme.of(context).textTheme.titleLarge!
+                                .copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          if (card != null)
+                            Text(
+                              card.username,
+                              style: percolateSoft(context),
+                            ),
+                          Text(
+                            l10n.percolateViewProfile,
+                            style: percolateSoft(
+                              context,
+                            ).copyWith(fontSize: 13),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right,
+                      color: percolateSoft(context).color,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    },
+  );
 
   Widget _settingsRows(
     BuildContext context,
@@ -130,14 +218,27 @@ class _PercolateYouScreenState extends ConsumerState<PercolateYouScreen> {
         [l10n.percolateTwoFactor],
         row(l10n.percolateSecurity, PercolateSecurityScreen(api: api)),
       ),
+      if ((ref.watch(serverProfilesProvider).valueOrNull?.length ?? 0) > 1)
+        (
+          l10n.percolateAccounts,
+          [l10n.percolateSwitchServer],
+          PercolateRow(
+            title: l10n.percolateAccounts,
+            bold: false,
+            onTap: () => percolateOpen(
+              context,
+              const PercolateAccountsScreen(canAdd: false),
+            ),
+            trailing: Text(api.server?.name ?? ''),
+          ),
+        ),
       (
-        l10n.percolateAccounts,
-        [l10n.percolateSwitchServer],
+        l10n.addServerOrAccount,
+        [l10n.percolateAccounts],
         PercolateRow(
-          title: l10n.percolateAccounts,
+          title: l10n.addServerOrAccount,
           bold: false,
-          onTap: () => percolateOpen(context, const PercolateAccountsScreen()),
-          trailing: Text(api.server?.name ?? ''),
+          onTap: () => context.push('/add-server'),
         ),
       ),
       (
@@ -196,23 +297,7 @@ class _PercolateYouScreenState extends ConsumerState<PercolateYouScreen> {
                 MediaQuery.paddingOf(context) +
                 const EdgeInsets.only(top: 12, bottom: 24),
             children: [
-              PercolateRows(
-                children: [
-                  PercolateRow(
-                    leading: PercolateAvatar(name, size: 32),
-                    title: name.isEmpty ? l10n.percolateYou : name,
-                    subtitle: l10n.percolateViewProfile,
-                    onTap: () => percolateOpen(
-                      context,
-                      PercolateProfileScreen(
-                        api: api,
-                        person: api.session!.userId,
-                        name: name,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+              _me(context),
               PercolateSeg<bool>(
                 values: [(false, l10n.percolateLibrary), (true, l10n.settings)],
                 selected: _settings,
@@ -303,21 +388,23 @@ class _PercolateYouScreenState extends ConsumerState<PercolateYouScreen> {
 
 /// The saved servers and accounts, of either kind.
 class PercolateAccountsScreen extends StatelessWidget {
-  const PercolateAccountsScreen({super.key});
+  const PercolateAccountsScreen({this.canAdd = true, super.key});
+
+  final bool canAdd;
 
   @override
   Widget build(BuildContext context) => Scaffold(
     extendBodyBehindAppBar: true,
     appBar: PercolateBar(title: context.l10n.percolateAccounts),
     body: Builder(
-      builder: (context) => percolateList(context, const [
+      builder: (context) => percolateList(context, [
         PercolateRows(
           children: [
             Material(
               type: MaterialType.transparency,
               child: Padding(
-                padding: EdgeInsets.symmetric(horizontal: 16),
-                child: AccountsList(),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: AccountsList(canAdd: canAdd),
               ),
             ),
           ],

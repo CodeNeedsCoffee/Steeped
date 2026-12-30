@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:just_audio/just_audio.dart' show AudioPlayer;
 import 'package:rxdart/rxdart.dart';
+import 'package:steeped/features/auth/data/server_profile_repository.dart';
 import 'package:steeped/core/audio/audio_handler_provider.dart';
 import 'package:steeped/core/audio/steeped_audio_handler.dart';
 import 'package:steeped/core/storage/app_database.dart';
@@ -99,6 +100,8 @@ List<Override> signedIn(PercolateApi api, {String name = ''}) => [
     ref.onDispose(db.close);
     return db;
   }),
+  // the saved servers, without watching the database for them
+  serverProfilesProvider.overrideWith((ref) => Stream.value(const [])),
 ];
 
 /// A token whose "aal" claim is [aal].

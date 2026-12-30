@@ -11,7 +11,10 @@ import 'state/session_controller.dart';
 /// Every saved server and account, of either kind, with switch and remove, and
 /// the way to add another. Shown from both sides of the app.
 class AccountsList extends ConsumerWidget {
-  const AccountsList({super.key});
+  const AccountsList({this.canAdd = true, super.key});
+
+  /// Whether another may be added from here, or that is elsewhere.
+  final bool canAdd;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -61,12 +64,13 @@ class AccountsList extends ConsumerWidget {
               ],
             ),
           ),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.add),
-          title: Text(context.l10n.addServerOrAccount),
-          onTap: () => context.push('/add-server'),
-        ),
+        if (canAdd)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.add),
+            title: Text(context.l10n.addServerOrAccount),
+            onTap: () => context.push('/add-server'),
+          ),
       ],
     );
   }
