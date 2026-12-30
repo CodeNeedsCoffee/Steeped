@@ -7855,6 +7855,24 @@ abstract class AppLocalizations {
   /// **'Scan the barcode'**
   String get percolateScanIsbn;
 
+  /// No description provided for @percolateScanHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Point the camera at the barcode on the back of the book'**
+  String get percolateScanHint;
+
+  /// No description provided for @percolateScanCancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get percolateScanCancel;
+
+  /// No description provided for @percolateScanDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'To scan, allow the camera for this app in your phone\'s Settings.'**
+  String get percolateScanDenied;
+
   /// No description provided for @percolateOnPaper.
   ///
   /// In en, this message translates to:

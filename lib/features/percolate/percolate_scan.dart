@@ -3,18 +3,18 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// Reads the barcode on a book without this app asking for the camera: on
-/// Android a scanner of Google Play services shows itself and hands back only
-/// the number, on iPhone the keyboard's own Scan Text fills in the field.
+import 'percolate_api.dart';
+
+/// Reads the barcode on a book. On Android a scanner of Google Play services
+/// shows itself and hands back only the number, so this app never asks for the
+/// camera; on iPhone the app shows the camera itself and has to ask.
 abstract final class PercolateScan {
   static const _channel = MethodChannel('steeped/scan');
 
   static Future<bool> available() async {
+    if (!Platform.isAndroid && !Platform.isIOS) return false;
     try {
-      if (Platform.isAndroid) {
-        return await _channel.invokeMethod<bool>('available') ?? false;
-      }
-      return Platform.isIOS && await LiveText.isLiveTextInputAvailable();
+      return await _channel.invokeMethod<bool>('available') ?? false;
     } on PlatformException {
       return false;
     } on MissingPluginException {
@@ -23,14 +23,23 @@ abstract final class PercolateScan {
     }
   }
 
-  /// The number read; null when it was called off, or when it goes into the
-  /// field that has the focus.
-  static Future<String?> isbn() async {
-    if (Platform.isIOS) {
-      await LiveText.startLiveTextInput();
-      return null;
+  /// The number read; null when it was called off. [hint] and [cancel] are the
+  /// words on the iPhone's camera screen, and [denied] what is said when the
+  /// camera was turned down.
+  static Future<String?> isbn({
+    required String hint,
+    required String cancel,
+    required String denied,
+  }) async {
+    try {
+      return await _channel.invokeMethod<String>('isbn', {
+        'hint': hint,
+        'cancel': cancel,
+      });
+    } on PlatformException catch (e) {
+      if (e.code != 'denied') rethrow;
+      throw PercolateException(denied);
     }
-    return _channel.invokeMethod<String>('isbn');
   }
 }
 

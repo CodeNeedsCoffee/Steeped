@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io' show Platform;
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -374,7 +373,6 @@ class _PercolateAddPaperScreenState
   PercolateApi get api => widget.api;
   late final _desk = ref.read(percolateDeskProvider);
   final _search = TextEditingController();
-  final _focus = FocusNode();
 
   List<PercolateCircleStory> _stories = const [];
   bool _lookup = false;
@@ -396,7 +394,6 @@ class _PercolateAddPaperScreenState
   @override
   void dispose() {
     _search.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
@@ -461,9 +458,13 @@ class _PercolateAddPaperScreenState
   }
 
   Future<void> _scan() async {
-    if (Platform.isIOS) _focus.requestFocus();
+    final l10n = context.l10n;
     await percolateTry(context, () async {
-      final code = await PercolateScan.isbn();
+      final code = await PercolateScan.isbn(
+        hint: l10n.percolateScanHint,
+        cancel: l10n.percolateScanCancel,
+        denied: l10n.percolateScanDenied,
+      );
       if (code == null || !mounted) return;
       setState(() => _search.text = code);
       await _ask();
@@ -598,7 +599,6 @@ class _PercolateAddPaperScreenState
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
               child: TextField(
                 controller: _search,
-                focusNode: _focus,
                 autofocus: true,
                 textInputAction: TextInputAction.search,
                 decoration: InputDecoration(

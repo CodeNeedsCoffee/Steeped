@@ -4651,6 +4651,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateScanIsbn => 'Scan the barcode';
 
   @override
+  String get percolateScanHint =>
+      'Point the camera at the barcode on the back of the book';
+
+  @override
+  String get percolateScanCancel => 'Cancel';
+
+  @override
+  String get percolateScanDenied =>
+      'To scan, allow the camera for this app in your phone\'s Settings.';
+
+  @override
   String percolateOnPaper(String place) {
     return '$place, on paper';
   }
