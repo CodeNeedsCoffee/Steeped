@@ -1198,6 +1198,12 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     ),
   );
 
+  Widget _wishList() => IconButton(
+    tooltip: context.l10n.percolateWishes,
+    icon: const PatchIcon(PatchIcons.favorite),
+    onPressed: () => _push(PercolateWishesScreen(api: _api)),
+  );
+
   PercolateBar _bar() {
     final l10n = context.l10n;
     return switch (_tab) {
@@ -1230,6 +1236,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
               icon: Icon(_finding ? Icons.close : Icons.search),
               onPressed: () => setState(() => _finding = !_finding),
             ),
+          if (!_offline) _wishList(),
           _avatar(),
         ],
       ),
@@ -1237,6 +1244,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         root: true,
         title: l10n.percolateTogether,
         actions: [
+          if (!_offline) _wishList(),
           IconButton(
             tooltip: l10n.percolateAdd,
             icon: const Icon(Icons.add),

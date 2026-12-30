@@ -113,9 +113,9 @@ extension PercolatePaperApi on PercolateApi {
           );
   }
 
-  /// Says my paper copy is the same story as [like], or with null that it is
-  /// one of its own.
-  Future<void> setPaperStory(String book, String? like) =>
+  /// Says a book of mine is the same story as [like], or with null that it is
+  /// one of its own. An older server does this for paper copies only.
+  Future<void> setStory(String book, String? like) =>
       _rpc('set_paper_story', {'p_book': book, 'p_like': like});
 
   /// The last page of the story in my copy.

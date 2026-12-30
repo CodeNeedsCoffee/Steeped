@@ -9,6 +9,7 @@ import 'percolate_api.dart';
 import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_kept.dart';
+import 'percolate_ranges.dart';
 import 'percolate_titles.dart';
 import 'percolate_widgets.dart';
 
@@ -19,8 +20,7 @@ enum PercolateFilter {
   finished,
   toBeRead,
   downloaded,
-  young,
-  mild;
+  young;
 
   /// Those of one group widen each other; groups narrow each other.
   int get group => switch (this) {
@@ -28,7 +28,6 @@ enum PercolateFilter {
     toBeRead => 5,
     downloaded => 2,
     young => 3,
-    mild => 4,
   };
 }
 
@@ -46,6 +45,9 @@ List<PercolateBook> percolateFiltered(
   Map<String, double> percents = const {},
   Iterable<String> toBeRead = const [],
   Set<PercolateFormat> formats = const {},
+  PercolateSpan spice,
+  PercolateSpan hours,
+  bool unrated = false,
 }) {
   final q = search.trim().toLowerCase();
   final groups = {for (final f in filters) f.group};
@@ -63,11 +65,11 @@ List<PercolateBook> percolateFiltered(
       'middle_grade',
       'young_adult',
     }.contains(b.audience),
-    PercolateFilter.mild => (b.spice ?? 9) <= 1,
   };
   return [
     for (final b in books)
       if (percolateInFormat(b, formats) &&
+          percolateInRange(b, spice: spice, hours: hours, unrated: unrated) &&
           [
             b.title,
             b.authors,
@@ -155,6 +157,9 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
 
   /// The formats picked in the row; none for all of them.
   Set<PercolateFormat> _formats = const {};
+  PercolateSpan _spice;
+  PercolateSpan _hours;
+  var _unrated = false;
   PercolateKind _kind = PercolateKind.books;
   PercolateOrder _order = PercolateOrder.title;
   bool _asList = false;
@@ -189,6 +194,13 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
         for (final f in j['filters'] as List? ?? const [])
           if (f == 'audio' || f == 'ebook') ?named(PercolateFormat.values, f),
       };
+      _spice = percolateSpan(j['spice']);
+      // there was one chip for the mildest, in place of the slider
+      if ((j['filters'] as List? ?? const []).contains('mild')) {
+        _spice = (0, 1);
+      }
+      _hours = percolateSpan(j['hours'], hours: true);
+      _unrated = j['unrated'] == true;
     });
   }
 
@@ -203,6 +215,9 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
         'list': _asList,
         'filters': [for (final f in _filters) f.name],
         'formats': [for (final f in _formats) f.name],
+        if (_spice case (final low, final high)) 'spice': [low, high],
+        if (_hours case (final low, final high)) 'hours': [low, high],
+        'unrated': _unrated,
       }),
     );
   }
@@ -290,16 +305,22 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
     PercolateFilter.toBeRead => l10n.percolateToBeRead,
     PercolateFilter.downloaded => l10n.percolateDownloaded,
     PercolateFilter.young => l10n.percolateYoungAndUnder,
-    PercolateFilter.mild => l10n.percolateSpiceOne,
   };
+
+  /// How many ways the library is narrowed just now.
+  int get _narrowing =>
+      _filters.length +
+      _wanted.length +
+      (_spice == null ? 0 : 1) +
+      (_hours == null ? 0 : 1);
 
   Future<void> _chooseFilters() => percolateSheet<void>(
     context,
     (context) => StatefulBuilder(
       builder: (context, set) {
         final l10n = context.l10n;
-        void change(Set<PercolateFilter> to) {
-          _choose(() => _filters = to);
+        void change(VoidCallback to) {
+          _choose(to);
           set(() {});
         }
 
@@ -308,6 +329,14 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (_found.length > 1) ...[
+                PercolateFormatChips(
+                  found: _found,
+                  selected: _wanted,
+                  onChanged: (to) => change(() => _formats = to),
+                ),
+                const Divider(height: 24),
+              ],
               Wrap(
                 spacing: 8,
                 runSpacing: 4,
@@ -319,10 +348,20 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
                         label: _filterName(l10n, f),
                         selected: _filters.contains(f),
                         onSelected: (on) => change(
-                          on ? {..._filters, f} : ({..._filters}..remove(f)),
+                          () => _filters = on
+                              ? {..._filters, f}
+                              : ({..._filters}..remove(f)),
                         ),
                       ),
                 ],
+              ),
+              PercolateRanges(
+                spice: _spice,
+                hours: _hours,
+                unrated: _unrated,
+                onSpice: (to) => change(() => _spice = to),
+                onHours: (to) => change(() => _hours = to),
+                onUnrated: (to) => change(() => _unrated = to),
               ),
               const SizedBox(height: 16),
               Row(
@@ -330,7 +369,14 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
                 children: [
                   PercolateSideButton(
                     label: l10n.percolateClear,
-                    onPressed: _filters.isEmpty ? null : () => change(const {}),
+                    onPressed: _narrowing == 0
+                        ? null
+                        : () => change(() {
+                            _filters = const {};
+                            _formats = const {};
+                            _spice = null;
+                            _hours = null;
+                          }),
                   ),
                   Expanded(
                     child: PercolateMainButton(
@@ -478,57 +524,67 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
 
   Widget _note(String text) => SliverToBoxAdapter(child: PercolateNote(text));
 
-  List<Widget> _books(List<PercolateBook> all) {
+  /// The books that pass the search and every filter, each copy on its own.
+  List<PercolateBook> _narrowed(List<PercolateBook> all) => percolateFiltered(
+    all,
+    search: _search,
+    filters: _filters,
+    downloaded: widget.downloaded,
+    percents: _titles.percents,
+    toBeRead: _titles.withCopies(_toBeRead),
+    formats: _wanted,
+    spice: _spice,
+    hours: _hours,
+    unrated: _unrated,
+  );
+
+  /// The filter, after what [count] says, and for the books the order too.
+  Widget _tools({Widget? count, bool sort = false}) {
     final l10n = context.l10n;
-    final listed = _titles.withCopies(_toBeRead);
-    final shown = _sorted(
-      _titles.once(
-        percolateFiltered(
-          all,
-          search: _search,
-          filters: _filters,
-          downloaded: widget.downloaded,
-          percents: _titles.percents,
-          toBeRead: listed,
-          formats: _wanted,
+    return SliverToBoxAdapter(
+      child: _Recessed(
+        child: Padding(
+          padding: const EdgeInsetsDirectional.only(start: 8),
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              count ?? const SizedBox.shrink(),
+              Wrap(
+                children: [
+                  _Tool(
+                    _narrowing == 0
+                        ? l10n.percolateFilter
+                        : l10n.percolateFilterOn(_narrowing),
+                    _chooseFilters,
+                  ),
+                  if (sort) _Tool(l10n.percolateSort, _chooseOrder),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
-    final narrowed =
-        _filters.isNotEmpty || _wanted.isNotEmpty || _search.trim().isNotEmpty;
+  }
+
+  List<Widget> _books(List<PercolateBook> all) {
+    final l10n = context.l10n;
+    final listed = _titles.withCopies(_toBeRead);
+    final shown = _sorted(_titles.once(_narrowed(all)));
+    final narrowed = _narrowing > 0 || _search.trim().isNotEmpty;
     return [
-      SliverToBoxAdapter(
-        child: _Recessed(
-          child: Padding(
-            padding: const EdgeInsetsDirectional.only(start: 8),
-            child: Wrap(
-              alignment: WrapAlignment.spaceBetween,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 6),
-                  child: Semantics(
-                    liveRegion: narrowed,
-                    child: Text(
-                      narrowed
-                          ? l10n.percolateMatches(shown.length)
-                          : l10n.percolateBookCount(shown.length),
-                      style: percolateSoft(context),
-                    ),
-                  ),
-                ),
-                Wrap(
-                  children: [
-                    _Tool(
-                      _filters.isEmpty
-                          ? l10n.percolateFilter
-                          : l10n.percolateFilterOn(_filters.length),
-                      _chooseFilters,
-                    ),
-                    _Tool(l10n.percolateSort, _chooseOrder),
-                  ],
-                ),
-              ],
+      _tools(
+        sort: true,
+        count: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Semantics(
+            liveRegion: narrowed,
+            child: Text(
+              narrowed
+                  ? l10n.percolateMatches(shown.length)
+                  : l10n.percolateBookCount(shown.length),
+              style: percolateSoft(context),
             ),
           ),
         ),
@@ -572,7 +628,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
     if (groups.isEmpty) {
       return [
         _note(
-          _looking || _wanted.isNotEmpty
+          _looking || _narrowing > 0
               ? l10n.percolateNoMatches
               : l10n.percolateNoBooks,
         ),
@@ -685,7 +741,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
                   if (ids.contains(b.id)) b,
               ])
               case final inside
-              when inside.isNotEmpty || !(_looking || _wanted.isNotEmpty))
+              when inside.isNotEmpty || !(_looking || _narrowing > 0))
             PercolateRow(
               leading: PercolateThumb(
                 child: inside.isEmpty
@@ -713,7 +769,6 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final edges = MediaQuery.paddingOf(context);
-    final bookcase = percolateBookcase(context);
     final wide = MediaQuery.sizeOf(context).width >= percolateWide;
     _found = percolateFormatsIn(widget.books);
     _titles = PercolateTitles(
@@ -730,11 +785,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
       ],
     ];
     final kind = kinds.any((k) => k.$1 == _kind) ? _kind : PercolateKind.books;
-    final searched = percolateFiltered(
-      widget.books,
-      search: _search,
-      formats: _wanted,
-    );
+    final searched = _narrowed(widget.books);
     final empty = widget.books.isEmpty;
     final page = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -770,16 +821,6 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
             ),
           )
         else ...[
-          if (_found.length > 1)
-            SliverToBoxAdapter(
-              child: _Recessed(
-                child: PercolateFormatRow(
-                  found: _found,
-                  selected: _wanted,
-                  onChanged: (formats) => _choose(() => _formats = formats),
-                ),
-              ),
-            ),
           SliverToBoxAdapter(
             child: _Recessed(
               child: PercolateKinds(
@@ -792,8 +833,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
               ),
             ),
           ),
-          if (kind != PercolateKind.books)
-            SliverPadding(padding: EdgeInsets.only(top: bookcase ? 0 : 12)),
+          if (kind != PercolateKind.books) _tools(),
           ...switch (kind) {
             PercolateKind.books => [
               ..._books(widget.books),

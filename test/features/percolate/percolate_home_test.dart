@@ -52,6 +52,12 @@ void main() {
       isEmpty,
     );
     expect(percolateFiltered(_books, search: 'aus').single.id, 'a');
+    // a book nobody rated passes a narrowed spice only when asked for
+    expect(percolateFiltered(_books, spice: (0, 1)), [
+      for (final b in _books)
+        if (b.spice != null && b.spice! <= 1) b,
+    ]);
+    expect(percolateFiltered(_books, spice: (0, 5), unrated: true), _books);
     expect(percolateGathered(_books, series: false).keys, [
       'Austen',
       'Herbert',

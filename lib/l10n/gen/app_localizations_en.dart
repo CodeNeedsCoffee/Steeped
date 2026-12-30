@@ -3320,7 +3320,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateYoungAndUnder => 'Young adult and under';
 
   @override
-  String get percolateSpiceOne => 'Spice 1 or less';
+  String get percolateSpiceAny => 'Spice: any';
+
+  @override
+  String percolateSpiceBetween(int low, int high) {
+    return 'Spice $low to $high';
+  }
+
+  @override
+  String get percolateSpiceUnrated => 'Include books with no spice rating';
+
+  @override
+  String get percolateLengthAny => 'Length: any';
+
+  @override
+  String percolateLengthOver(String hours) {
+    return 'Length: $hours hours or more';
+  }
+
+  @override
+  String percolateLengthBetween(String low, String high) {
+    return 'Length: $low to $high hours';
+  }
 
   @override
   String get percolateDateAdded => 'Date added';
@@ -4468,6 +4489,9 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get percolateLookupLimited =>
       'Looking books up online is off for this account. You can still type it in.';
+
+  @override
+  String get percolateNotListed => 'Not here? Add it to your wish list';
 
   @override
   String get percolateTypeItIn => 'Type it in myself';

@@ -209,15 +209,22 @@ void main() {
         findsWidgets,
       );
 
-      await tester.tap(find.widgetWithText(FilterChip, 'Paper').hitTestable());
+      await tester.tap(find.text('Filter'));
       await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilterChip, 'Paper'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Show books'));
+      await tester.pumpAndSettle();
+      expect(find.text('Filter (1)'), findsOneWidget);
       expect(
         tester.widget<PercolateCell>(find.byType(PercolateCell)).book.id,
         'dune-p',
       );
     });
 
-    testWidgets('has no format row when all is one format', (tester) async {
+    testWidgets('has no formats to pick when all is one format', (
+      tester,
+    ) async {
       await show(tester, [_audio]);
       expect(
         find.descendant(
@@ -572,7 +579,11 @@ void main() {
     await tester.pumpWidget(_with(api, PercolateListScreen.toBeRead(api: api)));
     await tester.pumpAndSettle();
     expect(find.byIcon(Icons.drag_handle), findsNWidgets(2));
+    await tester.tap(find.text('Filter'));
+    await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilterChip, 'Paper'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Show books'));
     await tester.pumpAndSettle();
     expect(find.text('Saga'), findsNothing);
     expect(find.byIcon(Icons.drag_handle), findsNothing);

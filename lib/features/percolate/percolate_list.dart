@@ -174,6 +174,49 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
     });
   }
 
+  Future<void> _chooseFormats() => percolateSheet<void>(
+    context,
+    (context) => StatefulBuilder(
+      builder: (context, set) {
+        final l10n = context.l10n;
+        void change(Set<PercolateFormat> to) {
+          if (mounted) setState(() => _formats = to);
+          set(() {});
+        }
+
+        return PercolateSheet(
+          title: l10n.percolateFilter,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              PercolateFormatChips(
+                found: _found,
+                selected: _wanted,
+                onChanged: change,
+              ),
+              const SizedBox(height: 16),
+              Row(
+                spacing: 10,
+                children: [
+                  PercolateSideButton(
+                    label: l10n.percolateClear,
+                    onPressed: _wanted.isEmpty ? null : () => change(const {}),
+                  ),
+                  Expanded(
+                    child: PercolateMainButton(
+                      label: l10n.percolateShowBooks,
+                      onPressed: () => Navigator.pop(context),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
   Future<void> _add() async {
     final have = _desk.titles.withCopies([for (final b in _books) b.id]);
     final picked = await Navigator.of(context).push(
@@ -441,12 +484,18 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
         ),
         if (_found.length > 1)
           SliverToBoxAdapter(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
-              child: PercolateFormatRow(
-                found: _found,
-                selected: _wanted,
-                onChanged: (formats) => setState(() => _formats = formats),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: TextButton(
+                  onPressed: _chooseFormats,
+                  child: Text(
+                    _wanted.isEmpty
+                        ? l10n.percolateFilter
+                        : l10n.percolateFilterOn(_wanted.length),
+                  ),
+                ),
               ),
             ),
           ),

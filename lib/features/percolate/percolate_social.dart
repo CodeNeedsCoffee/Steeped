@@ -753,12 +753,7 @@ class PercolateWishesScreen extends StatelessWidget {
 
   /// Adds a wish by hand.
   Future<void> _type(BuildContext context, _Act act) async {
-    final shared = (await api.sharingChoices()).wishes != 'private';
-    if (!context.mounted) return;
-    final wish = await percolateSheet<(String, String, String, bool)>(
-      context,
-      (_) => _EditWish(shared: shared),
-    );
+    final wish = await _askWish(context, api);
     if (wish == null) return;
     await act(
       () => api.addWish(
@@ -769,6 +764,44 @@ class PercolateWishesScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A new wish as it is typed, beginning with [title]; null when given up.
+Future<(String, String, String, bool)?> _askWish(
+  BuildContext context,
+  PercolateApi api, {
+  String title = '',
+}) async {
+  final shared = (await api.sharingChoices()).wishes != 'private';
+  if (!context.mounted) return null;
+  return percolateSheet<(String, String, String, bool)>(
+    context,
+    (_) => _EditWish(title: title, shared: shared),
+  );
+}
+
+/// Wishes for a book nobody lists, from what was looked for. True once added.
+Future<bool> percolateTypeWish(
+  BuildContext context,
+  PercolateApi api, {
+  required String title,
+}) async {
+  var added = false;
+  await percolateTry(context, () async {
+    final wish = await _askWish(context, api, title: title);
+    if (wish == null) return;
+    await api.addWish(
+      title: wish.$1,
+      author: wish.$2,
+      format: wish.$3,
+      shared: wish.$4,
+    );
+    added = true;
+    if (context.mounted) {
+      percolateSay(context, context.l10n.percolateOnWishList(wish.$1));
+    }
+  });
+  return added;
 }
 
 class _NewCircle extends StatefulWidget {
@@ -841,7 +874,10 @@ Future<void> percolateWishFor(
 }
 
 class _EditWish extends StatefulWidget {
-  const _EditWish({this.current, this.shared = false});
+  const _EditWish({this.current, this.title = '', this.shared = false});
+
+  /// What a new one is called to begin with.
+  final String title;
 
   /// Where a new one starts.
   final bool shared;
@@ -854,7 +890,7 @@ class _EditWish extends StatefulWidget {
 }
 
 class _EditWishState extends State<_EditWish> {
-  late var _title = widget.current?.title ?? '';
+  late var _title = widget.current?.title ?? widget.title;
   late var _author = widget.current?.author ?? '';
   late var _format = widget.current?.format ?? 'audiobook';
   late var _shared = widget.current?.shared ?? widget.shared;

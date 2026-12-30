@@ -509,7 +509,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
     if (_desk.book(id) case final copy?) await _turnTo(copy);
   }
 
-  /// Joins this paper copy to a title in my library.
+  /// Says this copy is of the same book as another in my library.
   Future<void> _join() async {
     final l10n = context.l10n;
     final like = await percolatePick<PercolateBook>(context, [
@@ -536,7 +536,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
   Future<void> _restory(String? like) async {
     if (!mounted) return;
     await percolateTry(context, () async {
-      await api.setPaperStory(book.id, like);
+      await api.setStory(book.id, like);
       _desk.books.value = await api.books();
       await percolateNoteChange(ref);
       if (!mounted) return;
@@ -1075,8 +1075,8 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
               await again();
             },
           ),
-        if (book.isPaper && mine) ...[
-          (l10n.percolatePagesInCopy, _pagesInCopy),
+        if (book.isPaper && mine) (l10n.percolatePagesInCopy, _pagesInCopy),
+        if (mine) ...[
           (l10n.percolateJoinTitle, _join),
           if (_copies.length > 1) (l10n.percolateSplitTitle, _separate),
         ],

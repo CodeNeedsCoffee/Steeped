@@ -77,8 +77,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,9 +85,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        GlobalMaterialLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
+        ...GlobalMaterialLocalizations.delegates,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -5716,11 +5713,41 @@ abstract class AppLocalizations {
   /// **'Young adult and under'**
   String get percolateYoungAndUnder;
 
-  /// No description provided for @percolateSpiceOne.
+  /// No description provided for @percolateSpiceAny.
   ///
   /// In en, this message translates to:
-  /// **'Spice 1 or less'**
-  String get percolateSpiceOne;
+  /// **'Spice: any'**
+  String get percolateSpiceAny;
+
+  /// No description provided for @percolateSpiceBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'Spice {low} to {high}'**
+  String percolateSpiceBetween(int low, int high);
+
+  /// No description provided for @percolateSpiceUnrated.
+  ///
+  /// In en, this message translates to:
+  /// **'Include books with no spice rating'**
+  String get percolateSpiceUnrated;
+
+  /// No description provided for @percolateLengthAny.
+  ///
+  /// In en, this message translates to:
+  /// **'Length: any'**
+  String get percolateLengthAny;
+
+  /// No description provided for @percolateLengthOver.
+  ///
+  /// In en, this message translates to:
+  /// **'Length: {hours} hours or more'**
+  String percolateLengthOver(String hours);
+
+  /// No description provided for @percolateLengthBetween.
+  ///
+  /// In en, this message translates to:
+  /// **'Length: {low} to {high} hours'**
+  String percolateLengthBetween(String low, String high);
 
   /// No description provided for @percolateDateAdded.
   ///
@@ -7563,6 +7590,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Looking books up online is off for this account. You can still type it in.'**
   String get percolateLookupLimited;
+
+  /// No description provided for @percolateNotListed.
+  ///
+  /// In en, this message translates to:
+  /// **'Not here? Add it to your wish list'**
+  String get percolateNotListed;
 
   /// No description provided for @percolateTypeItIn.
   ///

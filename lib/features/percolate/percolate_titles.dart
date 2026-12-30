@@ -159,9 +159,9 @@ class PercolateFormatMarks extends StatelessWidget {
 }
 
 /// Narrows what is shown to some formats, or with none picked shows them all.
-/// There is nothing to pick between, and no row, when all is of one format.
-class PercolateFormatRow extends StatelessWidget {
-  const PercolateFormatRow({
+/// There is nothing to pick between, and nothing shown, when all is of one.
+class PercolateFormatChips extends StatelessWidget {
+  const PercolateFormatChips({
     required this.found,
     required this.selected,
     required this.onChanged,
@@ -176,26 +176,23 @@ class PercolateFormatRow extends StatelessWidget {
   Widget build(BuildContext context) {
     if (found.length < 2) return const SizedBox.shrink();
     final l10n = context.l10n;
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Row(
-        spacing: 8,
-        children: [
-          for (final f in found)
-            PercolateChip(
-              label: switch (f) {
-                PercolateFormat.audio => l10n.percolateAudio,
-                PercolateFormat.ebook => l10n.percolateEbooks,
-                PercolateFormat.comic => l10n.percolateComics,
-                PercolateFormat.paper => l10n.percolatePaper,
-              },
-              selected: selected.contains(f),
-              onSelected: (on) =>
-                  onChanged(on ? {...selected, f} : ({...selected}..remove(f))),
-            ),
-        ],
-      ),
+    return Wrap(
+      spacing: 8,
+      runSpacing: 4,
+      children: [
+        for (final f in found)
+          PercolateChip(
+            label: switch (f) {
+              PercolateFormat.audio => l10n.percolateAudio,
+              PercolateFormat.ebook => l10n.percolateEbooks,
+              PercolateFormat.comic => l10n.percolateComics,
+              PercolateFormat.paper => l10n.percolatePaper,
+            },
+            selected: selected.contains(f),
+            onSelected: (on) =>
+                onChanged(on ? {...selected, f} : ({...selected}..remove(f))),
+          ),
+      ],
     );
   }
 }

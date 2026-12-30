@@ -3,12 +3,14 @@ import 'dart:async';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
+import '../../core/patch_icons.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_desk.dart';
 import 'percolate_have.dart';
 import 'percolate_releases.dart';
+import 'percolate_social.dart';
 import 'percolate_widgets.dart';
 
 /// What a form of a book is called.
@@ -625,6 +627,17 @@ class _PercolateBrowseScreenState extends State<PercolateBrowseScreen> {
               ..._found(context, api, _wished, results)
             else
               waiting,
+            if (_results != null || _refused != null)
+              ListTile(
+                leading: const PatchIcon(PatchIcons.favorite),
+                title: Text(l10n.percolateNotListed),
+                subtitle: Text(l10n.percolateTypeItIn),
+                onTap: () async {
+                  if (await percolateTypeWish(context, api, title: _asked)) {
+                    await _wished.read();
+                  }
+                },
+              ),
           ]
         : _problem != null
         ? [
