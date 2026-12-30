@@ -72,8 +72,9 @@ class PercolateTogetherState extends State<PercolateTogether> {
 
   PercolateApi get api => widget.api;
 
+  /// Everything on the page, asked for at once: one answer isn't worth waiting
+  /// on before the next is asked for.
   Future<_Together> _load() async {
-    final circles = await api.circles();
     // an older server has neither of these
     Future<T> extra<T>(Future<T> Function() read, T none) async {
       try {
@@ -83,34 +84,74 @@ class PercolateTogetherState extends State<PercolateTogether> {
       }
     }
 
+    Future<_Reading> reading(PercolateCircle c) async {
+      final book = c.joined ? await api.circleBook(c.id) : null;
+      if (book == null) {
+        return (circle: c, book: null, percent: 0.0, ends: null);
+      }
+      final (percent, dates) = await (
+        api.myPercent(book.$1),
+        api.circleDates(c.id, book.$1),
+      ).wait;
+      return (circle: c, book: book, percent: percent, ends: dates.$2);
+    }
+
+    final circles = api.circles().then(
+      (all) => Future.wait([for (final c in all) reading(c)]),
+    );
+    final friends = api.friends();
+    final sharing = api.sharingWith();
+    final invites = api.jamInvites();
+    final asks = extra(api.circleAsks, const <PercolateCircleAsk>[]);
+    final tandems = api.tandems();
+    final blocked = api.blocked();
+    final fresh = extra(api.newPosts, const <String, int>{});
+    final listening = extra(api.friendsListening, const <PercolateListening>[]);
+    // the first that fails is what is said; the rest are let finish
+    await Future.wait<Object?>([
+      circles,
+      friends,
+      sharing,
+      invites,
+      asks,
+      tandems,
+      blocked,
+      fresh,
+      listening,
+    ]);
     return (
-      circles: await Future.wait([
-        for (final c in circles)
-          () async {
-            final book = c.joined ? await api.circleBook(c.id) : null;
-            return (
-              circle: c,
-              book: book,
-              percent: book == null ? 0.0 : await api.myPercent(book.$1),
-              ends: book == null
-                  ? null
-                  : (await api.circleDates(c.id, book.$1)).$2,
-            );
-          }(),
-      ]),
-      friends: await api.friends(),
-      sharing: await api.sharingWith(),
-      invites: await api.jamInvites(),
-      asks: await extra(api.circleAsks, const <PercolateCircleAsk>[]),
-      tandems: await api.tandems(),
-      blocked: await api.blocked(),
-      fresh: await extra(api.newPosts, const <String, int>{}),
-      listening: await extra(
-        api.friendsListening,
-        const <PercolateListening>[],
-      ),
+      circles: await circles,
+      friends: await friends,
+      sharing: await sharing,
+      invites: await invites,
+      asks: await asks,
+      tandems: await tandems,
+      blocked: await blocked,
+      fresh: await fresh,
+      listening: await listening,
     );
   }
+
+  /// What was here last time, to show while it is asked for again. Who is
+  /// listening and what I'm invited to join are about now, so they wait.
+  Future<_Together> Function()? get _kept => switch (api.offlineStore) {
+    final store? => () async {
+      await store.ready;
+      final was = await api.replaying(store.answers, _load);
+      return (
+        circles: was.circles,
+        friends: was.friends,
+        sharing: was.sharing,
+        invites: const <(String, String, String)>[],
+        asks: was.asks,
+        tandems: was.tandems,
+        blocked: was.blocked,
+        fresh: was.fresh,
+        listening: const <PercolateListening>[],
+      );
+    },
+    _ => null,
+  };
 
   /// Turns to friends, or back to circles.
   void showFriends(bool on) => setState(() => _onFriends = on);
@@ -158,6 +199,7 @@ class PercolateTogetherState extends State<PercolateTogether> {
   @override
   Widget build(BuildContext context) => PercolateLoaded<_Together>(
     load: _load,
+    kept: _kept,
     builder: (context, data, act) {
       _act = act;
       final l10n = context.l10n;

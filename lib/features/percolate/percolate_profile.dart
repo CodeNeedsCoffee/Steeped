@@ -727,6 +727,7 @@ class PercolateEditProfileScreen extends StatefulWidget {
 class _PercolateEditProfileScreenState
     extends State<PercolateEditProfileScreen> {
   late final _name = TextEditingController(text: widget.card.name);
+  late final _username = TextEditingController(text: widget.card.username);
   late final _bio = TextEditingController(text: widget.card.bio);
   late String? _emoji = widget.card.emoji;
   late int? _color = widget.card.color;
@@ -736,9 +737,14 @@ class _PercolateEditProfileScreenState
   @override
   void dispose() {
     _name.dispose();
+    _username.dispose();
     _bio.dispose();
     super.dispose();
   }
+
+  static final _allowed = RegExp(r'^[a-z0-9_]{3,30}$');
+
+  String get _typed => _username.text.trim().toLowerCase();
 
   Future<void> _save() async {
     setState(() => _saving = true);
@@ -751,6 +757,7 @@ class _PercolateEditProfileScreenState
         emoji: _emoji,
         color: _color,
         hidden: _hidden,
+        username: _typed == widget.card.username ? null : _typed,
       ),
     );
     if (saved) return navigator.pop();
@@ -818,6 +825,24 @@ class _PercolateEditProfileScreenState
                     labelText: l10n.percolateYourName,
                   ),
                   onChanged: (_) => setState(() {}),
+                ),
+                ValueListenableBuilder(
+                  valueListenable: _username,
+                  builder: (context, value, _) => TextField(
+                    controller: _username,
+                    maxLength: 30,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    decoration: InputDecoration(
+                      labelText: l10n.percolateUsername,
+                      helperText: l10n.percolateUsernameRule,
+                      helperMaxLines: 2,
+                      errorText: _allowed.hasMatch(_typed)
+                          ? null
+                          : l10n.percolateUsernameRule,
+                      errorMaxLines: 2,
+                    ),
+                  ),
                 ),
                 TextField(
                   controller: _bio,
@@ -893,11 +918,16 @@ class _PercolateEditProfileScreenState
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: ValueListenableBuilder(
-              valueListenable: _name,
-              builder: (context, value, _) => PercolateMainButton(
+            child: ListenableBuilder(
+              listenable: Listenable.merge([_name, _username]),
+              builder: (context, _) => PercolateMainButton(
                 label: l10n.percolateSave,
-                onPressed: _saving || value.text.trim().isEmpty ? null : _save,
+                onPressed:
+                    _saving ||
+                        _name.text.trim().isEmpty ||
+                        !_allowed.hasMatch(_typed)
+                    ? null
+                    : _save,
               ),
             ),
           ),

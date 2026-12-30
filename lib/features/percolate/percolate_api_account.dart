@@ -83,13 +83,22 @@ extension PercolateAccountApi on PercolateApi {
     required String? emoji,
     required int? color,
     required Set<String> hidden,
-  }) => _write('PATCH', 'profiles?id=eq.$_me', {
-    'display_name': name,
-    'bio': bio.isEmpty ? null : bio,
-    'avatar_emoji': emoji,
-    'avatar_color': color,
-    'profile_hidden': hidden.toList(),
-  });
+    String? username,
+  }) async {
+    try {
+      await _write('PATCH', 'profiles?id=eq.$_me', {
+        'display_name': name,
+        'bio': bio.isEmpty ? null : bio,
+        'avatar_emoji': emoji,
+        'avatar_color': color,
+        'profile_hidden': hidden.toList(),
+        'username': ?username,
+      });
+    } on PercolateException catch (e) {
+      if (username == null || e.status != 409) rethrow;
+      throw PercolateException(percolateWords().percolateUsernameTaken, 409);
+    }
+  }
 
   /// Who sees my stats, and who new reviews, shelves and wishes start out
   /// shown to. The starting choices when nothing is saved or reachable.

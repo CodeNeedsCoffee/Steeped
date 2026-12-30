@@ -135,10 +135,7 @@ class _PercolateYouScreenState extends ConsumerState<PercolateYouScreen> {
                                 .copyWith(fontWeight: FontWeight.w700),
                           ),
                           if (card != null)
-                            Text(
-                              card.username,
-                              style: percolateSoft(context),
-                            ),
+                            Text(card.username, style: percolateSoft(context)),
                           Text(
                             l10n.percolateViewProfile,
                             style: percolateSoft(

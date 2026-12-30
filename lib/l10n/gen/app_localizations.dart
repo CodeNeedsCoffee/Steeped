@@ -6025,6 +6025,24 @@ abstract class AppLocalizations {
   /// **'Choose a username'**
   String get percolateUsernameAsk;
 
+  /// No description provided for @percolateUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get percolateUsername;
+
+  /// No description provided for @percolateUsernameRule.
+  ///
+  /// In en, this message translates to:
+  /// **'3 to 30 letters, numbers or underscores. Friends use it to find you.'**
+  String get percolateUsernameRule;
+
+  /// No description provided for @percolateUsernameTaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Someone already has that username.'**
+  String get percolateUsernameTaken;
+
   /// No description provided for @percolateHaveInvite.
   ///
   /// In en, this message translates to:

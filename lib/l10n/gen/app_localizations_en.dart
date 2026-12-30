@@ -3502,6 +3502,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateUsernameAsk => 'Choose a username';
 
   @override
+  String get percolateUsername => 'Username';
+
+  @override
+  String get percolateUsernameRule =>
+      '3 to 30 letters, numbers or underscores. Friends use it to find you.';
+
+  @override
+  String get percolateUsernameTaken => 'Someone already has that username.';
+
+  @override
   String get percolateHaveInvite => 'I have an invite code';
 
   @override

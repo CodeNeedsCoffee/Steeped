@@ -88,7 +88,11 @@ class PercolateApi {
     }
     final store = offlineStore;
     final reads = _reads(method, url);
-    final waits = !reads && _mayWait(method, url);
+    // a username can be refused, so it isn't held back to be sent later
+    final waits =
+        !reads &&
+        _mayWait(method, url) &&
+        !(data is Map && data.containsKey('username'));
     if (store != null) {
       await store.ready;
       if (session case final s?) store.belongsTo(s.userId);
@@ -177,6 +181,8 @@ class PercolateApi {
     'book_age',
     'friends_listening',
     'circle_new_posts',
+    'my_circle_asks',
+    'places',
     'most_wanted',
   };
 
@@ -1042,11 +1048,11 @@ class PercolateApi {
 
   /// How far I am into a work, by whichever copy or format is furthest.
   Future<double> myPercent(String work) async => [
-    for (final table in ['progress', 'manual_progress'])
-      for (final r in await _rows(
-        '$table?select=percent&work_id=eq.$work&user_id=eq.$_me',
-      ))
-        (r['percent'] as num).toDouble(),
+    for (final rows in await Future.wait([
+      for (final table in ['progress', 'manual_progress'])
+        _rows('$table?select=percent&work_id=eq.$work&user_id=eq.$_me'),
+    ]))
+      for (final r in rows) (r['percent'] as num).toDouble(),
   ].fold<double>(0, (a, b) => a > b ? a : b);
 
   // -- notices ---------------------------------------------------------------
