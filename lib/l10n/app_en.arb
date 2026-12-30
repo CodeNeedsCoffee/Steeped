@@ -1740,6 +1740,8 @@
   "percolateStopAtCheckpoints": "Stop at circle checkpoints",
   "percolateStopAtCheckpointsHint": "Pauses listening, and tells you while reading",
   "percolateCheckpointReachedTitle": "You've reached a checkpoint",
+  "percolateAllFriends": "All friends",
+  "percolateAllFriendsHint": "Including friends you add later",
   "percolateNotShared": "Hasn't shared their place",
   "percolateDiscussion": "Discussion",
   "percolatePostAction": "Post",

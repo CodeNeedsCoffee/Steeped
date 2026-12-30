@@ -3563,6 +3563,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateCheckpointReachedTitle => 'You\'ve reached a checkpoint';
 
   @override
+  String get percolateAllFriends => 'All friends';
+
+  @override
+  String get percolateAllFriendsHint => 'Including friends you add later';
+
+  @override
   String get percolateNotShared => 'Hasn\'t shared their place';
 
   @override

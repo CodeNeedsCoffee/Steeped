@@ -6127,6 +6127,18 @@ abstract class AppLocalizations {
   /// **'You\'ve reached a checkpoint'**
   String get percolateCheckpointReachedTitle;
 
+  /// No description provided for @percolateAllFriends.
+  ///
+  /// In en, this message translates to:
+  /// **'All friends'**
+  String get percolateAllFriends;
+
+  /// No description provided for @percolateAllFriendsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Including friends you add later'**
+  String get percolateAllFriendsHint;
+
   /// No description provided for @percolateNotShared.
   ///
   /// In en, this message translates to:

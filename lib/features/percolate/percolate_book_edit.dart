@@ -22,7 +22,7 @@ class PercolateProgressSharesScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return PercolatePage<
-      (Set<String>, List<PercolateFriend>, List<PercolateCircle>)
+      (Set<String>, List<PercolateFriend>, List<PercolateCircle>, bool)
     >(
       title: l10n.percolateShareProgress,
       load: () async => (
@@ -35,16 +35,26 @@ class PercolateProgressSharesScreen extends StatelessWidget {
           for (final c in await api.circles())
             if (c.joined) c,
         ],
+        await api.progressSharedWithFriends(book.id),
       ),
       builder: (context, data, act) {
-        final (shares, friends, circles) = data;
-        if (friends.isEmpty && circles.isEmpty) {
+        final (shares, friends, circles, everyFriend) = data;
+        if (friends.isEmpty && circles.isEmpty && !everyFriend) {
           return [PercolateNote(l10n.percolateNoFriends)];
         }
         return [
           PercolateRows(
             children: [
-              for (final f in friends)
+              if (friends.isNotEmpty || everyFriend)
+                SwitchListTile(
+                  title: Text(l10n.percolateAllFriends),
+                  subtitle: Text(l10n.percolateAllFriendsHint),
+                  value: everyFriend,
+                  onChanged: (v) =>
+                      act(() => api.setProgressFriendsShare(book.id, on: v)),
+                ),
+              // one by one only matters while not all of them
+              for (final f in everyFriend ? const <PercolateFriend>[] : friends)
                 SwitchListTile(
                   secondary: PercolateAvatar(f.name, size: 32),
                   title: Text(f.name),

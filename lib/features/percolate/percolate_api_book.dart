@@ -219,6 +219,21 @@ extension PercolateBookApi on PercolateApi {
       (r['with_user'] ?? r['with_group']) as String,
   };
 
+  /// Whether all my friends, later ones too, may see my place in a book.
+  Future<bool> progressSharedWithFriends(String book) async => (await _rows(
+    'progress_friend_shares?select=book_id&user_id=eq.$_me&book_id=eq.$book',
+  )).isNotEmpty;
+
+  Future<void> setProgressFriendsShare(String book, {required bool on}) => on
+      ? _write('POST', 'progress_friend_shares', {
+          'user_id': _me,
+          'book_id': book,
+        })
+      : _write(
+          'DELETE',
+          'progress_friend_shares?user_id=eq.$_me&book_id=eq.$book',
+        );
+
   Future<void> setProgressShare(
     String book, {
     String? friend,

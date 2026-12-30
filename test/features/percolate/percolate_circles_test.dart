@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
+import 'package:steeped/features/percolate/percolate_book_edit.dart';
 import 'package:steeped/features/percolate/percolate_circles.dart';
 import 'package:steeped/features/percolate/percolate_invite_friends.dart';
 import 'package:steeped/features/percolate/percolate_social.dart';
@@ -234,5 +235,27 @@ void main() {
       ],
     });
     expect(await api.circleBook('g'), ('b', 'Two'));
+  });
+
+  testWidgets('one switch shows my place to every friend', (tester) async {
+    final server = FakeServer({'/rest/v1/friendships': <Object>[]});
+    final api = fakeApi(server);
+    server.answers['GET /rest/v1/progress_friend_shares'] = [
+      {'book_id': 'b'},
+    ];
+    await tester.pumpWidget(
+      app(
+        PercolateProgressSharesScreen(
+          api: api,
+          book: PercolateBook.fromJson({'id': 'b', 'title': 'Dune'}),
+        ),
+        api: api,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('All friends'));
+    await tester.pumpAndSettle();
+    expect(server.changes.last.method, 'DELETE');
+    expect(server.changes.last.path, '/rest/v1/progress_friend_shares');
   });
 }
