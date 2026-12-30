@@ -4606,4 +4606,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String percolateAboutPageYours(int page) {
     return 'About page $page in your copy';
   }
+
+  @override
+  String get percolateFindBooks => 'Find books';
+
+  @override
+  String get percolateEverything => 'Everything';
+
+  @override
+  String get percolateAnyForm => 'Any format';
+
+  @override
+  String get percolatePaperback => 'Paperback';
+
+  @override
+  String get percolateHardcover => 'Hardcover';
+
+  @override
+  String get percolateWhichForm => 'Which would you like?';
+
+  @override
+  String get percolateWhichFormHint => 'Pick none, and any will do.';
+
+  @override
+  String get percolateAddToWishes => 'Add to wish list';
+
+  @override
+  String get percolateOnYourWishes => 'On your wish list';
+
+  @override
+  String get percolateTakeOffWishes => 'Take off wish list';
+
+  @override
+  String get percolateOpenMine => 'Open it';
+
+  @override
+  String percolateDidntAnswer(String names) {
+    return '$names didn\'t answer, so some may be missing.';
+  }
+
+  @override
+  String get percolateEditions => 'Editions';
+
+  @override
+  String get percolateEditionsHint => 'Pick one if it matters which.';
+
+  @override
+  String get percolateFromOthers => 'From others';
+
+  @override
+  String get percolateWishGotten => 'You have these';
+
+  @override
+  String get percolateCopyShopLink => 'Copy the link to Apple Books';
 }

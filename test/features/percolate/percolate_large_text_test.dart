@@ -4,6 +4,7 @@ import 'package:steeped/core/theme/bookshelf_skin.dart';
 import 'package:steeped/core/theme/skin.dart';
 import 'package:steeped/features/percolate/percolate_api.dart';
 import 'package:steeped/features/percolate/percolate_book.dart';
+import 'package:steeped/features/percolate/percolate_browse.dart';
 import 'package:steeped/features/percolate/percolate_book_edit.dart';
 import 'package:steeped/features/percolate/percolate_circles.dart';
 import 'package:steeped/features/percolate/percolate_controls.dart';
@@ -107,6 +108,18 @@ void main() {
       ),
     ),
     'wishes': () => PercolateWishesScreen(api: api),
+    'find books': () => PercolateBrowseScreen(api: api),
+    'a found book': () => PercolateFindScreen(
+      api: api,
+      wished: PercolateWished(api),
+      book: const PercolateFind(
+        ref: 'OL1W',
+        title: _long,
+        author: _long,
+        series: _long,
+        year: 1999,
+      ),
+    ),
     'together': () => Scaffold(body: PercolateTogether(api: api)),
     'book': () => PercolateBookScreen(api: api, book: _book),
     'access': () => PercolateBookAccessScreen(api: api, book: _book),

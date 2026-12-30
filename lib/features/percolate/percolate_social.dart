@@ -12,6 +12,7 @@ import 'percolate_api.dart';
 import 'percolate_place.dart';
 import 'percolate_book.dart';
 import 'percolate_book_menu.dart';
+import 'percolate_browse.dart';
 import 'percolate_circles.dart';
 import 'percolate_desk.dart';
 import 'percolate_finished.dart';
@@ -547,6 +548,31 @@ class PercolateWishesScreen extends StatelessWidget {
     );
   }
 
+  /// The page of the book a wish is for, where its forms are picked.
+  Future<void> _look(BuildContext context, PercolateWish w, _Act act) async {
+    final wished = PercolateWished(api);
+    await wished.read();
+    if (context.mounted) {
+      await percolateOpen(
+        context,
+        PercolateFindScreen(
+          api: api,
+          wished: wished,
+          book: PercolateFind(
+            ref: w.ref!,
+            title: w.title,
+            author: w.author,
+            year: w.year,
+            cover: w.cover,
+            comic: w.format == 'comic',
+          ),
+        ),
+      );
+    }
+    wished.dispose();
+    await act(() async {});
+  }
+
   /// A friend's wish: open the book if I have it, or wish for it as well.
   void _wantToo(BuildContext context, PercolateWish w, _Act act) {
     final open = percolateOpensBook(
@@ -607,85 +633,140 @@ class PercolateWishesScreen extends StatelessWidget {
         percolateSay(
           context,
           context.l10n.percolateRemoved(w.title),
-          undo: () => act(
-            () => api.addWish(
-              title: w.title,
-              author: w.author,
-              format: w.format,
-              shared: w.shared,
-            ),
-          ),
+          undo: () => act(() => percolateWishAgain(api, w)),
         );
       });
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return PercolatePage<List<PercolateWish>>(
-      title: l10n.percolateWishes,
-      load: api.wishes,
-      builder: (context, wishes, act) => [
-        if (wishes.isEmpty) PercolateNote(l10n.percolateNoWishes),
-        PercolateRows(
-          children: [
-            ListTile(
-              leading: const Icon(Icons.add),
-              title: Text(l10n.percolateAdd),
-              onTap: () async {
-                final shared = (await api.sharingChoices()).wishes != 'private';
-                if (!context.mounted) return;
-                final wish =
-                    await percolateSheet<(String, String, String, bool)>(
-                      context,
-                      (_) => _EditWish(shared: shared),
-                    );
-                if (wish == null) return;
-                await act(
-                  () => api.addWish(
-                    title: wish.$1,
-                    author: wish.$2,
-                    format: wish.$3,
-                    shared: wish.$4,
+    Widget row(PercolateWish w, _Act act, {required bool browse}) {
+      final book = percolateDesk(
+        context,
+      )?.have(w.title, author: w.author, isbn: w.isbn);
+      return PercolateRow(
+        leading: browse
+            ? PercolateThumb(
+                size: 56,
+                child: PercolateFindCover(
+                  api: api,
+                  title: w.title,
+                  cover: w.cover,
+                  label: false,
+                ),
+              )
+            : w.owner == null
+            ? null
+            : PercolateAvatar(w.owner!, size: 32),
+        title: w.title,
+        struck: w.got,
+        onTap: () => browse && w.ref != null && !w.got
+            ? _look(context, w, act)
+            : w.owner == null
+            ? _edit(context, w, act)
+            : _wantToo(context, w, act),
+        subtitle: [
+          if (w.author.isNotEmpty) w.author,
+          percolateWishForms(l10n, w),
+          if (w.owner != null) w.owner!,
+        ].join(', '),
+        below: browse && !w.got && book != null
+            ? const PercolateFindMark(mine: true)
+            : null,
+        trailing: w.owner != null
+            ? null
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Checkbox(
+                    value: w.got,
+                    semanticLabel: l10n.percolateGot,
+                    onChanged: (v) => _got(context, w, act, v ?? false),
                   ),
-                );
-              },
-            ),
-            for (final w in wishes)
-              PercolateRow(
-                leading: w.owner == null
-                    ? null
-                    : PercolateAvatar(w.owner!, size: 32),
-                title: w.title,
-                struck: w.got,
-                onTap: () => w.owner == null
-                    ? _edit(context, w, act)
-                    : _wantToo(context, w, act),
-                subtitle: [
-                  if (w.author.isNotEmpty) w.author,
-                  percolateFormat(l10n, w.format),
-                  if (w.owner != null) w.owner!,
-                ].join(', '),
-                trailing: w.owner != null
-                    ? null
-                    : Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Checkbox(
-                            value: w.got,
-                            semanticLabel: l10n.percolateGot,
-                            onChanged: (v) => _got(context, w, act, v ?? false),
-                          ),
-                          IconButton(
-                            tooltip: l10n.percolateRemove,
-                            icon: const Icon(Icons.close),
-                            onPressed: () => _remove(context, w, act),
-                          ),
-                        ],
-                      ),
+                  IconButton(
+                    tooltip: l10n.percolateRemove,
+                    icon: const Icon(Icons.close),
+                    onPressed: () => _remove(context, w, act),
+                  ),
+                ],
               ),
-          ],
-        ),
-      ],
+      );
+    }
+
+    return PercolatePage<({List<PercolateWish> wishes, bool browse})>(
+      title: l10n.percolateWishes,
+      load: () async {
+        final can = api.features(); // which never fails
+        return (wishes: await api.wishes(), browse: (await can).browse);
+      },
+      builder: (context, data, act) {
+        final (:wishes, :browse) = data;
+        // with covers to look at, each kind has a heading of its own
+        final groups = !browse
+            ? [(null, wishes)]
+            : [
+                (null, wishes.where((w) => w.owner == null && !w.got)),
+                (
+                  l10n.percolateWishGotten,
+                  wishes.where((w) => w.owner == null && w.got),
+                ),
+                (
+                  l10n.percolateFromOthers,
+                  wishes.where((w) => w.owner != null),
+                ),
+              ];
+        return [
+          if (browse)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+              child: PercolateMainButton(
+                icon: Icons.search,
+                label: l10n.percolateFindBooks,
+                onPressed: () async {
+                  await percolateOpen(context, PercolateBrowseScreen(api: api));
+                  await act(() async {});
+                },
+              ),
+            ),
+          if (wishes.isEmpty) PercolateNote(l10n.percolateNoWishes),
+          for (final (name, some) in groups)
+            if (name == null || some.isNotEmpty) ...[
+              if (name != null) PercolateHeading(name),
+              PercolateRows(
+                children: [
+                  if (name == null)
+                    ListTile(
+                      leading: const Icon(Icons.add),
+                      title: Text(
+                        browse ? l10n.percolateTypeItIn : l10n.percolateAdd,
+                      ),
+                      onTap: () => _type(context, act),
+                    ),
+                  for (final w in some) row(w, act, browse: browse),
+                ],
+              ),
+            ],
+        ];
+      },
+    );
+  }
+
+  /// Adds a wish by hand.
+  Future<void> _type(BuildContext context, _Act act) async {
+    final shared = (await api.sharingChoices()).wishes != 'private';
+    if (!context.mounted) return;
+    final wish = await percolateSheet<(String, String, String, bool)>(
+      context,
+      (_) => _EditWish(shared: shared),
+    );
+    if (wish == null) return;
+    await act(
+      () => api.addWish(
+        title: wish.$1,
+        author: wish.$2,
+        format: wish.$3,
+        shared: wish.$4,
+      ),
     );
   }
 }

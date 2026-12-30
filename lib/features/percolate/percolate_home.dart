@@ -6,6 +6,7 @@ import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_profile.dart';
 import 'percolate_api.dart';
+import 'percolate_browse.dart';
 import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_hero.dart';
@@ -369,7 +370,16 @@ class PercolateHome extends StatelessWidget {
             children: [
               for (final w in wanted.take(5))
                 PercolateRow(
-                  leading: thumb(null, w.title),
+                  leading: w.cover == null
+                      ? thumb(null, w.title)
+                      : PercolateThumb(
+                          child: PercolateFindCover(
+                            api: api,
+                            title: w.title,
+                            cover: w.cover,
+                            label: false,
+                          ),
+                        ),
                   title: w.title,
                   subtitle: w.author,
                   onTap: () =>

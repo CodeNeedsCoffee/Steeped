@@ -15,6 +15,7 @@ export 'percolate_models.dart';
 
 part 'percolate_api_account.dart';
 part 'percolate_api_book.dart';
+part 'percolate_api_browse.dart';
 part 'percolate_api_circles.dart';
 part 'percolate_api_features.dart';
 part 'percolate_api_follow.dart';
@@ -64,6 +65,9 @@ class PercolateApi {
 
   /// Whether members can keep paper books here; null until it has been asked.
   bool? hasPaper;
+
+  /// Whether wishes keep the book they are for; null until lists are read.
+  bool? hasWishDetails;
 
   /// Whether shelves can have icons here; null until lists are first read.
   bool? hasShelfIcons;
@@ -1309,10 +1313,24 @@ class PercolateApi {
   // -- wish list -------------------------------------------------------------
 
   Future<List<PercolateWish>> wishes() async {
-    final rows = await _rows(
-      'wishlist_items?select=id,user_id,title,author,format,scope,got_at'
+    Future<List<Map<String, dynamic>>> read(String more) => _rows(
+      'wishlist_items?select=id,user_id,title,author,format,scope,got_at$more'
       '&order=created_at.desc&limit=200',
     );
+    List<Map<String, dynamic>> rows;
+    if (hasWishDetails == false) {
+      rows = await read('');
+    } else {
+      try {
+        rows = await read(',formats,isbn,ref,year,cover');
+        hasWishDetails = true;
+      } on PercolateException catch (e) {
+        if (e.status != 400) rethrow;
+        // an older server
+        hasWishDetails = false;
+        rows = await read('');
+      }
+    }
     final names = await _names(rows.map((r) => r['user_id'] as String));
     return [
       for (final r in rows)
@@ -1324,21 +1342,38 @@ class PercolateApi {
           shared: r['scope'] != 'private',
           got: r['got_at'] != null,
           owner: r['user_id'] == _me ? null : names[r['user_id']] ?? '',
+          forms: (r['formats'] as List?)?.cast<String>(),
+          isbn: r['isbn'] as String? ?? '',
+          ref: r['ref'] as String?,
+          year: r['year'] as int?,
+          cover: r['cover'] as String?,
         ),
     ];
   }
 
+  /// [forms], [isbn], [ref], [year] and [cover] only for a server that keeps
+  /// them, which one with books to look through does.
   Future<void> addWish({
     required String title,
     required String author,
     required String format,
     required bool shared,
+    List<String>? forms,
+    String isbn = '',
+    String? ref,
+    int? year,
+    String? cover,
   }) => _write('POST', 'wishlist_items', {
     'user_id': _me,
     'title': title,
     if (author.isNotEmpty) 'author': author,
     'format': format,
     'scope': shared ? 'friends' : 'private',
+    'formats': ?forms,
+    if (isbn.isNotEmpty) 'isbn': isbn,
+    'ref': ?ref,
+    'year': ?year,
+    'cover': ?cover,
   });
 
   Future<void> markWish(String id, {required bool got}) => _write(
@@ -1353,11 +1388,17 @@ class PercolateApi {
     required String author,
     required String format,
     required bool shared,
+    List<String>? forms,
+    String isbn = '',
   }) => _write('PATCH', 'wishlist_items?id=eq.$id', {
     'title': title,
     'author': author.isEmpty ? null : author,
     'format': format,
     'scope': shared ? 'friends' : 'private',
+    if (forms != null) ...{
+      'formats': forms,
+      'isbn': isbn.isEmpty ? null : isbn,
+    },
   });
 
   Future<void> deleteWish(String id) =>

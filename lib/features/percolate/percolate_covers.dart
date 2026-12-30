@@ -278,7 +278,8 @@ class PercolateThumb extends StatelessWidget {
   );
 }
 
-double _tileSize(BuildContext context) =>
+/// How wide a cover on a shelf is.
+double percolateTileSize(BuildContext context) =>
     MediaQuery.sizeOf(context).width >= percolateWide ||
         percolateLargeText(context)
     ? 140
@@ -304,7 +305,7 @@ class PercolateTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final size = _tileSize(context);
+    final size = percolateTileSize(context);
     return MergeSemantics(
       child: Semantics(
         button: true,
@@ -367,7 +368,7 @@ class PercolateShelfRow extends StatelessWidget {
           left: 0,
           right: 0,
           top: 0,
-          height: _tileSize(context) + _board,
+          height: percolateTileSize(context) + _board,
           child: const PercolateRecess(),
         ),
         row,

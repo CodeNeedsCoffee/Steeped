@@ -13,6 +13,9 @@ typedef PercolateFeatures = ({
   bool paper,
   bool convert,
 
+  /// Books from shops and libraries can be looked through and wished for.
+  bool browse,
+
   /// The server has a web page that invite links can point at.
   bool invitePage,
 });
@@ -39,6 +42,7 @@ const _noFeatures = (
   lookup: false,
   paper: false,
   convert: false,
+  browse: false,
   invitePage: false,
 );
 
@@ -60,6 +64,7 @@ extension PercolateServicesApi on PercolateApi {
         lookup: j['lookup'] == true,
         paper: j['paper'] == true,
         convert: j['convert'] == true,
+        browse: j['browse'] == true,
         invitePage: j['invite_page'] == true,
       );
     } on PercolateException {

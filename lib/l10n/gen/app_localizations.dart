@@ -77,7 +77,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -85,7 +86,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -7782,6 +7785,108 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'About page {page} in your copy'**
   String percolateAboutPageYours(int page);
+
+  /// No description provided for @percolateFindBooks.
+  ///
+  /// In en, this message translates to:
+  /// **'Find books'**
+  String get percolateFindBooks;
+
+  /// No description provided for @percolateEverything.
+  ///
+  /// In en, this message translates to:
+  /// **'Everything'**
+  String get percolateEverything;
+
+  /// No description provided for @percolateAnyForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Any format'**
+  String get percolateAnyForm;
+
+  /// No description provided for @percolatePaperback.
+  ///
+  /// In en, this message translates to:
+  /// **'Paperback'**
+  String get percolatePaperback;
+
+  /// No description provided for @percolateHardcover.
+  ///
+  /// In en, this message translates to:
+  /// **'Hardcover'**
+  String get percolateHardcover;
+
+  /// No description provided for @percolateWhichForm.
+  ///
+  /// In en, this message translates to:
+  /// **'Which would you like?'**
+  String get percolateWhichForm;
+
+  /// No description provided for @percolateWhichFormHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick none, and any will do.'**
+  String get percolateWhichFormHint;
+
+  /// No description provided for @percolateAddToWishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to wish list'**
+  String get percolateAddToWishes;
+
+  /// No description provided for @percolateOnYourWishes.
+  ///
+  /// In en, this message translates to:
+  /// **'On your wish list'**
+  String get percolateOnYourWishes;
+
+  /// No description provided for @percolateTakeOffWishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Take off wish list'**
+  String get percolateTakeOffWishes;
+
+  /// No description provided for @percolateOpenMine.
+  ///
+  /// In en, this message translates to:
+  /// **'Open it'**
+  String get percolateOpenMine;
+
+  /// No description provided for @percolateDidntAnswer.
+  ///
+  /// In en, this message translates to:
+  /// **'{names} didn\'t answer, so some may be missing.'**
+  String percolateDidntAnswer(String names);
+
+  /// No description provided for @percolateEditions.
+  ///
+  /// In en, this message translates to:
+  /// **'Editions'**
+  String get percolateEditions;
+
+  /// No description provided for @percolateEditionsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick one if it matters which.'**
+  String get percolateEditionsHint;
+
+  /// No description provided for @percolateFromOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'From others'**
+  String get percolateFromOthers;
+
+  /// No description provided for @percolateWishGotten.
+  ///
+  /// In en, this message translates to:
+  /// **'You have these'**
+  String get percolateWishGotten;
+
+  /// No description provided for @percolateCopyShopLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy the link to Apple Books'**
+  String get percolateCopyShopLink;
 }
 
 class _AppLocalizationsDelegate

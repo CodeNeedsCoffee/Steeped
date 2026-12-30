@@ -402,6 +402,11 @@ class PercolateWish {
     required this.shared,
     required this.got,
     this.owner,
+    this.forms,
+    this.isbn = '',
+    this.ref,
+    this.year,
+    this.cover,
   });
   final String id;
   final String title;
@@ -412,6 +417,18 @@ class PercolateWish {
 
   /// Whose list it is on; null for my own.
   final String? owner;
+
+  /// The forms wanted, any when empty. Null for a wish that only says its
+  /// [format].
+  final List<String>? forms;
+
+  /// Of the edition picked, or empty.
+  final String isbn;
+
+  /// The page of the book it is for, when it was found by looking.
+  final String? ref;
+  final int? year;
+  final String? cover;
 }
 
 /// The shared state of a listen-together session.

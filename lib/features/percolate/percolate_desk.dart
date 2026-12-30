@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'percolate_api.dart';
 import 'percolate_book.dart';
+import 'percolate_have.dart';
 import 'percolate_providers.dart';
 import 'percolate_titles.dart';
 import 'percolate_widgets.dart';
@@ -70,6 +71,16 @@ class PercolateDesk {
     }
     final once = titles.once(same);
     return once.length == 1 ? once.single : null;
+  }
+
+  PercolateHave? _have;
+
+  /// The book in the library that something found elsewhere is.
+  PercolateBook? have(String title, {String author = '', String isbn = ''}) {
+    if (!identical(_have?.books, books.value)) {
+      _have = PercolateHave(books.value);
+    }
+    return _have!.find(title, author: author, isbn: isbn);
   }
 
   /// Reads the to-be-read list again.
