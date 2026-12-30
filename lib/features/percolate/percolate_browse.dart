@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/patch_icons.dart';
 import '../../l10n/l10n.dart';
@@ -1058,17 +1059,7 @@ class _PercolateFindScreenState extends State<PercolateFindScreen> {
             PercolateNote(_problem!)
           else if (page != null && page.missing.isNotEmpty)
             PercolateNote(l10n.percolateDidntAnswer(page.missing.join(', '))),
-          if (shop != null)
-            inset(
-              Align(
-                alignment: AlignmentDirectional.centerStart,
-                child: TextButton(
-                  style: percolateFlush,
-                  onPressed: () => percolateCopy(context, shop),
-                  child: Text(l10n.percolateCopyShopLink),
-                ),
-              ),
-            ),
+          if (shop != null) inset(_ShopBadge(url: shop)),
         ]),
       ),
     );
@@ -1088,3 +1079,47 @@ Future<void> percolateWishAgain(PercolateApi api, PercolateWish w) =>
       year: w.year,
       cover: w.cover,
     );
+
+/// Apple's own badge, which its terms want beside what came from its store.
+/// The artwork is theirs and is shown as it comes.
+class _ShopBadge extends StatelessWidget {
+  const _ShopBadge({required this.url});
+
+  final String url;
+
+  Future<void> _open(BuildContext context) async {
+    final uri = Uri.tryParse(url);
+    var opened = false;
+    try {
+      opened =
+          uri != null &&
+          uri.scheme == 'https' &&
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      // nothing here opens links
+    }
+    if (!opened && context.mounted) await percolateCopy(context, url);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    // the clear space the badge is to have around it
+    padding: const EdgeInsets.symmetric(vertical: 11),
+    child: Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Semantics(
+        button: true,
+        label: context.l10n.percolateGetOnAppleBooks,
+        excludeSemantics: true,
+        onTap: () => _open(context),
+        child: GestureDetector(
+          onTap: () => _open(context),
+          child: Image.asset(
+            'assets/badges/get-it-on-apple-books.png',
+            height: 43,
+          ),
+        ),
+      ),
+    ),
+  );
+}

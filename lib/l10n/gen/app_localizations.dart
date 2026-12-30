@@ -7927,11 +7927,11 @@ abstract class AppLocalizations {
   /// **'You have these'**
   String get percolateWishGotten;
 
-  /// No description provided for @percolateCopyShopLink.
+  /// No description provided for @percolateGetOnAppleBooks.
   ///
   /// In en, this message translates to:
-  /// **'Copy the link to Apple Books'**
-  String get percolateCopyShopLink;
+  /// **'Get it on Apple Books'**
+  String get percolateGetOnAppleBooks;
 }
 
 class _AppLocalizationsDelegate

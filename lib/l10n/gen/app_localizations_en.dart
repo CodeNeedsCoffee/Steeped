@@ -4690,5 +4690,5 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateWishGotten => 'You have these';
 
   @override
-  String get percolateCopyShopLink => 'Copy the link to Apple Books';
+  String get percolateGetOnAppleBooks => 'Get it on Apple Books';
 }

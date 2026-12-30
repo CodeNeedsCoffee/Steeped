@@ -87,6 +87,7 @@ dependencies:
   # Already in the lockfile; the challenge for Apple and Google sign-in.
   crypto: ^3.0.7
   google_sign_in: ^7.2.0
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_test:
@@ -123,6 +124,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/badges/get-it-on-apple-books.png
     - assets/icon/steeped_logo.png
     - assets/audio/sleep_chime.wav
     - assets/fonts/OpenDyslexic-OFL.txt
