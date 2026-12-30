@@ -134,6 +134,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   void initState() {
     super.initState();
     _player.finished.addListener(_onFinished);
+    _player.stopped.addListener(_onCheckpoint);
     _retry = Timer.periodic(const Duration(seconds: 10), (_) => _comeBack());
     _resumed = AppLifecycleListener(onResume: _comeBack);
     _restore();
@@ -147,6 +148,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     _desk?.player = null;
     unawaited(_taps?.cancel());
     _player.finished.removeListener(_onFinished);
+    _player.stopped.removeListener(_onCheckpoint);
     for (final c in [_address, _email, _code, _invite, _username]) {
       c.dispose();
     }
@@ -202,6 +204,14 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     } finally {
       _coming = false;
     }
+  }
+
+  /// Listening paused at a circle's checkpoint.
+  void _onCheckpoint() {
+    final label = _player.stopped.value;
+    if (label == null || !mounted) return;
+    _player.stopped.value = null;
+    unawaited(percolateAtCheckpoint(context, label));
   }
 
   /// A book played to its end: what to do next.

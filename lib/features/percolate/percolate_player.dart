@@ -15,6 +15,7 @@ import '../settings/data/app_settings.dart';
 import '../settings/state/settings_providers.dart';
 import 'percolate_ahead.dart';
 import 'percolate_api.dart';
+import 'percolate_checkpoints.dart';
 import 'percolate_downloads.dart';
 import 'percolate_jam.dart';
 import 'percolate_outbox.dart';
@@ -44,6 +45,11 @@ class PercolatePlayer {
   bool offline = false;
 
   List<PercolateFile> _files = const [];
+
+  /// Set to the checkpoint just stopped at, until the screen has said so.
+  final stopped = ValueNotifier<String?>(null);
+  var _stops = CheckpointStops();
+  Timer? _ticking;
 
   /// Set to a book played to its end, until the screen has taken it up.
   final finished = ValueNotifier<PercolateBook?>(null);
@@ -121,6 +127,7 @@ class PercolatePlayer {
 
   Future<void> seek(Duration to) async {
     if (_held != null) _held = to;
+    _stops.moved();
     final at = trackAt(_lengths, to);
     await _handler.player.seek(at.offset, index: at.index);
     await save();
@@ -173,6 +180,39 @@ class PercolatePlayer {
     if (by == Duration.zero) return;
     final to = position - by;
     await seek(to.isNegative ? Duration.zero : to);
+  }
+
+  /// Reads the checkpoints afresh: a circle may have added one.
+  Future<void> _readCheckpoints() => _quiet(() async {
+    final now = book.value, stops = _stops;
+    if (now?.workId case final work?) {
+      stops.marks = await _api.checkpointsIn(work);
+    }
+  });
+
+  /// Pauses on playing into a checkpoint, if the settings ask. Not in a
+  /// listen-together session, where the others would carry on.
+  void _checkpoint() {
+    final length = total?.inMilliseconds;
+    if (length == null ||
+        length == 0 ||
+        !_settings.stopAtCheckpoints ||
+        !playing ||
+        _held != null ||
+        !isLoaded ||
+        _ref.read(percolateJamProvider).id.value != null) {
+      _stops.moved();
+      return;
+    }
+    double percent(int ms) => ms * 100 / length;
+    final label = _stops.reach(
+      percent(position.inMilliseconds),
+      step: percent(10000),
+      rearm: percent(120000),
+    );
+    if (label == null) return;
+    unawaited(_handler.pause());
+    stopped.value = label;
   }
 
   /// The book played to its end.
@@ -242,6 +282,8 @@ class PercolatePlayer {
 
     _sharedSpeed = null;
     finished.value = null;
+    stopped.value = null;
+    _stops = CheckpointStops();
     _streamed = local == null;
     _lengths = [for (final f in files) f.duration];
     // asked while the sound loads, not after it
@@ -261,8 +303,15 @@ class PercolatePlayer {
           _clock.start(book.value!.id, DateTime.now());
           unawaited(_stepBack());
           sleep.autoStartSleepTimer();
+          unawaited(_readCheckpoints());
+          _ticking ??= Timer.periodic(
+            const Duration(milliseconds: 500),
+            (_) => _checkpoint(),
+          );
         } else {
           _pausedAt = DateTime.now();
+          _ticking?.cancel();
+          _ticking = null;
           unawaited(_saveSitting(stop: true));
           unawaited(save());
           unawaited(_quiet(_api.listeningStop));
@@ -547,6 +596,8 @@ class PercolatePlayer {
     _saver?.cancel();
     finished.dispose();
     trouble.dispose();
+    stopped.dispose();
+    _ticking?.cancel();
     _playing?.cancel();
     book.dispose();
   }

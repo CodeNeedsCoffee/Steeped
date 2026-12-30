@@ -1002,6 +1002,14 @@ class PercolateApi {
       (r['id'] as String, r['label'] as String, (r['pct'] as num).toDouble()),
   ];
 
+  /// (label, percent) of every checkpoint my circles have in a story.
+  Future<List<(String, double)>> checkpointsIn(String work) async => [
+    for (final r in await _rows(
+      'group_checkpoints?select=label,pct&work_id=eq.$work&order=pct',
+    ))
+      (r['label'] as String, (r['pct'] as num).toDouble()),
+  ];
+
   Future<void> addCheckpoint(
     String circle,
     String work,

@@ -32,7 +32,9 @@ import '../ebook/reader_sharing.dart';
 import 'percolate_reader_sharing.dart';
 import 'percolate_widgets.dart';
 import 'percolate_actions.dart';
+import '../settings/state/settings_providers.dart';
 import 'percolate_api.dart';
+import 'percolate_checkpoints.dart';
 import 'percolate_downloads.dart';
 import 'percolate_notes.dart';
 import 'percolate_outbox.dart';
@@ -96,11 +98,13 @@ Future<void> openPercolateReader(
     });
   }
 
+  final stops = CheckpointStops();
   // KOReader saves only how far in it got: open there by that.
   try {
     final place = await api
         .ebookPlace(book.id)
         .timeout(const Duration(seconds: 4));
+    stops.reach(place?.percent ?? 0, step: 0, rearm: 0);
     // a switch from listening has already picked the spot
     if (place != null &&
         place.locator.isEmpty &&
@@ -116,7 +120,27 @@ Future<void> openPercolateReader(
   } catch (_) {
     // offline: the reader opens at its own place
   }
+  if (book.workId case final work?) {
+    try {
+      stops.marks = await api
+          .checkpointsIn(work)
+          .timeout(const Duration(seconds: 4));
+    } catch (_) {
+      // offline: read on without them
+    }
+  }
   if (!context.mounted) return;
+  final navigator = Navigator.of(context, rootNavigator: true);
+  // says so when a page turns past a circle's checkpoint; while the audiobook
+  // plays, the player does the stopping
+  void turned(double percent) {
+    final label = stops.reach(percent, step: 10, rearm: 1);
+    final on =
+        ref.read(appSettingsProvider).valueOrNull?.stopAtCheckpoints ?? false;
+    if (label == null || !on || player.playing || !navigator.mounted) return;
+    unawaited(percolateAtCheckpoint(navigator.context, label));
+  }
+
   // over the tabs: reading takes the whole screen
   await Navigator.of(context, rootNavigator: true).push(
     MaterialPageRoute<void>(
@@ -131,7 +155,7 @@ Future<void> openPercolateReader(
             ),
           ),
           progressRepositoryProvider.overrideWithValue(
-            PercolateProgressRepository(api),
+            PercolateProgressRepository(api, onPlace: turned),
           ),
           // its own key, so the Audiobookshelf retry queue never sees these
           pendingEbookProgressStoreProvider.overrideWithValue(
@@ -397,9 +421,12 @@ class PercolateEbookRepository extends EbookRepository {
 }
 
 class PercolateProgressRepository implements ProgressRepository {
-  PercolateProgressRepository(this._api);
+  PercolateProgressRepository(this._api, {this.onPlace});
 
   final PercolateApi _api;
+
+  /// Told the percentage reached, each time the place is saved.
+  final void Function(double percent)? onPlace;
 
   @override
   Future<MediaProgress?> fetchProgress(String libraryItemId) async {
@@ -421,7 +448,14 @@ class PercolateProgressRepository implements ProgressRepository {
     required String ebookLocation,
     required double ebookProgress,
     bool? isFinished,
-  }) => _api.saveEbookPlace(libraryItemId, ebookLocation, ebookProgress * 100);
+  }) {
+    onPlace?.call(ebookProgress * 100);
+    return _api.saveEbookPlace(
+      libraryItemId,
+      ebookLocation,
+      ebookProgress * 100,
+    );
+  }
 
   // The readers never do these.
   @override

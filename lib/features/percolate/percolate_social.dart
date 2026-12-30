@@ -7,6 +7,7 @@ import '../../l10n/l10n.dart';
 import 'percolate_profile.dart';
 import 'percolate_list.dart';
 import 'percolate_actions.dart';
+import '../settings/state/settings_providers.dart';
 import 'percolate_api.dart';
 import 'percolate_place.dart';
 import 'percolate_book.dart';
@@ -1225,6 +1226,7 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
   List<Widget> _checkpoints(BuildContext context, _Circle data, _Act act) {
     final l10n = context.l10n;
     if (data.marks.isEmpty && !circle.owned) return const [];
+    final settings = ref.watch(appSettingsProvider).valueOrNull;
     final next = data.marks.where((m) => m.$3 > data.mine).firstOrNull;
     return [
       PercolateHeading(
@@ -1250,6 +1252,18 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
           );
         },
       ),
+      if (settings != null && data.marks.isNotEmpty)
+        PercolatePad(
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(context.l10n.percolateStopAtCheckpoints),
+            subtitle: Text(context.l10n.percolateStopAtCheckpointsHint),
+            value: settings.stopAtCheckpoints,
+            onChanged: (v) => ref
+                .read(appSettingsProvider.notifier)
+                .save(settings.copyWith(stopAtCheckpoints: v)),
+          ),
+        ),
       if (data.marks.isEmpty)
         PercolateNote(l10n.percolateNoCheckpoints)
       else

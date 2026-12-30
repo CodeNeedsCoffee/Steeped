@@ -3553,6 +3553,16 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get percolateStopAtCheckpoints => 'Stop at circle checkpoints';
+
+  @override
+  String get percolateStopAtCheckpointsHint =>
+      'Pauses listening, and tells you while reading';
+
+  @override
+  String get percolateCheckpointReachedTitle => 'You\'ve reached a checkpoint';
+
+  @override
   String get percolateNotShared => 'Hasn\'t shared their place';
 
   @override

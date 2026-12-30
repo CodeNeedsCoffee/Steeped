@@ -639,3 +639,19 @@ Future<T?> percolatePick<T>(
     ],
   ),
 );
+
+/// Says that a circle's checkpoint has been reached.
+Future<void> percolateAtCheckpoint(BuildContext context, String label) =>
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(context.l10n.percolateCheckpointReachedTitle),
+        content: Text(label),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(MaterialLocalizations.of(context).okButtonLabel),
+          ),
+        ],
+      ),
+    );

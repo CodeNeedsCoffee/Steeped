@@ -6109,6 +6109,24 @@ abstract class AppLocalizations {
   /// **'Tick all {count}'**
   String percolateTickAll(int count);
 
+  /// No description provided for @percolateStopAtCheckpoints.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop at circle checkpoints'**
+  String get percolateStopAtCheckpoints;
+
+  /// No description provided for @percolateStopAtCheckpointsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses listening, and tells you while reading'**
+  String get percolateStopAtCheckpointsHint;
+
+  /// No description provided for @percolateCheckpointReachedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ve reached a checkpoint'**
+  String get percolateCheckpointReachedTitle;
+
   /// No description provided for @percolateNotShared.
   ///
   /// In en, this message translates to:

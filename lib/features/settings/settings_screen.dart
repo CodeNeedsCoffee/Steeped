@@ -173,6 +173,14 @@ class SettingsScreen extends ConsumerWidget {
               onChanged: (v) =>
                   controller.save(settings.copyWith(autoRewindScale: v)),
             ),
+          if (deviceOnly)
+            SwitchListTile(
+              title: Text(context.l10n.percolateStopAtCheckpoints),
+              subtitle: Text(context.l10n.percolateStopAtCheckpointsHint),
+              value: settings.stopAtCheckpoints,
+              onChanged: (v) =>
+                  controller.save(settings.copyWith(stopAtCheckpoints: v)),
+            ),
           if (!deviceOnly) ...[
           SwitchListTile(
             title: Text(context.l10n.scaleElapsedTimeBySpeed),

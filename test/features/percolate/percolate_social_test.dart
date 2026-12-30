@@ -106,7 +106,12 @@ void main() {
     expect(find.text('Part one'), findsOneWidget);
     expect(find.text('the ending!'), findsNothing);
     expect(find.text("About 80% in. You're at 40%."), findsOneWidget);
-    await tester.ensureVisible(find.text('Show anyway'));
+    // in the middle, clear of the bar the page scrolls behind
+    await Scrollable.ensureVisible(
+      tester.element(find.text('Show anyway')),
+      alignment: 0.5,
+    );
+    await tester.pump();
     await tester.tap(find.text('Show anyway'));
     await tester.pump();
     expect(find.text('the ending!'), findsOneWidget);

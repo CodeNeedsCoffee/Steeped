@@ -43,6 +43,7 @@ class AppSettings {
     this.showSyncIndicator = true,
     this.autoRewindSeconds = 0,
     this.autoRewindScale = false,
+    this.stopAtCheckpoints = false,
     this.sleepFadeOut = true,
     this.sleepFadeSeconds = 10,
     this.linkSyncToAudio = 'estimated',
@@ -114,6 +115,7 @@ class AppSettings {
       showSyncIndicator: json['showSyncIndicator'] as bool? ?? true,
       autoRewindSeconds: json['autoRewindSeconds'] as int? ?? 0,
       autoRewindScale: json['autoRewindScale'] as bool? ?? false,
+      stopAtCheckpoints: json['stopAtCheckpoints'] as bool? ?? false,
       sleepFadeOut: json['sleepFadeOut'] as bool? ?? true,
       sleepFadeSeconds: json['sleepFadeSeconds'] as int? ?? 10,
       // One setting used to cover both directions.
@@ -227,6 +229,9 @@ class AppSettings {
   final int autoRewindSeconds;
   final bool autoRewindScale;
 
+  /// Pause listening, and say so while reading, at a circle's checkpoint.
+  final bool stopAtCheckpoints;
+
   /// Sleep Timer: fade the volume over the last [sleepFadeSeconds], play a
   /// chime 30 seconds before the pause, how far "+" extends, and an
   /// automatic timer when playback starts inside a daily window (minutes
@@ -322,6 +327,7 @@ class AppSettings {
     'showSyncIndicator': showSyncIndicator,
     'autoRewindSeconds': autoRewindSeconds,
     'autoRewindScale': autoRewindScale,
+    'stopAtCheckpoints': stopAtCheckpoints,
     'sleepFadeOut': sleepFadeOut,
     'sleepFadeSeconds': sleepFadeSeconds,
     'linkSyncToAudio': linkSyncToAudio,
@@ -373,6 +379,7 @@ class AppSettings {
     bool? showSyncIndicator,
     int? autoRewindSeconds,
     bool? autoRewindScale,
+    bool? stopAtCheckpoints,
     bool? sleepFadeOut,
     int? sleepFadeSeconds,
     String? linkSyncToAudio,
@@ -432,6 +439,7 @@ class AppSettings {
       showSyncIndicator: showSyncIndicator ?? this.showSyncIndicator,
       autoRewindSeconds: autoRewindSeconds ?? this.autoRewindSeconds,
       autoRewindScale: autoRewindScale ?? this.autoRewindScale,
+      stopAtCheckpoints: stopAtCheckpoints ?? this.stopAtCheckpoints,
       sleepFadeOut: sleepFadeOut ?? this.sleepFadeOut,
       sleepFadeSeconds: sleepFadeSeconds ?? this.sleepFadeSeconds,
       linkSyncToAudio: linkSyncToAudio ?? this.linkSyncToAudio,
