@@ -103,6 +103,7 @@ extension PercolateCircleApi on PercolateApi {
         (r['user_id'] as String, r['work_id'] as String): (
           percent: (r['percent'] as num).toDouble(),
           audio: r['medium'] == 'audio',
+          paper: r['medium'] == 'paper',
           positionMs: (r['position_ms'] as num?)?.toInt(),
           durationMs: (r['duration_ms'] as num?)?.toInt(),
           page: (r['page'] as num?)?.toInt(),

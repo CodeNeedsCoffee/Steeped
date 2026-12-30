@@ -25,6 +25,7 @@ import 'percolate_jam.dart';
 import 'percolate_library.dart';
 import 'percolate_notices.dart';
 import 'percolate_outbox.dart';
+import 'percolate_paper_add.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_push.dart';
@@ -144,6 +145,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
   void dispose() {
     _retry?.cancel();
     _resumed?.dispose();
+    _desk?.books.removeListener(_onBooks);
     _desk?.show = null;
     _desk?.player = null;
     unawaited(_taps?.cancel());
@@ -155,10 +157,24 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     super.dispose();
   }
 
+  /// A page opened from here read the library again.
+  void _onBooks() {
+    final books = _desk?.books.value;
+    if (books == null || !mounted || identical(books, _books)) return;
+    // never in the middle of a build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && identical(books, _desk?.books.value)) {
+        setState(() => _books = books);
+      }
+    });
+    WidgetsBinding.instance.scheduleFrame();
+  }
+
   /// Shares what this screen knows with the pages opened from it.
   void _openDesk() {
     if (_desk != null || !mounted) return;
     final desk = ref.read(percolateDeskProvider);
+    desk.books.addListener(_onBooks);
     _desk = desk
       ..player = (() => unawaited(_openPlayer()))
       ..show = (tab, {friends = false}) {
@@ -1263,6 +1279,9 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
                   await _push(PercolateUploadScreen(api: _api));
                   if (mounted) await _run(_loadBooks);
                 },
+          onPaper: _api.hasPaper != true || _offline
+              ? null
+              : () => _push(PercolateAddPaperScreen(api: _api)),
         ),
       ),
       _ => PercolateTogether(

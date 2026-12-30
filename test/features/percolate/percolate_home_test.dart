@@ -31,21 +31,22 @@ final _books = [
 void main() {
   test('filters and gathers the library', () {
     expect(
-      percolateFiltered(_books, filters: {PercolateFilter.audio}).single.id,
+      percolateFiltered(_books, formats: {PercolateFormat.audio}).single.id,
       'b',
     );
     // kinds widen, and groups narrow
     expect(
       percolateFiltered(
         _books,
-        filters: {PercolateFilter.audio, PercolateFilter.ebook},
+        formats: {PercolateFormat.audio, PercolateFormat.ebook},
       ),
       hasLength(2),
     );
     expect(
       percolateFiltered(
         _books,
-        filters: {PercolateFilter.audio, PercolateFilter.started},
+        formats: {PercolateFormat.audio},
+        filters: {PercolateFilter.started},
         percents: {'a': 40},
       ),
       isEmpty,

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_providers.dart';
+import 'percolate_titles.dart';
 import 'percolate_widgets.dart';
 
 /// What every page may want to know of the open account's library, so a row
@@ -21,6 +22,16 @@ class PercolateDesk {
   /// The books on my to-be-read list, in order. Null while it isn't known, or
   /// on a server without one.
   final toBeRead = ValueNotifier<List<String>?>(null);
+
+  /// The library by title, with where I am in each.
+  PercolateTitles get titles =>
+      PercolateTitles(books.value, percents: percents.value, recent: recent);
+
+  /// The copy of [book]'s title that is on my to-be-read list.
+  PercolateBook? listed(PercolateBook book) {
+    final list = toBeRead.value ?? const [];
+    return titles.copies(book).where((b) => list.contains(b.id)).firstOrNull;
+  }
 
   /// Whether something changed that the list of books shows.
   bool changed = false;
@@ -40,9 +51,12 @@ class PercolateDesk {
   /// Opens the whole player.
   void Function()? player;
 
-  PercolateBook? book(String? id, {String? work}) => books.value
-      .where((b) => id != null ? b.id == id : work != null && b.workId == work)
-      .firstOrNull;
+  /// The copy with this id, or the one of this story I would open.
+  PercolateBook? book(String? id, {String? work}) => id != null
+      ? books.value.where((b) => b.id == id).firstOrNull
+      : work == null
+      ? null
+      : titles.once(books.value.where((b) => b.workId == work)).firstOrNull;
 
   /// The one book in the library with this title, for what names no book.
   PercolateBook? titled(String title, {String author = ''}) {
@@ -54,7 +68,8 @@ class PercolateDesk {
     if (same.length > 1 && author.isNotEmpty) {
       same.retainWhere((b) => plain(b.authors).contains(plain(author)));
     }
-    return same.length == 1 ? same.single : null;
+    final once = titles.once(same);
+    return once.length == 1 ? once.single : null;
   }
 
   /// Reads the to-be-read list again.

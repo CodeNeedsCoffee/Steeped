@@ -3311,9 +3311,6 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get percolateAudiobooks => 'Audiobooks';
-
-  @override
   String get percolateEbooks => 'Ebooks';
 
   @override
@@ -4283,7 +4280,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateSearchSettings => 'Search settings';
 
   @override
-  String get percolateDaysListened => 'Days you listened';
+  String get percolateDaysListened => 'Days you listened or read';
 
   @override
   String get percolateLongestStreak => 'Longest streak';
@@ -4436,4 +4433,177 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolatePagesAllTime => 'Pages read all time';
+
+  @override
+  String get percolatePaper => 'Paper';
+
+  @override
+  String get percolatePaperBook => 'Paper book';
+
+  @override
+  String get percolateAddPaper => 'Add a paper book';
+
+  @override
+  String get percolateAddPaperCopy => 'I have it on paper';
+
+  @override
+  String get percolatePaperSearch => 'Title, author or ISBN';
+
+  @override
+  String get percolatePaperSearchHint =>
+      'Type a title and author, or the number by the barcode.';
+
+  @override
+  String get percolateInYourLibrary => 'In your library';
+
+  @override
+  String get percolateCirclesRead => 'Your circles are reading';
+
+  @override
+  String get percolateOpenLibrary => 'Open Library';
+
+  @override
+  String get percolateSearchOpenLibrary => 'Search Open Library';
+
+  @override
+  String get percolateLookupLimited =>
+      'Looking books up online is off for this account. You can still type it in.';
+
+  @override
+  String get percolateTypeItIn => 'Type it in myself';
+
+  @override
+  String get percolateHaveOnPaper => 'You have it on paper';
+
+  @override
+  String percolateYouHaveThe(String format) {
+    return 'You have the $format';
+  }
+
+  @override
+  String get percolateSameStory => 'Is this the same story?';
+
+  @override
+  String percolateSameStoryYes(String title) {
+    return 'Yes, same as $title';
+  }
+
+  @override
+  String get percolateSameStoryNo => 'No, a different book';
+
+  @override
+  String get percolateLastPage => 'Last page of the story';
+
+  @override
+  String get percolateLastPageHint =>
+      'Leave out notes and previews at the back';
+
+  @override
+  String get percolatePageNow => 'Page you\'re on, if you\'ve started';
+
+  @override
+  String get percolateSharePlace => 'Show how far you are';
+
+  @override
+  String get percolateSharePlaceSame =>
+      'To the people who see it in this title already';
+
+  @override
+  String percolateSharePlaceCircle(String circle) {
+    return 'To $circle';
+  }
+
+  @override
+  String percolatePaperAdded(String title) {
+    return '$title added';
+  }
+
+  @override
+  String get percolateLogPages => 'Log pages';
+
+  @override
+  String get percolateByPage => 'Page';
+
+  @override
+  String get percolateByPercent => 'Percent';
+
+  @override
+  String get percolateByToday => 'Today';
+
+  @override
+  String get percolatePageReached => 'Page you\'ve reached';
+
+  @override
+  String get percolatePercentReached => 'Percent you\'ve read';
+
+  @override
+  String get percolatePagesToday => 'Pages read today';
+
+  @override
+  String get percolateMinutesSpent => 'Minutes spent, if you like';
+
+  @override
+  String percolateLastTimePage(int page, int pages, String when) {
+    return 'Last time: page $page of $pages, $when';
+  }
+
+  @override
+  String percolateLastTimePercent(String percent, String when) {
+    return 'Last time: $percent, $when';
+  }
+
+  @override
+  String percolatePageOf(int page, int pages) {
+    return 'Page $page of $pages';
+  }
+
+  @override
+  String percolateNextMark(String label, String percent) {
+    return 'Next checkpoint: $label, $percent';
+  }
+
+  @override
+  String percolateNextMarkPage(String label, int page) {
+    return 'Next checkpoint: $label, about page $page';
+  }
+
+  @override
+  String get percolateIFinished => 'I finished it';
+
+  @override
+  String percolatePlaceSaved(String percent) {
+    return 'Saved. You\'re at $percent.';
+  }
+
+  @override
+  String get percolatePagesInCopy => 'Pages in my copy';
+
+  @override
+  String get percolateJoinTitle => 'Same story as another book';
+
+  @override
+  String get percolateSplitTitle => 'Not the same story';
+
+  @override
+  String get percolateSplitTitleBody =>
+      'This copy becomes a title of its own, apart from the others.';
+
+  @override
+  String get percolateSplit => 'Separate';
+
+  @override
+  String get percolateReadThisFar => 'I\'ve read this far';
+
+  @override
+  String get percolateScanIsbn => 'Scan the barcode';
+
+  @override
+  String percolateOnPaper(String place) {
+    return '$place, on paper';
+  }
+
+  @override
+  String percolateAboutPageYours(int page) {
+    return 'About page $page in your copy';
+  }
 }

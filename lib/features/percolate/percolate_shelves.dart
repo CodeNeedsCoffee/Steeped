@@ -9,6 +9,7 @@ import 'percolate_api.dart';
 import 'percolate_desk.dart';
 import 'percolate_list.dart';
 import 'percolate_shelf_icons.dart';
+import 'percolate_titles.dart';
 import 'percolate_widgets.dart';
 
 /// My lists: what I mean to read, then the shelves I named myself.
@@ -189,11 +190,13 @@ class PercolateReadScreen extends StatelessWidget {
     return PercolatePage<List<PercolateBook>>(
       title: l10n.percolateReadShelf,
       load: () async {
-        final mine = {for (final b in await api.books()) b.id: b};
-        return [
+        final books = await api.books();
+        final mine = {for (final b in books) b.id: b};
+        // a title I finished in two formats was still one book
+        return PercolateTitles(books).once([
           for (final r in await api.myReading())
             if (r.finished) ?mine[r.book],
-        ];
+        ]);
       },
       builder: (context, books, act) => [
         if (books.isEmpty) PercolateNote(l10n.percolateReadShelfEmpty),

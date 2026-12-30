@@ -5695,12 +5695,6 @@ abstract class AppLocalizations {
   /// **'{count} finished'**
   String percolateFinishedCount(int count);
 
-  /// No description provided for @percolateAudiobooks.
-  ///
-  /// In en, this message translates to:
-  /// **'Audiobooks'**
-  String get percolateAudiobooks;
-
   /// No description provided for @percolateEbooks.
   ///
   /// In en, this message translates to:
@@ -7228,7 +7222,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateDaysListened.
   ///
   /// In en, this message translates to:
-  /// **'Days you listened'**
+  /// **'Days you listened or read'**
   String get percolateDaysListened;
 
   /// No description provided for @percolateLongestStreak.
@@ -7500,6 +7494,294 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pages read all time'**
   String get percolatePagesAllTime;
+
+  /// No description provided for @percolatePaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper'**
+  String get percolatePaper;
+
+  /// No description provided for @percolatePaperBook.
+  ///
+  /// In en, this message translates to:
+  /// **'Paper book'**
+  String get percolatePaperBook;
+
+  /// No description provided for @percolateAddPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a paper book'**
+  String get percolateAddPaper;
+
+  /// No description provided for @percolateAddPaperCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'I have it on paper'**
+  String get percolateAddPaperCopy;
+
+  /// No description provided for @percolatePaperSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Title, author or ISBN'**
+  String get percolatePaperSearch;
+
+  /// No description provided for @percolatePaperSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Type a title and author, or the number by the barcode.'**
+  String get percolatePaperSearchHint;
+
+  /// No description provided for @percolateInYourLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'In your library'**
+  String get percolateInYourLibrary;
+
+  /// No description provided for @percolateCirclesRead.
+  ///
+  /// In en, this message translates to:
+  /// **'Your circles are reading'**
+  String get percolateCirclesRead;
+
+  /// No description provided for @percolateOpenLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Open Library'**
+  String get percolateOpenLibrary;
+
+  /// No description provided for @percolateSearchOpenLibrary.
+  ///
+  /// In en, this message translates to:
+  /// **'Search Open Library'**
+  String get percolateSearchOpenLibrary;
+
+  /// No description provided for @percolateLookupLimited.
+  ///
+  /// In en, this message translates to:
+  /// **'Looking books up online is off for this account. You can still type it in.'**
+  String get percolateLookupLimited;
+
+  /// No description provided for @percolateTypeItIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Type it in myself'**
+  String get percolateTypeItIn;
+
+  /// No description provided for @percolateHaveOnPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'You have it on paper'**
+  String get percolateHaveOnPaper;
+
+  /// No description provided for @percolateYouHaveThe.
+  ///
+  /// In en, this message translates to:
+  /// **'You have the {format}'**
+  String percolateYouHaveThe(String format);
+
+  /// No description provided for @percolateSameStory.
+  ///
+  /// In en, this message translates to:
+  /// **'Is this the same story?'**
+  String get percolateSameStory;
+
+  /// No description provided for @percolateSameStoryYes.
+  ///
+  /// In en, this message translates to:
+  /// **'Yes, same as {title}'**
+  String percolateSameStoryYes(String title);
+
+  /// No description provided for @percolateSameStoryNo.
+  ///
+  /// In en, this message translates to:
+  /// **'No, a different book'**
+  String get percolateSameStoryNo;
+
+  /// No description provided for @percolateLastPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Last page of the story'**
+  String get percolateLastPage;
+
+  /// No description provided for @percolateLastPageHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave out notes and previews at the back'**
+  String get percolateLastPageHint;
+
+  /// No description provided for @percolatePageNow.
+  ///
+  /// In en, this message translates to:
+  /// **'Page you\'re on, if you\'ve started'**
+  String get percolatePageNow;
+
+  /// No description provided for @percolateSharePlace.
+  ///
+  /// In en, this message translates to:
+  /// **'Show how far you are'**
+  String get percolateSharePlace;
+
+  /// No description provided for @percolateSharePlaceSame.
+  ///
+  /// In en, this message translates to:
+  /// **'To the people who see it in this title already'**
+  String get percolateSharePlaceSame;
+
+  /// No description provided for @percolateSharePlaceCircle.
+  ///
+  /// In en, this message translates to:
+  /// **'To {circle}'**
+  String percolateSharePlaceCircle(String circle);
+
+  /// No description provided for @percolatePaperAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{title} added'**
+  String percolatePaperAdded(String title);
+
+  /// No description provided for @percolateLogPages.
+  ///
+  /// In en, this message translates to:
+  /// **'Log pages'**
+  String get percolateLogPages;
+
+  /// No description provided for @percolateByPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Page'**
+  String get percolateByPage;
+
+  /// No description provided for @percolateByPercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent'**
+  String get percolateByPercent;
+
+  /// No description provided for @percolateByToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get percolateByToday;
+
+  /// No description provided for @percolatePageReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Page you\'ve reached'**
+  String get percolatePageReached;
+
+  /// No description provided for @percolatePercentReached.
+  ///
+  /// In en, this message translates to:
+  /// **'Percent you\'ve read'**
+  String get percolatePercentReached;
+
+  /// No description provided for @percolatePagesToday.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages read today'**
+  String get percolatePagesToday;
+
+  /// No description provided for @percolateMinutesSpent.
+  ///
+  /// In en, this message translates to:
+  /// **'Minutes spent, if you like'**
+  String get percolateMinutesSpent;
+
+  /// No description provided for @percolateLastTimePage.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time: page {page} of {pages}, {when}'**
+  String percolateLastTimePage(int page, int pages, String when);
+
+  /// No description provided for @percolateLastTimePercent.
+  ///
+  /// In en, this message translates to:
+  /// **'Last time: {percent}, {when}'**
+  String percolateLastTimePercent(String percent, String when);
+
+  /// No description provided for @percolatePageOf.
+  ///
+  /// In en, this message translates to:
+  /// **'Page {page} of {pages}'**
+  String percolatePageOf(int page, int pages);
+
+  /// No description provided for @percolateNextMark.
+  ///
+  /// In en, this message translates to:
+  /// **'Next checkpoint: {label}, {percent}'**
+  String percolateNextMark(String label, String percent);
+
+  /// No description provided for @percolateNextMarkPage.
+  ///
+  /// In en, this message translates to:
+  /// **'Next checkpoint: {label}, about page {page}'**
+  String percolateNextMarkPage(String label, int page);
+
+  /// No description provided for @percolateIFinished.
+  ///
+  /// In en, this message translates to:
+  /// **'I finished it'**
+  String get percolateIFinished;
+
+  /// No description provided for @percolatePlaceSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved. You\'re at {percent}.'**
+  String percolatePlaceSaved(String percent);
+
+  /// No description provided for @percolatePagesInCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Pages in my copy'**
+  String get percolatePagesInCopy;
+
+  /// No description provided for @percolateJoinTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Same story as another book'**
+  String get percolateJoinTitle;
+
+  /// No description provided for @percolateSplitTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Not the same story'**
+  String get percolateSplitTitle;
+
+  /// No description provided for @percolateSplitTitleBody.
+  ///
+  /// In en, this message translates to:
+  /// **'This copy becomes a title of its own, apart from the others.'**
+  String get percolateSplitTitleBody;
+
+  /// No description provided for @percolateSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Separate'**
+  String get percolateSplit;
+
+  /// No description provided for @percolateReadThisFar.
+  ///
+  /// In en, this message translates to:
+  /// **'I\'ve read this far'**
+  String get percolateReadThisFar;
+
+  /// No description provided for @percolateScanIsbn.
+  ///
+  /// In en, this message translates to:
+  /// **'Scan the barcode'**
+  String get percolateScanIsbn;
+
+  /// No description provided for @percolateOnPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'{place}, on paper'**
+  String percolateOnPaper(String place);
+
+  /// No description provided for @percolateAboutPageYours.
+  ///
+  /// In en, this message translates to:
+  /// **'About page {page} in your copy'**
+  String percolateAboutPageYours(int page);
 }
 
 class _AppLocalizationsDelegate

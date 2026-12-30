@@ -23,9 +23,11 @@ void main() {
         for (final path in answers.keys.toList()) {
           server.answers[path] = up ? answers[path] : const Refused(503);
         }
-        server.answers['/rest/v1/rpc/to_be_read'] = up
-            ? <Object>[]
-            : const Refused(503);
+        for (final call in ['to_be_read', 'my_paper_books']) {
+          server.answers['/rest/v1/rpc/$call'] = up
+              ? <Object>[]
+              : const Refused(503);
+        }
       },
     );
   }

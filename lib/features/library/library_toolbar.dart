@@ -19,6 +19,7 @@ class LibraryToolbar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final query = ref.watch(libraryQueryProvider(libraryId));
     final controller = ref.read(libraryQueryProvider(libraryId).notifier);
+    final formats = ref.watch(libraryFormatsProvider(libraryId)).valueOrNull;
     final collapseSeries =
         ref.watch(appSettingsProvider).valueOrNull?.collapseSeries ?? false;
     return Padding(
@@ -112,7 +113,9 @@ class LibraryToolbar extends ConsumerWidget {
               ),
             ],
           ),
-          if (query.hasFilter)
+          if (formats != null || query.isFormat)
+            _FormatRow(query: query, onChanged: controller.update),
+          if (query.hasFilter && !query.isFormat)
             Align(
               alignment: Alignment.centerLeft,
               child: Wrap(
@@ -129,6 +132,45 @@ class LibraryToolbar extends ConsumerWidget {
                     onPressed: () => controller.update(query.withoutFilter()),
                   ),
                 ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Audio or ebooks, in a library with both. The server takes one filter at a
+/// time, so picking one takes the place of any other.
+class _FormatRow extends StatelessWidget {
+  const _FormatRow({required this.query, required this.onChanged});
+
+  final LibraryQuery query;
+  final ValueChanged<LibraryQuery> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Wrap(
+        spacing: 8,
+        children: [
+          for (final (value, label) in [
+            (audioFilterValue, l10n.percolateAudio),
+            ('ebook', l10n.percolateEbooks),
+          ])
+            FilterChip(
+              label: Text(label),
+              selected: query.isFormat && query.filterValue == value,
+              onSelected: (on) => onChanged(
+                on
+                    ? query.withFilter(
+                        LibraryFilterGroup.ebooks,
+                        value,
+                        label: label,
+                      )
+                    : query.withoutFilter(),
               ),
             ),
         ],

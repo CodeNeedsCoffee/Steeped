@@ -8,6 +8,9 @@ typedef PercolateFeatures = ({
   /// What people add after the server's address in KOReader, or null.
   String? koreaderPath,
   bool lookup,
+
+  /// Members can keep paper books.
+  bool paper,
   bool convert,
 
   /// The server has a web page that invite links can point at.
@@ -34,6 +37,7 @@ const _noFeatures = (
   kindleFrom: null,
   koreaderPath: null,
   lookup: false,
+  paper: false,
   convert: false,
   invitePage: false,
 );
@@ -54,6 +58,7 @@ extension PercolateServicesApi on PercolateApi {
             : null,
         koreaderPath: (j['koreader'] as Map?)?['server_path'] as String?,
         lookup: j['lookup'] == true,
+        paper: j['paper'] == true,
         convert: j['convert'] == true,
         invitePage: j['invite_page'] == true,
       );

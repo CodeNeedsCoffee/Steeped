@@ -16,10 +16,13 @@ import 'percolate_desk.dart';
 import 'percolate_home.dart';
 import 'percolate_icons.dart';
 import 'percolate_library.dart';
+import 'percolate_paper.dart';
+import 'percolate_paper_add.dart';
 import 'percolate_reviews.dart';
 import 'percolate_player.dart';
 import 'percolate_sharing.dart';
 import 'percolate_social.dart' show percolateWishFor;
+import 'percolate_titles.dart';
 import 'percolate_upload.dart' show percolateSize;
 import 'percolate_widgets.dart';
 
@@ -145,7 +148,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
     await Future.wait([
       () async {
         try {
-          d.parts = await percolateParts(ref, book);
+          if (!book.isPaper) d.parts = await percolateParts(ref, book);
         } catch (_) {
           // listening asks again, and says what is wrong
         }
@@ -345,6 +348,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
           ),
         ),
         const SizedBox(height: 14),
+        _formats(context),
         PercolatePad(
           child: Builder(
             builder: (context) => Column(
@@ -369,7 +373,9 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                         l10n,
                         book.duration.inSeconds.toDouble(),
                       ),
-                    if (book.pages case final pages?)
+                    // a paper book under way has said so just before
+                    if (book.pages case final pages?
+                        when !started || !book.isPaper)
                       book.pagesGuessed
                           ? l10n.percolateAboutPages(pages)
                           : l10n.percolatePageCount(pages),
@@ -425,7 +431,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
     valueListenable: _desk.toBeRead,
     builder: (context, list, _) {
       if (list == null) return const SizedBox.shrink();
-      final on = list.contains(book.id);
+      final listed = _desk.listed(book), on = listed != null;
       return Center(
         child: TextButton.icon(
           icon: Icon(on ? Icons.bookmark : Icons.bookmark_border),
@@ -434,11 +440,127 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                 ? context.l10n.percolateToBeReadAdded
                 : context.l10n.percolateToBeReadAdd,
           ),
-          onPressed: () => percolateSetToBeRead(context, ref, book, on: !on),
+          onPressed: () =>
+              percolateSetToBeRead(context, ref, listed ?? book, on: !on),
         ),
       );
     },
   );
+
+  /// My copies of this title, this one among them.
+  List<PercolateBook> get _copies {
+    final books = _desk.books.value.isEmpty ? widget.books : _desk.books.value;
+    final copies = _desk.titles.copies(book);
+    return copies.length > 1 || book.workId == null
+        ? copies
+        : [
+            book,
+            for (final b in books)
+              if (b.id != book.id && b.workId == book.workId) b,
+          ];
+  }
+
+  PercolateBook? get _paperCopy => _copies.where((b) => b.isPaper).firstOrNull;
+
+  /// Turns to the copy in another format, where there is one.
+  Widget _formats(BuildContext context) {
+    final l10n = context.l10n;
+    final kinds = <String, List<PercolateBook>>{};
+    String kind(PercolateBook b) =>
+        [for (final f in b.formats) percolateFormatName(l10n, f)].join(' + ');
+    for (final b in _copies) {
+      if (b.formats.isNotEmpty) (kinds[kind(b)] ??= []).add(b);
+    }
+    if (kinds.length < 2) return const SizedBox.shrink();
+    return PercolateSeg<String>(
+      values: [for (final k in kinds.keys) (k, k)],
+      selected: kind(book),
+      onSelected: (k) {
+        if (k != kind(book)) _turnTo(_desk.titles.once(kinds[k]!).first);
+      },
+    );
+  }
+
+  /// Another copy's page, in place of this one.
+  Future<void> _turnTo(PercolateBook copy) =>
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute<void>(
+          builder: (_) =>
+              PercolateBookScreen(api: api, book: copy, books: widget.books),
+        ),
+      );
+
+  Future<void> _log() => percolateLogPages(
+    context,
+    ref,
+    book,
+    after: () async => _act?.call(() async {}),
+  );
+
+  /// Logs my paper copy, or adds one first. An older server keeps only a
+  /// percentage.
+  Future<void> _paper(_Act act) async {
+    if (api.hasPaper != true) return _onPaper(book.workId!, act);
+    if (_paperCopy case final copy?) {
+      return percolateLogPages(context, ref, copy);
+    }
+    final id = await percolateAddPaperOf(context, ref, api, book: book);
+    if (id == null || !mounted) return;
+    if (_desk.book(id) case final copy?) await _turnTo(copy);
+  }
+
+  /// Joins this paper copy to a title in my library.
+  Future<void> _join() async {
+    final l10n = context.l10n;
+    final like = await percolatePick<PercolateBook>(context, [
+      for (final b in _desk.titles.once(_desk.books.value))
+        if (b.id != book.id && (b.workId == null || b.workId != book.workId))
+          (b, [b.title, if (b.authors.isNotEmpty) b.authors].join(', ')),
+    ], title: l10n.percolateJoinTitle);
+    if (like != null) await _restory(like.id);
+  }
+
+  Future<void> _separate() async {
+    final l10n = context.l10n;
+    if (await percolateConfirm(
+      context,
+      title: l10n.percolateSplitTitle,
+      body: l10n.percolateSplitTitleBody,
+      action: l10n.percolateSplit,
+      danger: false,
+    )) {
+      await _restory(null);
+    }
+  }
+
+  Future<void> _restory(String? like) async {
+    if (!mounted) return;
+    await percolateTry(context, () async {
+      await api.setPaperStory(book.id, like);
+      _desk.books.value = await api.books();
+      await percolateNoteChange(ref);
+      if (!mounted) return;
+      if (_desk.book(book.id) case final now?) await _turnTo(now);
+    });
+  }
+
+  Future<void> _pagesInCopy() async {
+    final typed = await percolateAsk(
+      context,
+      context.l10n.percolateLastPage,
+      initial: '${percolatePaperPages(book) ?? ''}',
+      keyboard: TextInputType.number,
+    );
+    final pages = int.tryParse(typed?.trim() ?? '');
+    if (pages == null || pages < 1 || !mounted) return;
+    await percolateTry(context, () async {
+      await api.setPages(book.id, pages);
+      _desk.books.value = await api.books();
+      _desk.touch();
+      if (!mounted) return;
+      if (_desk.book(book.id) case final now?) await _turnTo(now);
+    });
+  }
 
   /// Listen and read, or whichever there is.
   List<Widget> _ways(
@@ -480,6 +602,15 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
             }),
           )
         : null;
+    if (book.isPaper) {
+      return [
+        PercolateMainButton(
+          icon: percolateStartIcon(book),
+          label: l10n.percolateLogPages,
+          onPressed: _log,
+        ),
+      ];
+    }
     if (listen == null && open == null) {
       return [
         if (data != null)
@@ -697,12 +828,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       title: l10n.percolateChangeNarrator,
     );
     if (pick == null || pick.id == book.id || !mounted) return;
-    await Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) =>
-            PercolateBookScreen(api: api, book: pick, books: widget.books),
-      ),
-    );
+    await _turnTo(pick);
   }
 
   Widget _about(
@@ -717,6 +843,7 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
       if (_hasAudio) l10n.percolateAudiobook,
       if (_hasEbook) l10n.percolateEbook,
       if (book.isComic) l10n.percolateComic,
+      if (book.isPaper) l10n.percolatePaperBook,
     ];
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -948,7 +1075,13 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
               await again();
             },
           ),
-        if (mine) ...[
+        if (book.isPaper && mine) ...[
+          (l10n.percolatePagesInCopy, _pagesInCopy),
+          (l10n.percolateJoinTitle, _join),
+          if (_copies.length > 1) (l10n.percolateSplitTitle, _separate),
+        ],
+        // a printed copy is seen where its place or shelf is shared
+        if (mine && !book.isPaper) ...[
           (
             l10n.percolateWhoCanSee,
             () => percolateOpen(
@@ -1045,13 +1178,13 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
               if (audio.isNotEmpty) (l10n.bookmarks, _bookmarks),
               if (d != null) ...[
                 if (_desk.toBeRead.value case final list?
-                    when list.firstOrNull != book.id)
+                    when list.firstOrNull != (_desk.listed(book) ?? book).id)
                   (
                     l10n.percolateToBeReadTop,
                     () => percolateSetToBeRead(
                       context,
                       ref,
-                      book,
+                      _desk.listed(book) ?? book,
                       on: true,
                       top: true,
                     ),
@@ -1061,22 +1194,30 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
                     l10n.percolateStartOver,
                     () => percolateStartOver(context, ref, book, after: again),
                   ),
-                if (book.workId case final work?)
-                  (l10n.percolateReadElsewhere, () => _onPaper(work, act)),
+                if (book.workId != null && !book.isPaper)
+                  (
+                    api.hasPaper != true
+                        ? l10n.percolateReadElsewhere
+                        : _paperCopy == null
+                        ? l10n.percolateAddPaperCopy
+                        : l10n.percolateLogPages,
+                    () => _paper(act),
+                  ),
                 // a book held here is wished for on paper
-                (
-                  l10n.percolateNewWish,
-                  () => percolateTry(
-                    context,
-                    () => percolateWishFor(
+                if (_paperCopy == null)
+                  (
+                    l10n.percolateNewWish,
+                    () => percolateTry(
                       context,
-                      api,
-                      title: book.title,
-                      author: book.authors,
-                      format: 'print',
+                      () => percolateWishFor(
+                        context,
+                        api,
+                        title: book.title,
+                        author: book.authors,
+                        format: 'print',
+                      ),
                     ),
                   ),
-                ),
                 (
                   l10n.percolateNewReleases,
                   () => percolateOpen(

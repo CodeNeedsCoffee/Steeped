@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math';
 
 /// What a Percolate server says about itself before anyone signs in.
 class PercolateServer {
@@ -78,6 +79,20 @@ class PercolateSession {
   );
 }
 
+/// An id made here, so that what is sent twice is still one thing.
+String percolateUuid() {
+  final random = Random.secure();
+  final b = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+  b[6] = b[6] & 0x0f | 0x40;
+  b[8] = b[8] & 0x3f | 0x80;
+  final h = [for (final v in b) v.toRadixString(16).padLeft(2, '0')].join();
+  return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
+      '${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
+}
+
+/// What a copy of a book is: heard, read on a screen, or on paper.
+enum PercolateFormat { audio, ebook, comic, paper }
+
 class PercolateBook {
   const PercolateBook({
     required this.id,
@@ -90,6 +105,8 @@ class PercolateBook {
     this.hasAudio = false,
     this.hasEbook = false,
     this.isComic = false,
+    this.isPaper = false,
+    this.isbn,
     this.addedAt,
     this.duration = Duration.zero,
     this.audience,
@@ -121,7 +138,28 @@ class PercolateBook {
   final bool hasAudio;
   final bool hasEbook;
   final bool isComic;
+
+  /// My own printed copy: it has no files, and I say how far I am.
+  final bool isPaper;
+  final String? isbn;
   final DateTime? addedAt;
+
+  /// Every way this copy can be read. An ebook beside a recording is one copy.
+  Set<PercolateFormat> get formats => {
+    if (hasAudio) PercolateFormat.audio,
+    if (hasEbook) PercolateFormat.ebook,
+    if (isComic) PercolateFormat.comic,
+    if (isPaper) PercolateFormat.paper,
+  };
+
+  /// Pages read in an hour of listening, to weigh one against the other.
+  static const pagesAnHour = 31;
+
+  /// How long it is to get through, for sorting: a book to read counts as the
+  /// time it would take to hear.
+  Duration get length => duration > Duration.zero
+      ? duration
+      : Duration(minutes: (pages ?? 0) * 60 ~/ pagesAnHour);
 
   final String id;
   final String title;
@@ -159,7 +197,7 @@ class PercolateBook {
     final counted = j['page_count'] ?? j['page_estimate'];
     if (counted is num) return counted.toInt();
     final ms = j['duration_ms'] as num?;
-    final guess = ms == null ? 0 : (ms / 3600000 * 31).round();
+    final guess = ms == null ? 0 : (ms / 3600000 * pagesAnHour).round();
     return guess == 0 ? null : guess;
   }
 
@@ -180,6 +218,8 @@ class PercolateBook {
     // comics are ebook files too, listed apart
     isComic: _mimes(j, 'ebook').any((m) => m.contains('comicbook')),
     hasEbook: _mimes(j, 'ebook').any((m) => !m.contains('comicbook')),
+    isPaper: j['is_paper'] == true,
+    isbn: j['isbn'] as String?,
     authors: [
       for (final p in (j['book_people'] as List? ?? const []))
         // a name the server won't show is null
@@ -524,6 +564,9 @@ class PercolateProfileCard {
 typedef PercolateHowFar = ({
   double percent,
   bool audio,
+
+  /// Read in a printed copy.
+  bool paper,
   int? positionMs,
   int? durationMs,
   int? page,

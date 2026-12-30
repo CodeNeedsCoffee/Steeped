@@ -10,8 +10,10 @@ import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_hero.dart';
 import 'percolate_list.dart';
+import 'percolate_paper.dart';
 import 'percolate_releases.dart';
 import 'percolate_social.dart';
+import 'percolate_titles.dart';
 import 'percolate_widgets.dart';
 
 /// Home's sections, in their usual order.
@@ -53,7 +55,12 @@ String percolateLeft(
   AppLocalizations l10n,
   PercolateBook book,
   double percent,
-) => book.duration == Duration.zero
+) => percolatePaperPages(book) != null
+    ? l10n.percolatePageOf(
+        percolatePageAt(percent, percolatePaperPages(book)!),
+        percolatePaperPages(book)!,
+      )
+    : book.duration == Duration.zero
     ? l10n.percolatePercent(percent.round())
     : l10n.percolateTimeLeft(
         formatDurationText(
@@ -147,17 +154,26 @@ class PercolateHome extends StatelessWidget {
     }
   }
 
+  /// The titles I am in, each once: in the copy I used last.
   static Iterable<PercolateReading> _going(
     List<PercolateReading> mine,
     Map<String, PercolateBook> books,
-  ) => mine.where(
-    (r) => !r.finished && r.percent > 0 && books.containsKey(r.book),
-  );
+  ) {
+    final seen = <String>{};
+    return [
+      for (final r in mine)
+        if (books[r.book] case final b?
+            when seen.add(b.workId ?? b.id) && !r.finished && r.percent > 0)
+          r,
+    ];
+  }
 
-  List<PercolateBook> get _newest => [...books]
-    ..sort(
+  /// Each title once, where its latest copy came in.
+  List<PercolateBook> _newest(PercolateTitles titles) => titles.once(
+    [...books]..sort(
       (a, b) => (b.addedAt ?? DateTime(0)).compareTo(a.addedAt ?? DateTime(0)),
-    );
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => offline
@@ -211,7 +227,11 @@ class PercolateHome extends StatelessWidget {
   ) {
     final l10n = context.l10n;
     final byId = {for (final b in books) b.id: b};
-    final started = {for (final r in data.mine) r.book};
+    final titles = PercolateTitles(
+      books,
+      recent: [for (final r in data.mine) r.book],
+    );
+    final started = titles.withCopies([for (final r in data.mine) r.book]);
     final going = _going(data.mine, byId).toList();
     final top = going.firstOrNull;
     final dates = MaterialLocalizations.of(context);
@@ -253,11 +273,11 @@ class PercolateHome extends StatelessWidget {
           );
         case 'next':
           // what is under way stands under Continue already
-          final under = {for (final r in going) r.book};
-          final next = [
+          final under = titles.withCopies([for (final r in going) r.book]);
+          final next = titles.once([
             for (final id in data.next)
               if (byId[id] case final b? when !under.contains(id)) b,
-          ];
+          ]);
           if (next.isEmpty) return null;
           return PercolateShelfRow(
             children: [
@@ -280,7 +300,7 @@ class PercolateHome extends StatelessWidget {
           );
         case 'new':
           // shared with me and not yet opened, then what I follow
-          final shared = _newest.where(
+          final shared = _newest(titles).where(
             (b) =>
                 b.ownerId != null &&
                 b.ownerId != api.me &&
@@ -319,7 +339,7 @@ class PercolateHome extends StatelessWidget {
           if (books.isEmpty) return null;
           return PercolateShelfRow(
             children: [
-              for (final b in _newest.take(10))
+              for (final b in _newest(titles).take(10))
                 held(
                   b,
                   PercolateTile(
@@ -334,11 +354,9 @@ class PercolateHome extends StatelessWidget {
                                 b.duration.inSeconds.toDouble(),
                               ),
                           ].join(', ')
-                        : b.isComic
-                        ? l10n.percolateComic
-                        : b.hasEbook
-                        ? l10n.percolateEbook
-                        : b.title,
+                        : b.formats.isEmpty
+                        ? b.title
+                        : percolateFormatName(l10n, b.formats.first),
                     onTap: () => open(b),
                   ),
                 ),

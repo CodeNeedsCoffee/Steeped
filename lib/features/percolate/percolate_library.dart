@@ -4,11 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../l10n/l10n.dart';
-import 'percolate_actions.dart';
+import 'percolate_paper.dart';
 import 'percolate_api.dart';
 import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_kept.dart';
+import 'percolate_titles.dart';
 import 'percolate_widgets.dart';
 
 /// Ways to narrow the library down.
@@ -17,8 +18,6 @@ enum PercolateFilter {
   fresh,
   finished,
   toBeRead,
-  audio,
-  ebook,
   downloaded,
   young,
   mild;
@@ -27,7 +26,6 @@ enum PercolateFilter {
   int get group => switch (this) {
     started || fresh || finished => 0,
     toBeRead => 5,
-    audio || ebook => 1,
     downloaded => 2,
     young => 3,
     mild => 4,
@@ -35,18 +33,19 @@ enum PercolateFilter {
 }
 
 /// What the library is looked at by.
-enum PercolateKind { books, series, authors, collections, comics }
+enum PercolateKind { books, series, authors, collections }
 
 enum PercolateOrder { title, author, added, length, played }
 
-/// The books matching a search and any filters.
+/// The books matching a search and any filters, in the [formats] wanted.
 List<PercolateBook> percolateFiltered(
   List<PercolateBook> books, {
   String search = '',
   Set<PercolateFilter> filters = const {},
   Set<String> downloaded = const {},
   Map<String, double> percents = const {},
-  List<String> toBeRead = const [],
+  Iterable<String> toBeRead = const [],
+  Set<PercolateFormat> formats = const {},
 }) {
   final q = search.trim().toLowerCase();
   final groups = {for (final f in filters) f.group};
@@ -58,8 +57,6 @@ List<PercolateBook> percolateFiltered(
     PercolateFilter.fresh => (percents[b.id] ?? 0) == 0,
     PercolateFilter.finished => (percents[b.id] ?? 0) >= 100,
     PercolateFilter.toBeRead => toBeRead.contains(b.id),
-    PercolateFilter.audio => b.hasAudio,
-    PercolateFilter.ebook => b.hasEbook,
     PercolateFilter.downloaded => downloaded.contains(b.id),
     PercolateFilter.young => const {
       'children',
@@ -70,7 +67,8 @@ List<PercolateBook> percolateFiltered(
   };
   return [
     for (final b in books)
-      if ([
+      if (percolateInFormat(b, formats) &&
+          [
             b.title,
             b.authors,
             b.series ?? '',
@@ -114,6 +112,7 @@ class PercolateLibrary extends ConsumerStatefulWidget {
     this.onRefresh,
     this.onChanged,
     this.onUpload,
+    this.onPaper,
     this.playing,
     this.searching = false,
     this.offline = false,
@@ -134,6 +133,9 @@ class PercolateLibrary extends ConsumerStatefulWidget {
   /// Adds a book; null when not allowed.
   final VoidCallback? onUpload;
 
+  /// Adds a paper book; null where there are none.
+  final VoidCallback? onPaper;
+
   /// The id of the book in the player.
   final String? playing;
 
@@ -150,6 +152,9 @@ class PercolateLibrary extends ConsumerStatefulWidget {
 class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
   String _search = '';
   Set<PercolateFilter> _filters = const {};
+
+  /// The formats picked in the row; none for all of them.
+  Set<PercolateFormat> _formats = const {};
   PercolateKind _kind = PercolateKind.books;
   PercolateOrder _order = PercolateOrder.title;
   bool _asList = false;
@@ -176,6 +181,14 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
         for (final f in j['filters'] as List? ?? const [])
           ?named(PercolateFilter.values, f),
       };
+      _formats = {
+        for (final f in j['formats'] as List? ?? const [])
+          ?named(PercolateFormat.values, f),
+        // comics had a page of their own, and these two were among the filters
+        if (j['kind'] == 'comics') PercolateFormat.comic,
+        for (final f in j['filters'] as List? ?? const [])
+          if (f == 'audio' || f == 'ebook') ?named(PercolateFormat.values, f),
+      };
     });
   }
 
@@ -189,6 +202,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
         'reversed': _reversed,
         'list': _asList,
         'filters': [for (final f in _filters) f.name],
+        'formats': [for (final f in _formats) f.name],
       }),
     );
   }
@@ -232,6 +246,23 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
     }
   }
 
+  /// What the round button does: whatever may be added, or asks which.
+  VoidCallback? get _add {
+    final upload = widget.onUpload, paper = widget.onPaper;
+    if (upload == null || paper == null) return upload ?? paper;
+    final l10n = context.l10n;
+    return () => percolateMenu(context, l10n.percolateAdd, [
+      (l10n.percolateUpload, () async => upload()),
+      (l10n.percolateAddPaper, () async => paper()),
+    ]);
+  }
+
+  String? _addLabel(AppLocalizations l10n) => widget.onPaper == null
+      ? (widget.onUpload == null ? null : l10n.percolateUpload)
+      : widget.onUpload == null
+      ? l10n.percolateAddPaper
+      : l10n.percolateAdd;
+
   Future<void> _open(PercolateBook b) async {
     await widget.onOpen(b);
     if (mounted) await _readPercents();
@@ -257,8 +288,6 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
     PercolateFilter.fresh => l10n.percolateNotStarted,
     PercolateFilter.finished => l10n.percolateFinished,
     PercolateFilter.toBeRead => l10n.percolateToBeRead,
-    PercolateFilter.audio => l10n.percolateAudiobooks,
-    PercolateFilter.ebook => l10n.percolateEbooks,
     PercolateFilter.downloaded => l10n.percolateDownloaded,
     PercolateFilter.young => l10n.percolateYoungAndUnder,
     PercolateFilter.mild => l10n.percolateSpiceOne,
@@ -381,7 +410,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
       ),
     PercolateOrder.length => [
       ...books,
-    ]..sort((a, b) => b.duration.compareTo(a.duration)),
+    ]..sort((a, b) => b.length.compareTo(a.length)),
     PercolateOrder.played => () {
       final places = {for (final (i, id) in _desk.recent.indexed) id: i};
       // never opened: after the rest, in the usual order
@@ -405,6 +434,14 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
     child: child,
   );
 
+  /// The library by title, worked out afresh each time it is shown.
+  late PercolateTitles _titles;
+
+  /// The formats there are to pick from, and the ones that count now.
+  Set<PercolateFormat> _found = const {};
+  Set<PercolateFormat> get _wanted =>
+      _found.length < 2 ? const {} : _formats.intersection(_found);
+
   Widget _row(PercolateBook b) => _held(
     b,
     PercolateRow(
@@ -416,16 +453,25 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
         if (b.authors.isNotEmpty) b.authors,
         ?b.seriesLabel,
       ].join(' · '),
-      below: switch (_percents[b.id]) {
+      below: switch (_titles.percents[b.id]) {
         final p? when p > 0 => PercolateProgress(p),
         _ => null,
       },
-      trailing: widget.downloaded.contains(b.id)
-          ? Icon(
-              Icons.download_done,
-              semanticLabel: context.l10n.percolateDownloaded,
-            )
-          : null,
+      trailing: _found.length < 2 && !widget.downloaded.contains(b.id)
+          ? null
+          : Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 8,
+              children: [
+                if (_found.length > 1)
+                  PercolateFormatMarks(_titles.formats(b), size: 18),
+                if (widget.downloaded.contains(b.id))
+                  Icon(
+                    Icons.download_done,
+                    semanticLabel: context.l10n.percolateDownloaded,
+                  ),
+              ],
+            ),
       onTap: () => _open(b),
     ),
   );
@@ -434,17 +480,22 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
 
   List<Widget> _books(List<PercolateBook> all) {
     final l10n = context.l10n;
+    final listed = _titles.withCopies(_toBeRead);
     final shown = _sorted(
-      percolateFiltered(
-        all,
-        search: _search,
-        filters: _filters,
-        downloaded: widget.downloaded,
-        percents: _percents,
-        toBeRead: _toBeRead,
+      _titles.once(
+        percolateFiltered(
+          all,
+          search: _search,
+          filters: _filters,
+          downloaded: widget.downloaded,
+          percents: _titles.percents,
+          toBeRead: listed,
+          formats: _wanted,
+        ),
       ),
     );
-    final narrowed = _filters.isNotEmpty || _search.trim().isNotEmpty;
+    final narrowed =
+        _filters.isNotEmpty || _wanted.isNotEmpty || _search.trim().isNotEmpty;
     return [
       SliverToBoxAdapter(
         child: _Recessed(
@@ -495,9 +546,10 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
             PercolateCell(
               api: widget.api,
               book: shown[i],
-              percent: _percents[shown[i].id] ?? 0,
+              percent: _titles.percents[shown[i].id] ?? 0,
+              formats: _found.length > 1 ? _titles.formats(shown[i]) : const {},
               downloaded: widget.downloaded.contains(shown[i].id),
-              toBeRead: _toBeRead.contains(shown[i].id),
+              toBeRead: listed.contains(shown[i].id),
               onTap: () => _open(shown[i]),
             ),
           ),
@@ -508,14 +560,25 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
   Widget _rows(List<Widget> rows) =>
       PercolateSliverRows(count: rows.length, row: (i) => rows[i]);
 
+  Map<String, List<PercolateBook>> _once(
+    Map<String, List<PercolateBook>> groups,
+  ) => {
+    for (final MapEntry(:key, :value) in groups.entries)
+      key: _titles.once(value),
+  };
+
   List<Widget> _gathered(Map<String, List<PercolateBook>> groups, bool series) {
     final l10n = context.l10n;
     if (groups.isEmpty) {
       return [
-        _note(_looking ? l10n.percolateNoMatches : l10n.percolateNoBooks),
+        _note(
+          _looking || _wanted.isNotEmpty
+              ? l10n.percolateNoMatches
+              : l10n.percolateNoBooks,
+        ),
       ];
     }
-    final all = groups.entries.toList();
+    final all = _once(groups).entries.toList();
     if (series) {
       return [
         PercolateGrid(
@@ -569,7 +632,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
         (l10n.percolateNarrators, narrators, false),
       ])
         if ([
-              for (final e in groups.entries)
+              for (final e in _once(groups).entries)
                 if (e.key.toLowerCase().contains(q)) e,
             ]
             case final found when found.isNotEmpty) ...[
@@ -617,11 +680,12 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
       }
       final rows = [
         for (final (name, ids) in data)
-          if ([
+          if (_titles.once([
                 for (final b in found)
                   if (ids.contains(b.id)) b,
-              ]
-              case final inside when inside.isNotEmpty || !_looking)
+              ])
+              case final inside
+              when inside.isNotEmpty || !(_looking || _wanted.isNotEmpty))
             PercolateRow(
               leading: PercolateThumb(
                 child: inside.isEmpty
@@ -651,14 +715,12 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
     final edges = MediaQuery.paddingOf(context);
     final bookcase = percolateBookcase(context);
     final wide = MediaQuery.sizeOf(context).width >= percolateWide;
-    final comics = [
-      for (final b in widget.books)
-        if (b.isComic) b,
-    ];
-    final books = [
-      for (final b in widget.books)
-        if (!b.isComic || b.hasAudio || b.hasEbook) b,
-    ];
+    _found = percolateFormatsIn(widget.books);
+    _titles = PercolateTitles(
+      widget.books,
+      percents: _percents,
+      recent: _desk.recent,
+    );
     final kinds = [
       (PercolateKind.books, l10n.percolateBooksHeading),
       if (!widget.offline) ...[
@@ -666,10 +728,13 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
         (PercolateKind.authors, l10n.percolateAuthors),
         (PercolateKind.collections, l10n.percolateCollections),
       ],
-      if (comics.isNotEmpty) (PercolateKind.comics, l10n.percolateComics),
     ];
     final kind = kinds.any((k) => k.$1 == _kind) ? _kind : PercolateKind.books;
-    final searched = percolateFiltered(widget.books, search: _search);
+    final searched = percolateFiltered(
+      widget.books,
+      search: _search,
+      formats: _wanted,
+    );
     final empty = widget.books.isEmpty;
     final page = CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
@@ -700,11 +765,21 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
             child: PercolateWelcome(
               title: l10n.percolateNoBooksYet,
               body: l10n.percolateNoBooksBody,
-              action: widget.onUpload == null ? null : l10n.percolateUpload,
-              onAction: widget.onUpload,
+              action: _addLabel(l10n),
+              onAction: _add,
             ),
           )
         else ...[
+          if (_found.length > 1)
+            SliverToBoxAdapter(
+              child: _Recessed(
+                child: PercolateFormatRow(
+                  found: _found,
+                  selected: _wanted,
+                  onChanged: (formats) => _choose(() => _formats = formats),
+                ),
+              ),
+            ),
           SliverToBoxAdapter(
             child: _Recessed(
               child: PercolateKinds(
@@ -717,14 +792,17 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
               ),
             ),
           ),
-          if (kind != PercolateKind.books && kind != PercolateKind.comics)
+          if (kind != PercolateKind.books)
             SliverPadding(padding: EdgeInsets.only(top: bookcase ? 0 : 12)),
           ...switch (kind) {
             PercolateKind.books => [
-              ..._books(books),
-              if (_looking && !widget.offline) ..._alsoFound(books),
+              ..._books(widget.books),
+              if (_looking && !widget.offline)
+                ..._alsoFound([
+                  for (final b in widget.books)
+                    if (percolateInFormat(b, _wanted)) b,
+                ]),
             ],
-            PercolateKind.comics => _books(comics),
             PercolateKind.series => _gathered(
               percolateGathered(searched, series: true),
               true,
@@ -739,7 +817,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
         SliverPadding(
           // room for the button to float over nothing
           padding: EdgeInsets.only(
-            bottom: edges.bottom + (widget.onUpload == null ? 24 : 88),
+            bottom: edges.bottom + (_add == null ? 24 : 88),
           ),
         ),
       ],
@@ -755,15 +833,15 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
           },
           child: page,
         ),
-        if (widget.onUpload != null && !empty)
+        if (_add != null && !empty)
           PositionedDirectional(
             end: 16,
             bottom: edges.bottom + 16,
             child: PercolateRound(
               icon: Icons.add,
-              label: l10n.percolateUpload,
+              label: _addLabel(l10n)!,
               size: 56,
-              onPressed: widget.onUpload!,
+              onPressed: _add!,
             ),
           ),
       ],
@@ -867,13 +945,17 @@ class PercolateGroupScreen extends ConsumerWidget {
 
   Widget _page(BuildContext context, WidgetRef ref, PercolateDesk desk) {
     final l10n = context.l10n;
-    final percents = desk.percents.value;
+    final titles = desk.titles;
+    final percents = titles.percents;
     bool going(PercolateBook b) => (percents[b.id] ?? 0) < 100;
     final next = series ? books.where(going).firstOrNull : null;
     final listed = desk.toBeRead.value;
     final rest = [
       for (final b in books)
-        if (listed != null && going(b) && !listed.contains(b.id)) b,
+        if (listed != null &&
+            going(b) &&
+            !titles.copies(b).any((c) => listed.contains(c.id)))
+          b,
     ];
     final done = books.where((b) => (percents[b.id] ?? 0) >= 100).length;
     String place(PercolateBook b) => switch (percents[b.id] ?? 0) {
@@ -927,13 +1009,11 @@ class PercolateGroupScreen extends ConsumerWidget {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
                   child: PercolateMainButton(
-                    icon: next.hasAudio ? Icons.play_arrow : Icons.menu_book,
+                    icon: percolateStartIcon(next),
                     label: (percents[next.id] ?? 0) > 0 || done > 0
                         ? l10n.percolateContinueWith(next.title)
                         : l10n.percolateStartWith(next.title),
-                    onPressed: () => next.hasAudio
-                        ? percolateListen(context, ref, next)
-                        : percolateRead(context, ref, next),
+                    onPressed: () => percolateStart(context, ref, next),
                   ),
                 ),
               if (books.isNotEmpty)

@@ -5,6 +5,7 @@ import '../../l10n/l10n.dart';
 import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_desk.dart';
+import 'percolate_paper.dart';
 import 'percolate_player.dart';
 import 'percolate_widgets.dart';
 
@@ -74,6 +75,12 @@ class PercolateHero extends ConsumerWidget {
             Widget actions({required bool wide}) {
               final play = book.hasAudio
                   ? PercolatePlayButton(book: book, started: true)
+                  : book.isPaper
+                  ? PercolateMainButton(
+                      icon: percolateStartIcon(book),
+                      label: l10n.percolateLogPages,
+                      onPressed: () => percolateLogPages(context, ref, book),
+                    )
                   : null;
               final read = !reads
                   ? null

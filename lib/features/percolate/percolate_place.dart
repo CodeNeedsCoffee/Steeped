@@ -15,7 +15,8 @@ String percolatePlaceText(AppLocalizations l10n, PercolateHowFar place) {
     );
   }
   if (!audio && page != null && pages != null) {
-    return l10n.percolatePlacePage(percent, page, pages);
+    final at = l10n.percolatePlacePage(percent, page, pages);
+    return place.paper ? l10n.percolateOnPaper(at) : at;
   }
-  return percent;
+  return place.paper ? l10n.percolateOnPaper(percent) : percent;
 }

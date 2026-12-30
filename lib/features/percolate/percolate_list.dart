@@ -6,14 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/utils/format_duration.dart';
 import '../../l10n/l10n.dart';
-import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_book.dart';
 import 'percolate_book_menu.dart';
 import 'percolate_desk.dart';
 import 'percolate_home.dart';
 import 'percolate_library.dart';
+import 'percolate_paper.dart';
 import 'percolate_shelf_icons.dart';
+import 'percolate_titles.dart';
 import 'percolate_widgets.dart';
 
 String percolateScopeName(AppLocalizations l10n, String scope) =>
@@ -90,6 +91,29 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
   List<PercolateBook> _books = const [];
   List<PercolateBook> _library = const [];
 
+  /// The formats shown, everything at first; and the library by title.
+  Set<PercolateFormat> _formats = const {};
+  late PercolateTitles _titles = _desk.titles;
+
+  Set<PercolateFormat> get _found => {
+    for (final f in PercolateFormat.values)
+      if (_books.any((b) => _titles.formats(b).contains(f))) f,
+  };
+  Set<PercolateFormat> get _wanted => _formats.intersection(_found);
+
+  /// What the picked formats leave, as (place on the list, book). A title
+  /// counts in every format I have it in.
+  List<(int, PercolateBook)> get _shown {
+    final wanted = _wanted;
+    return [
+      for (final (i, b) in _books.indexed)
+        if (wanted.isEmpty || _titles.formats(b).any(wanted.contains)) (i, b),
+    ];
+  }
+
+  double _percent(PercolateBook b) =>
+      _titles.percents[b.id] ?? _desk.percents.value[b.id] ?? 0;
+
   Future<bool> _load() async {
     _library = _desk.books.value.isEmpty
         ? await api.books()
@@ -151,15 +175,15 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
   }
 
   Future<void> _add() async {
-    final have = {for (final b in _books) b.id};
+    final have = _desk.titles.withCopies([for (final b in _books) b.id]);
     final picked = await Navigator.of(context).push(
       MaterialPageRoute<List<PercolateBook>>(
         builder: (_) => PercolatePickBooks(
           api: api,
-          books: [
+          books: _desk.titles.once([
             for (final b in _library)
               if (!have.contains(b.id)) b,
-          ],
+          ]),
         ),
       ),
     );
@@ -174,9 +198,18 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
     });
   }
 
-  Future<void> _start(PercolateBook b) => b.hasAudio
-      ? percolateListen(context, ref, b)
-      : percolateRead(context, ref, b);
+  /// The copy of [b] to carry on with: in a format picked, or else the one
+  /// used last, or the one on the list when none was.
+  PercolateBook _copy(PercolateBook b) {
+    final wanted = _wanted;
+    if (wanted.isEmpty && _percent(b) == 0) return b;
+    return _titles
+            .once(_titles.copies(b).where((c) => percolateInFormat(c, wanted)))
+            .firstOrNull ??
+        b;
+  }
+
+  Future<void> _start(PercolateBook b) => percolateStart(context, ref, b);
 
   /// For evenings when choosing is the hard part.
   Future<void> _pickOne() async {
@@ -217,8 +250,12 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
                   ),
                 const SizedBox(height: 16),
                 PercolateMainButton(
-                  icon: b.hasAudio ? Icons.play_arrow : Icons.menu_book,
-                  label: b.hasAudio ? l10n.percolateListen : l10n.percolateRead,
+                  icon: percolateStartIcon(b),
+                  label: b.hasAudio
+                      ? l10n.percolateListen
+                      : b.isPaper
+                      ? l10n.percolateLogPages
+                      : l10n.percolateRead,
                   onPressed: () => Navigator.pop(context, b),
                 ),
                 if (left.length > 1) ...[
@@ -238,8 +275,10 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
   }
 
   /// What on the list isn't finished.
-  Iterable<PercolateBook> get _waiting =>
-      _books.where((b) => (_desk.percents.value[b.id] ?? 0) < 100);
+  Iterable<PercolateBook> get _waiting => [
+    for (final (_, b) in _shown)
+      if (_percent(b) < 100) _copy(b),
+  ];
 
   void _more() {
     final l10n = context.l10n;
@@ -353,6 +392,8 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
         ],
       );
     }
+    _titles = _desk.titles;
+    final shown = _shown;
     final waiting = _waiting.toList();
     final first = waiting.firstOrNull;
     final time = waiting.fold(Duration.zero, (sum, b) => sum + b.duration);
@@ -367,7 +408,7 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
               children: [
                 Text(
                   [
-                    l10n.percolateBookCount(_books.length),
+                    l10n.percolateBookCount(shown.length),
                     if (time > Duration.zero)
                       l10n.percolateToListenTo(
                         formatDurationText(l10n, time.inSeconds.toDouble()),
@@ -380,8 +421,8 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
                 if (first != null) ...[
                   const SizedBox(height: 12),
                   PercolateMainButton(
-                    icon: first.hasAudio ? Icons.play_arrow : Icons.menu_book,
-                    label: (_desk.percents.value[first.id] ?? 0) > 0
+                    icon: percolateStartIcon(first),
+                    label: _percent(first) > 0
                         ? l10n.percolateContinueWith(first.title)
                         : l10n.percolateStartWith(first.title),
                     onPressed: () => _start(first),
@@ -398,9 +439,21 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
             ),
           ),
         ),
+        if (_found.length > 1)
+          SliverToBoxAdapter(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 0, 8, 8),
+              child: PercolateFormatRow(
+                found: _found,
+                selected: _wanted,
+                onChanged: (formats) => setState(() => _formats = formats),
+              ),
+            ),
+          ),
         SliverReorderableList(
-          itemCount: _books.length,
-          itemBuilder: _row,
+          itemCount: shown.length,
+          itemBuilder: (context, at) =>
+              _row(context, at, shown[at].$1, shown[at].$2),
           onReorderItem: _move,
           proxyDecorator: (child, _, _) =>
               Material(type: MaterialType.transparency, child: child),
@@ -419,16 +472,18 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
     );
   }
 
-  Widget _row(BuildContext context, int i) {
+  /// The row [at] of those shown, for the book in place [i] of the list.
+  Widget _row(BuildContext context, int at, int i, PercolateBook b) {
     final l10n = context.l10n;
-    final b = _books[i];
-    final percent = _desk.percents.value[b.id] ?? 0;
-    // an older server keeps no order of its own
-    final ordered = (api.hasToBeRead ?? false) && _books.length > 1;
+    final percent = _percent(b);
+    // an older server keeps no order of its own, and among some of the books
+    // there is no telling where one was put
+    final ordered =
+        (api.hasToBeRead ?? false) && _books.length > 1 && _wanted.isEmpty;
     void open() => unawaited(
       percolateOpen(
         context,
-        PercolateBookScreen(api: api, book: b, books: _library),
+        PercolateBookScreen(api: api, book: _copy(b), books: _library),
       ),
     );
     return Dismissible(
@@ -458,14 +513,11 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
                 if (percent >= 100)
                   l10n.percolateFinished
                 else if (percent > 0)
-                  percolateLeft(l10n, b, percent)
+                  percolateLeft(l10n, _copy(b), percent)
                 else if (b.duration > Duration.zero)
                   formatDurationText(l10n, b.duration.inSeconds.toDouble()),
-                b.hasAudio
-                    ? l10n.percolateAudiobook
-                    : b.isComic
-                    ? l10n.percolateComic
-                    : l10n.percolateEbook,
+                for (final f in _titles.formats(b))
+                  percolateFormatName(l10n, f),
               ].join(' · '),
               below: percent > 0 && percent < 100
                   ? PercolateProgress(percent)
@@ -491,7 +543,7 @@ class _PercolateListScreenState extends ConsumerState<PercolateListScreen> {
                     // the menu does the same without dragging
                     ExcludeSemantics(
                       child: ReorderableDragStartListener(
-                        index: i,
+                        index: at,
                         child: const Padding(
                           padding: EdgeInsets.all(12),
                           child: Icon(Icons.drag_handle),

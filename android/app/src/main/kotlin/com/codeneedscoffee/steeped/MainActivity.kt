@@ -15,6 +15,11 @@ import android.os.StatFs
 import android.provider.OpenableColumns
 import android.provider.Settings
 import android.util.Log
+import com.google.android.gms.common.ConnectionResult
+import com.google.android.gms.common.GoogleApiAvailability
+import com.google.mlkit.vision.barcode.common.Barcode
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import androidx.annotation.NonNull
 import com.ryanheise.audioservice.AudioServiceActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -151,6 +156,28 @@ class MainActivity : AudioServiceActivity() {
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "steeped/files")
             .setMethodCallHandler { call, result ->
                 if (call.method == "pick") pickFiles(result) else result.notImplemented()
+            }
+        // The barcode on a book: Google Play services shows the camera and
+        // hands back only the number, so the app needs no permission for it.
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "steeped/scan")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "available" -> result.success(
+                        GoogleApiAvailability.getInstance()
+                            .isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS,
+                    )
+                    "isbn" -> GmsBarcodeScanning.getClient(
+                        this,
+                        GmsBarcodeScannerOptions.Builder()
+                            .setBarcodeFormats(Barcode.FORMAT_EAN_13)
+                            .enableAutoZoom()
+                            .build(),
+                    ).startScan()
+                        .addOnSuccessListener { result.success(it.rawValue) }
+                        .addOnCanceledListener { result.success(null) }
+                        .addOnFailureListener { result.error("scan", it.message, null) }
+                    else -> result.notImplemented()
+                }
             }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
             .setMethodCallHandler { call, result ->

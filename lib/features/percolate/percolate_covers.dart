@@ -8,6 +8,7 @@ import '../../core/theme/bookcase.dart';
 import '../../l10n/l10n.dart';
 import 'percolate_api.dart';
 import 'percolate_look.dart';
+import 'percolate_titles.dart';
 
 /// Stands in for a cover: a colour of its own, with the title on it.
 class PercolateNoCover extends StatelessWidget {
@@ -537,6 +538,7 @@ class PercolateCell extends StatelessWidget {
     this.percent = 0,
     this.downloaded = false,
     this.toBeRead = false,
+    this.formats = const {},
     super.key,
   });
 
@@ -549,6 +551,9 @@ class PercolateCell extends StatelessWidget {
   /// Whether it is on my to-be-read list, which gets a small mark.
   final bool toBeRead;
 
+  /// The formats its title comes in, marked where a library has several.
+  final Set<PercolateFormat> formats;
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -558,6 +563,7 @@ class PercolateCell extends StatelessWidget {
       label: [
         book.title,
         if (book.authors.isNotEmpty) book.authors,
+        for (final f in formats) percolateFormatName(l10n, f),
         if (percent > 0) l10n.percolatePercent(percent.round()),
         if (downloaded) l10n.percolateDownloaded,
         if (toBeRead) l10n.percolateToBeRead,
@@ -577,6 +583,28 @@ class PercolateCell extends StatelessWidget {
                 percent: percent,
                 child: PercolateCover(api: api, book: book),
               ),
+              if (formats.isNotEmpty)
+                PositionedDirectional(
+                  top: 6,
+                  start: 6,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xB3000000),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 4,
+                      ),
+                      child: PercolateFormatMarks(
+                        formats,
+                        size: 14,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
+                ),
               if (toBeRead)
                 PositionedDirectional(
                   top: 6,

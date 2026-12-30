@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,6 +153,34 @@ final libraryQueryProvider =
       LibraryQueryController.new,
     );
 
+/// How many books of a library can be listened to and how many read, where
+/// it has some of each; null where there is nothing to pick between.
+final libraryFormatsProvider = FutureProvider.autoDispose
+    .family<({int audio, int ebooks})?, String>((ref, libraryId) async {
+      final repository = ref.watch(libraryRepositoryProvider);
+      Future<int> count([String? group, String? value]) async =>
+          (await withNetworkRetry(
+            () => repository.fetchLibraryItems(
+              libraryId,
+              page: 0,
+              limit: 1,
+              filter: group == null
+                  ? null
+                  : '$group.${base64.encode(utf8.encode(value!))}',
+            ),
+          )).total;
+      final (all, silent, ebooks) = await (
+        count(),
+        count('tracks', 'none'),
+        count('ebooks', 'ebook'),
+      ).wait;
+      final audio = all - silent;
+      if (audio == 0 || ebooks == 0 || (audio == all && ebooks == all)) {
+        return null;
+      }
+      return (audio: audio, ebooks: ebooks);
+    });
+
 final libraryFilterDataProvider = FutureProvider.autoDispose
     .family<LibraryFilterData, String>((ref, libraryId) {
       return withNetworkRetry(
@@ -202,7 +231,7 @@ final playlistDetailProvider = FutureProvider.autoDispose
 class LibraryItemsController extends FamilyNotifier<LibraryItemsState, String> {
   late LibraryRepository _repository;
   late String _libraryId;
-  late ({String sort, bool desc, String? filter}) _query;
+  late ({String sort, bool desc, String? filter, bool audio}) _query;
   late bool _collapseSeries;
 
   @override
@@ -213,7 +242,12 @@ class LibraryItemsController extends FamilyNotifier<LibraryItemsState, String> {
     // section must not reload the list.
     _query = ref.watch(
       libraryQueryProvider(libraryId).select(
-        (q) => (sort: q.sort.param, desc: q.desc, filter: q.filterParam),
+        (q) => (
+          sort: q.sort.param,
+          desc: q.desc,
+          filter: q.filterParam,
+          audio: q.audioOnly,
+        ),
       ),
     );
     _collapseSeries = ref.watch(
@@ -223,52 +257,76 @@ class LibraryItemsController extends FamilyNotifier<LibraryItemsState, String> {
     return const LibraryItemsState.initial();
   }
 
-  Future<void> loadFirstPage() async {
-    state = state.copyWith(isLoading: true, error: null);
-    try {
+  /// Enough shown at once to fill a screen, so that scrolling asks for more.
+  static const _enough = 40;
+
+  /// The pages from [first] on: one, or where only some of what comes is
+  /// shown, as many as it takes to have something to scroll.
+  Future<LibraryItemsState> _fetch(int first) async {
+    final asked = _query;
+    final items = <LibraryItem>[];
+    var fetched = 0;
+    for (var at = first; ; at++) {
       final page = await withNetworkRetry(
         () => _repository.fetchLibraryItems(
           _libraryId,
-          page: 0,
-          filter: _query.filter,
-          sort: _query.sort,
-          desc: _query.desc,
+          page: at,
+          limit: asked.audio ? 100 : 40,
+          filter: asked.filter,
+          sort: asked.sort,
+          desc: asked.desc,
           collapseSeries: _collapseSeries,
         ),
       );
-      state = LibraryItemsState(
-        items: page.items,
-        total: page.total,
-        page: 0,
-        isLoading: false,
-        error: null,
+      fetched += page.items.length;
+      items.addAll(
+        asked.audio
+            // a series under one cover may well have some
+            ? page.items.where((i) => i.hasAudio || i.collapsedSeries != null)
+            : page.items,
       );
+      final done =
+          !asked.audio ||
+          items.length >= _enough ||
+          page.items.isEmpty ||
+          at * 100 + page.items.length >= page.total ||
+          _query != asked;
+      if (done) {
+        return LibraryItemsState(
+          items: items,
+          // nothing more came, whatever the server counted
+          total: asked.audio && page.items.isEmpty ? 0 : page.total,
+          fetched: asked.audio ? fetched : null,
+          page: at,
+          isLoading: false,
+          error: null,
+        );
+      }
+    }
+  }
+
+  Future<void> loadFirstPage() async {
+    final asked = _query;
+    state = state.copyWith(isLoading: true, error: null);
+    try {
+      final loaded = await _fetch(0);
+      if (_query == asked) state = loaded;
     } catch (e) {
+      if (_query != asked) return;
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }
 
   Future<void> loadMore() async {
     if (state.isLoading || !state.hasMore) return;
+    final asked = _query;
     state = state.copyWith(isLoading: true, error: null);
     try {
-      final nextPage = state.page + 1;
-      final page = await withNetworkRetry(
-        () => _repository.fetchLibraryItems(
-          _libraryId,
-          page: nextPage,
-          filter: _query.filter,
-          sort: _query.sort,
-          desc: _query.desc,
-          collapseSeries: _collapseSeries,
-        ),
-      );
-      state = state.copyWith(
-        items: [...state.items, ...page.items],
-        page: nextPage,
-        isLoading: false,
-      );
+      final next = await _fetch(state.page + 1);
+      if (_query != asked) return;
+      state = state.withMore(next);
     } catch (e) {
+      if (_query != asked) return;
       state = state.copyWith(isLoading: false, error: e.toString());
     }
   }

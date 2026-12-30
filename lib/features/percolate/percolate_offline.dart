@@ -231,6 +231,18 @@ class PercolateOffline {
             });
           }
         }
+      case 'log_paper':
+        final percent = args['p_percent'];
+        if (percent is! num) return;
+        final now = DateTime.now().toUtc().toIso8601String();
+        _putPaper(book, {
+          'percent': percent,
+          'locator': args['p_page']?.toString(),
+          'recorded_at': args['p_at'] ?? now,
+          'finished_at': percent >= 100 ? now : null,
+        });
+      case 'add_paper_book':
+        _addPaper(args);
       case 'to_be_read':
         for (final (query, rows) in _kept('playlists')) {
           if (_equals(query)['user_id'] != _user) continue;
@@ -274,6 +286,89 @@ class PercolateOffline {
             ];
           }
         }
+    }
+  }
+
+  /// Every kept answer to the call [name].
+  Iterable<List<Object?>> _told(String name) sync* {
+    for (final MapEntry(:key, :value) in _answers.entries) {
+      if (value is! List || !key.startsWith('POST ')) continue;
+      if (Uri.parse(key.split(' ')[1]).path.endsWith('/rpc/$name')) yield value;
+    }
+  }
+
+  /// My place in a paper book, first in the lists: it is the latest.
+  void _putPaper(Object? book, Map<String, dynamic> place) {
+    final work = [
+      for (final rows in _told('my_paper_books'))
+        for (final r in rows)
+          if (r is Map && r['id'] == book) r['work_id'],
+    ].firstOrNull;
+    for (final (query, rows) in _kept('progress')) {
+      final asked = _equals(query);
+      if (![null, book].contains(asked['book_id']) ||
+          ![null, work].contains(asked['work_id']) ||
+          ![null, _user].contains(asked['user_id']) ||
+          ![null, 'paper'].contains(asked['medium'])) {
+        continue;
+      }
+      rows
+        ..removeWhere((r) => r is Map && r['book_id'] == book)
+        ..insert(0, <String, dynamic>{
+          'book_id': book,
+          'work_id': work,
+          'user_id': _user,
+          'medium': 'paper',
+          ...place,
+        });
+    }
+  }
+
+  void _addPaper(Map<dynamic, dynamic> args) {
+    final id = args['p_id'];
+    final like = [
+      for (final name in const ['my_books', 'my_paper_books'])
+        for (final rows in _told(name))
+          for (final r in rows)
+            if (r is Map && r['id'] == args['p_book']) r,
+    ].firstOrNull;
+    final authors = args['p_authors'] as List?;
+    for (final rows in _told('my_paper_books')) {
+      rows.add(<String, dynamic>{
+        ...?like?.cast<String, dynamic>(),
+        'id': id,
+        // a story of its own, until the server says which
+        'work_id': like?['work_id'] ?? args['p_work'] ?? id,
+        'owner_id': _user,
+        'is_paper': true,
+        'title': args['p_title'] ?? like?['title'] ?? '',
+        'page_count': args['p_pages'],
+        'isbn': args['p_isbn'],
+        'duration_ms': null,
+        'page_estimate': null,
+        'media_files': <Object?>[],
+        'created_at': DateTime.now().toUtc().toIso8601String(),
+        if (authors != null)
+          'book_people': [
+            for (final name in authors)
+              {
+                'role': 'author',
+                'people': {'name': name},
+              },
+          ],
+      });
+    }
+    final page = args['p_page'], pages = args['p_pages'];
+    final percent = page is num && pages is num && pages > 0
+        ? (page * 100 / pages).clamp(0, 99.9)
+        : args['p_percent'];
+    if (percent is num && percent > 0) {
+      _putPaper(id, {
+        'percent': percent,
+        'locator': page?.toString(),
+        'recorded_at': args['p_at'],
+        'finished_at': null,
+      });
     }
   }
 }

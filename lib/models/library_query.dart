@@ -39,6 +39,11 @@ const progressFilterValues = [
 /// Ebook filter values (`ebooks.<base64>` in `libraryItemsBookFilters.js`).
 const ebookFilterValues = ['ebook', 'no-ebook'];
 
+/// Everything that can be listened to, for the format row. The server has no
+/// such filter (`no-ebook` would leave out what is both), so the app drops the
+/// rest as the pages come.
+const audioFilterValue = 'audio';
+
 /// What the Books grid is showing: sort, direction, one optional filter, and
 /// the view mode. Persisted per library.
 class LibraryQuery {
@@ -90,8 +95,18 @@ class LibraryQuery {
 
   bool get hasFilter => filterGroup != null && filterValue != null;
 
-  /// `<group>.<base64(value)>`, or null when unfiltered.
-  String? get filterParam => hasFilter
+  /// Whether only what can be listened to is shown.
+  bool get audioOnly =>
+      filterGroup == LibraryFilterGroup.ebooks &&
+      filterValue == audioFilterValue;
+
+  /// Whether the filter is one of the two in the format row.
+  bool get isFormat =>
+      audioOnly ||
+      (filterGroup == LibraryFilterGroup.ebooks && filterValue == 'ebook');
+
+  /// `<group>.<base64(value)>`, or null when the server isn't to filter.
+  String? get filterParam => hasFilter && !audioOnly
       ? '${filterGroup!.name}.${base64.encode(utf8.encode(filterValue!))}'
       : null;
 

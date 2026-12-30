@@ -9,6 +9,7 @@ import 'percolate_actions.dart';
 import 'percolate_api.dart';
 import 'percolate_desk.dart';
 import 'percolate_outbox.dart';
+import 'percolate_paper.dart';
 import 'percolate_player.dart';
 import 'percolate_providers.dart';
 import 'percolate_upload.dart' show percolateSize;
@@ -19,7 +20,10 @@ typedef PercolateChanged = Future<void> Function();
 Future<void> _nothing() async {}
 
 /// Notes a change, and shows it wherever books are listed.
-Future<void> _changed(WidgetRef ref, PercolateChanged after) async {
+Future<void> percolateNoteChange(
+  WidgetRef ref, [
+  PercolateChanged? after,
+]) async {
   final desk = ref.read(percolateDeskProvider);
   final api = ref.read(percolateApiProvider);
   await Future.wait([
@@ -33,7 +37,7 @@ Future<void> _changed(WidgetRef ref, PercolateChanged after) async {
       }(),
   ]);
   desk.touch();
-  await after();
+  await after?.call();
 }
 
 /// Puts a book on my to-be-read list or takes it off, and offers to undo it.
@@ -50,7 +54,7 @@ Future<void> percolateSetToBeRead(
   final desk = ref.read(percolateDeskProvider);
   final before = desk.toBeRead.value ?? const [];
   await api.setToBeRead(book.id, on, top: top);
-  await _changed(ref, after);
+  await percolateNoteChange(ref, after);
   if (!context.mounted) return;
   percolateSay(
     context,
@@ -63,7 +67,7 @@ Future<void> percolateSetToBeRead(
           await api.reorderList(list.id, before);
         }
       }
-      if (context.mounted) await _changed(ref, after);
+      if (context.mounted) await percolateNoteChange(ref, after);
     },
   );
 });
@@ -79,14 +83,14 @@ Future<void> percolateSetFinished(
   final l10n = context.l10n;
   final api = ref.read(percolateApiProvider);
   await api.setFinished(book.id, on);
-  await _changed(ref, after);
+  await percolateNoteChange(ref, after);
   if (!context.mounted) return;
   percolateSay(
     context,
     on ? l10n.percolateMarkedFinished : l10n.percolateMarkedUnfinished,
     undo: () async {
       await api.setFinished(book.id, !on);
-      if (context.mounted) await _changed(ref, after);
+      if (context.mounted) await percolateNoteChange(ref, after);
     },
   );
 });
@@ -123,7 +127,7 @@ Future<void> percolateStartOver(
     if (player.isLoaded && player.book.value?.id == book.id) {
       await player.seek(Duration.zero);
     }
-    await _changed(ref, after);
+    await percolateNoteChange(ref, after);
     if (context.mounted) percolateSay(context, l10n.percolateStartedOver);
   });
 }
@@ -237,7 +241,9 @@ Future<void> percolateBookMenu(
   final desk = ref.read(percolateDeskProvider);
   final percent = desk.percents.value[book.id] ?? 0;
   final list = desk.toBeRead.value;
-  final listed = list?.contains(book.id) ?? false;
+  // whichever copy of it is on the list
+  final onList = list == null ? null : desk.listed(book);
+  final listed = onList != null;
   final downloads = ref.read(percolateDownloadsProvider);
   final kept = await downloads.find(book.id) != null;
   if (!context.mounted) return;
@@ -255,6 +261,11 @@ Future<void> percolateBookMenu(
           ),
         if (book.hasEbook || book.isComic)
           (l10n.percolateRead, () => percolateRead(context, ref, book)),
+        if (book.isPaper)
+          (
+            l10n.percolateLogPages,
+            () => percolateLogPages(context, ref, book, after: after),
+          ),
         if (onOpen != null) (l10n.percolateAboutBook, onOpen),
       ],
     ),
@@ -272,13 +283,13 @@ Future<void> percolateBookMenu(
               after: after,
             ),
           ),
-        if (list != null && list.firstOrNull != book.id)
+        if (list != null && list.firstOrNull != (onList ?? book).id)
           (
             l10n.percolateToBeReadTop,
             () => percolateSetToBeRead(
               context,
               ref,
-              book,
+              onList ?? book,
               on: true,
               top: true,
               after: after,
@@ -290,7 +301,7 @@ Future<void> percolateBookMenu(
             () => percolateSetToBeRead(
               context,
               ref,
-              book,
+              onList,
               on: false,
               after: after,
             ),
@@ -392,6 +403,7 @@ Future<void> percolateKeepAll(
   final desk = ref.read(percolateDeskProvider);
   final wanted = <(PercolateBook, PercolateParts)>[];
   for (final b in books) {
+    if (b.isPaper) continue;
     if (await downloads.find(b.id) != null) continue;
     final parts = PercolateParts(await api.files(b.id));
     if (!parts.lent && parts.toKeep.isNotEmpty) wanted.add((b, parts));

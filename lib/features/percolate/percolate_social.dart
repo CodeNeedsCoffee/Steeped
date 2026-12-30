@@ -11,10 +11,14 @@ import '../settings/state/settings_providers.dart';
 import 'percolate_api.dart';
 import 'percolate_place.dart';
 import 'percolate_book.dart';
+import 'percolate_book_menu.dart';
 import 'percolate_circles.dart';
 import 'percolate_desk.dart';
+import 'percolate_finished.dart';
 import 'percolate_invite_friends.dart';
 import 'percolate_moderation.dart';
+import 'percolate_paper.dart';
+import 'percolate_paper_add.dart';
 import 'percolate_releases.dart';
 import 'percolate_widgets.dart';
 
@@ -1168,7 +1172,9 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
         ),
       ];
     }
-    final mine = widget.books.where((b) => b.workId == book.$1).firstOrNull;
+    final copies = _copies(book.$1);
+    final mine = copies.firstOrNull;
+    final audio = copies.where((b) => b.hasAudio).firstOrNull;
     final format = MaterialLocalizations.of(context).formatShortMonthDay;
     final (from, to) = data.dates;
     return [
@@ -1195,7 +1201,7 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
             ? null
             : () => percolateOpen(
                 context,
-                PercolateBookScreen(api: api, book: mine, books: widget.books),
+                PercolateBookScreen(api: api, book: mine, books: _mine),
               ),
         child: PercolateRow(
           leading: PercolateThumb(
@@ -1212,22 +1218,85 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
               : null,
         ),
       ),
-      if (mine != null && mine.hasAudio)
+      if (mine == null && api.hasPaper == true)
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: PercolateSideButton(
+            icon: Icons.add,
+            label: l10n.percolateAddPaperCopy,
+            onPressed: () async {
+              final id = await percolateAddPaperOf(
+                context,
+                ref,
+                api,
+                story: (
+                  circle: circle.id,
+                  name: circle.name,
+                  work: book.$1,
+                  title: book.$2,
+                ),
+              );
+              if (id != null) await act(() async {});
+            },
+          ),
+        ),
+      if (audio != null)
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: PercolateMainButton(
             label: l10n.percolateListenTogether,
-            onPressed: () => percolateListenWithOthers(context, ref, mine),
+            onPressed: () => percolateListenWithOthers(context, ref, audio),
           ),
         ),
     ];
   }
+
+  List<PercolateBook> get _mine {
+    final books = ref.read(percolateDeskProvider).books.value;
+    return books.isEmpty ? widget.books : books;
+  }
+
+  /// My copies of the circle's book, the one I would open first.
+  List<PercolateBook> _copies(String work) {
+    final all = [
+      for (final b in _mine)
+        if (b.workId == work) b,
+    ];
+    final first = ref.read(percolateDeskProvider).titles.once(all);
+    return [
+      ...first,
+      for (final b in all)
+        if (!first.contains(b)) b,
+    ];
+  }
+
+  /// On paper nothing notices how far I got, so I say it here.
+  Future<void> _readTo(PercolateBook paper, double percent, _Act act) =>
+      act(() async {
+        final pages = percolatePaperPages(paper);
+        await api.logPaper(
+          paper.id,
+          percent: percent,
+          page: pages == null ? null : percolatePageAt(percent, pages),
+        );
+        await percolateNoteChange(ref);
+        if (mounted && percent >= 100) {
+          await showPercolateFinished(
+            context,
+            api,
+            paper,
+            ref.read(percolateDeskProvider),
+          );
+        }
+      });
 
   List<Widget> _checkpoints(BuildContext context, _Circle data, _Act act) {
     final l10n = context.l10n;
     if (data.marks.isEmpty && !circle.owned) return const [];
     final settings = ref.watch(appSettingsProvider).valueOrNull;
     final next = data.marks.where((m) => m.$3 > data.mine).firstOrNull;
+    final paper = _copies(data.book!.$1).where((b) => b.isPaper).firstOrNull;
+    final pages = paper == null ? null : percolatePaperPages(paper);
     return [
       PercolateHeading(
         next == null ? l10n.percolateCheckpoints : l10n.percolateNextCheckpoint,
@@ -1279,10 +1348,26 @@ class _PercolateCircleScreenState extends ConsumerState<PercolateCircleScreen> {
                 bold: id == next?.$1,
                 subtitle: data.mine >= percent
                     ? l10n.percolateReached(percent.round())
-                    : l10n.percolateYouAreAt(
-                        percent.round(),
-                        data.mine.round(),
-                      ),
+                    : [
+                        l10n.percolateYouAreAt(
+                          percent.round(),
+                          data.mine.round(),
+                        ),
+                        if (pages != null)
+                          l10n.percolateAboutPageYours(
+                            percolatePageAt(percent, pages),
+                          ),
+                      ].join('\n'),
+                below: paper != null && id == next?.$1
+                    ? Align(
+                        alignment: AlignmentDirectional.centerStart,
+                        child: TextButton(
+                          style: percolateFlush,
+                          onPressed: () => _readTo(paper, percent, act),
+                          child: Text(l10n.percolateReadThisFar),
+                        ),
+                      )
+                    : null,
                 trailing: circle.owned
                     ? IconButton(
                         tooltip: l10n.percolateRemove,

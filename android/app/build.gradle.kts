@@ -114,3 +114,8 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // reads a book's barcode with no camera permission
+    implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+}

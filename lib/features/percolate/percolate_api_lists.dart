@@ -145,12 +145,13 @@ extension PercolateListsApi on PercolateApi {
   }
 
   /// The books [person] has finished that I may see, latest first.
-  Future<List<String>> finishedBooks(String person) async {
+  Future<List<(String, DateTime?)>> finishedBooks(String person) async {
     try {
       final rows = await _rpc('finished_books', {'p_user': person});
       return [
         if (rows is List)
-          for (final r in rows) (r as Map)['book_id'] as String,
+          for (final r in rows.cast<Map<String, dynamic>>())
+            (r['book_id'] as String, DateTime.tryParse('${r['finished_at']}')),
       ];
     } on PercolateException catch (e) {
       if (e.status != 404) rethrow;

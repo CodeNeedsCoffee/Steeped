@@ -1,5 +1,4 @@
 import 'package:intl/intl.dart';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 
@@ -24,7 +23,7 @@ class ListeningClock {
     if (_book != book ||
         (rested != null &&
             now.difference(rested) > const Duration(minutes: 5))) {
-      _id = _uuid();
+      _id = percolateUuid();
       _book = book;
       _started = now;
       _listened = Duration.zero;
@@ -47,16 +46,6 @@ class ListeningClock {
       if (stop) _paused = now;
     }
     return (id: _id!, book: _book!, started: _started!, listened: _listened);
-  }
-
-  static String _uuid() {
-    final random = Random.secure();
-    final b = [for (var i = 0; i < 16; i++) random.nextInt(256)];
-    b[6] = b[6] & 0x0f | 0x40;
-    b[8] = b[8] & 0x3f | 0x80;
-    final h = [for (final v in b) v.toRadixString(16).padLeft(2, '0')].join();
-    return '${h.substring(0, 8)}-${h.substring(8, 12)}-'
-        '${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
   }
 }
 

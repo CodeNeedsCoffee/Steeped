@@ -27,7 +27,14 @@ class LibraryGridScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final total = ref.watch(libraryItemsProvider(libraryId)).total;
+    final audioOnly = ref.watch(
+      libraryQueryProvider(libraryId).select((q) => q.audioOnly),
+    );
+    final total =
+        (audioOnly
+            ? ref.watch(libraryFormatsProvider(libraryId)).valueOrNull?.audio
+            : null) ??
+        ref.watch(libraryItemsProvider(libraryId)).total;
     return Scaffold(
       appBar: AppBar(title: Text(context.l10n.libraryLabel(total))),
       body: Column(

@@ -93,8 +93,12 @@ typedef _Page = ({
   List<(String, String)> wishes,
   Map<String, String> titles,
   PercolateFriend? friendship,
-  List<String> read,
+  List<(String, DateTime?)> read,
   String? readScope,
+
+  /// Paper books on the shelves shown here, which aren't mine to open.
+  List<(String, PercolateListed, int)> paper,
+  List<(PercolateListed, DateTime)> paperRead,
 });
 
 /// Someone's page: who they are, how much they've read, and what they share.
@@ -123,6 +127,7 @@ class PercolateProfileScreen extends StatelessWidget {
           for (final r in await api.friendsReading(person: person))
             if (!r.finished && r.percent >= 0.5 && r.percent < 99.5) r,
         ];
+        final shelves = await api.lists(person);
         return (
           card: await api.profileCard(person),
           reading: reading,
@@ -133,7 +138,13 @@ class PercolateProfileScreen extends StatelessWidget {
             ],
             [person],
           ),
-          shelves: await api.lists(person),
+          shelves: shelves,
+          paper: _mine
+              ? const <(String, PercolateListed, int)>[]
+              : await api.paperOn([for (final s in shelves) s.id]),
+          paperRead: _mine
+              ? const <(PercolateListed, DateTime)>[]
+              : await api.finishedPaper(person),
           reviews: await api.reviewsBy(person),
           wishes: await api.wishesOf(person),
           titles: {for (final b in await api.books()) b.id: b.title},
@@ -163,13 +174,40 @@ class PercolateProfileScreen extends StatelessWidget {
             if (!s.toBeRead) s,
         ];
         // books I can't open stay out
-        List<String> known(List<String> ids) => [
-          for (final id in ids)
-            if (data.titles.containsKey(id)) id,
+        List<String> known(PercolateShelf? shelf) {
+          final ids = [
+            for (final id in shelf?.books ?? const <String>[])
+              if (data.titles.containsKey(id)) id,
+          ];
+          // but a paper book has nothing to open, and is only named
+          final paper = [
+            for (final p in data.paper)
+              if (p.$1 == shelf?.id && !ids.contains(p.$2.id)) p,
+          ]..sort((a, b) => a.$3.compareTo(b.$3));
+          for (final (_, b, place) in paper) {
+            ids.insert(place.clamp(0, ids.length), b.id);
+          }
+          return ids;
+        }
+
+        final papers = {
+          for (final (_, b, _) in data.paper) b.id: b,
+          for (final (b, _) in data.paperRead) b.id: b,
+        };
+        final finished = [
+          for (final (id, at) in data.read)
+            if (data.titles.containsKey(id)) (id, at),
+          for (final (b, at) in data.paperRead)
+            if (!data.read.any((r) => r.$1 == b.id)) (b.id, at),
         ];
-        final read = hidden.contains('shelves')
-            ? const <String>[]
-            : known(data.read);
+        if (data.paperRead.isNotEmpty) {
+          DateTime when((String, DateTime?) r) => r.$2 ?? DateTime(0);
+          finished.sort((a, b) => when(b).compareTo(when(a)));
+        }
+        final read = [
+          if (!hidden.contains('shelves'))
+            for (final (id, _) in finished) id,
+        ];
         // mine are listed even while empty, so who sees them can be set
         final showToBeRead =
             !hidden.contains('shelves') &&
@@ -198,7 +236,12 @@ class PercolateProfileScreen extends StatelessWidget {
           onTap: () => open(
             _mine && page != null
                 ? page
-                : PercolateShelfBooks(api: api, title: title, books: books),
+                : PercolateShelfBooks(
+                    api: api,
+                    title: title,
+                    books: books,
+                    papers: papers,
+                  ),
           ),
         );
         final wishes = hidden.contains('wishes')
@@ -339,7 +382,7 @@ class PercolateProfileScreen extends StatelessWidget {
                   shelf(
                     leading: const Icon(Icons.bookmark_outline),
                     title: l10n.percolateToBeRead,
-                    books: known(toBeRead?.books ?? const []),
+                    books: known(toBeRead),
                     scope: toBeRead?.scope ?? 'private',
                     onScope: (scope) =>
                         act(() => api.setToBeReadScope(toBeRead, scope)),
@@ -359,7 +402,7 @@ class PercolateProfileScreen extends StatelessWidget {
                   shelf(
                     leading: percolateShelfIcon(s.icon),
                     title: s.name,
-                    books: known(s.books),
+                    books: known(s),
                     scope: s.scope,
                     onScope: (scope) =>
                         act(() => api.setShelfScope(s.id, scope)),
@@ -405,6 +448,7 @@ class PercolateShelfBooks extends StatelessWidget {
     required this.api,
     required this.title,
     required this.books,
+    this.papers = const {},
     super.key,
   });
 
@@ -412,12 +456,30 @@ class PercolateShelfBooks extends StatelessWidget {
   final String title;
   final List<String> books;
 
+  /// Those of them that are someone else's printed copies, by id.
+  final Map<String, PercolateListed> papers;
+
+  static PercolateBook _paper(PercolateListed b) => PercolateBook(
+    id: b.id,
+    title: b.title,
+    authors: b.authors,
+    workId: b.work,
+    isPaper: true,
+  );
+
   @override
   Widget build(BuildContext context) => PercolatePage<List<PercolateBook>>(
     title: title,
     load: () async {
       final all = {for (final b in await api.books()) b.id: b};
-      return [for (final id in books) ?all[id]];
+      return [
+        for (final id in books)
+          ?all[id] ??
+              switch (papers[id]) {
+                final b? => _paper(b),
+                null => null,
+              },
+      ];
     },
     builder: (context, found, act) => [
       if (found.isEmpty) PercolateNote(context.l10n.percolateShelfEmpty),
@@ -430,8 +492,16 @@ class PercolateShelfBooks extends StatelessWidget {
                   child: PercolateCover(api: api, book: b, label: false),
                 ),
                 title: b.title,
-                subtitle: b.authors,
-                onTap: percolateOpensBook(context, api, id: b.id),
+                subtitle: [
+                  if (b.authors.isNotEmpty) b.authors,
+                  if (b.isPaper) context.l10n.percolatePaperBook,
+                ].join(' · '),
+                // their copy can't be opened, but I may have one of my own
+                onTap:
+                    percolateOpensBook(context, api, id: b.id) ??
+                    (b.workId == null
+                        ? null
+                        : percolateOpensBook(context, api, work: b.workId)),
               ),
           ],
         ),

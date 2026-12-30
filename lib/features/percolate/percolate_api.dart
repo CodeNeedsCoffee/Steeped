@@ -23,6 +23,7 @@ part 'percolate_api_services.dart';
 part 'percolate_api_upload.dart';
 part 'percolate_api_home.dart';
 part 'percolate_api_lists.dart';
+part 'percolate_api_paper.dart';
 part 'percolate_api_sharing.dart';
 
 class PercolateException implements Exception {
@@ -60,6 +61,9 @@ class PercolateApi {
 
   /// Whether the server keeps to-be-read lists; null until it has been asked.
   bool? hasToBeRead;
+
+  /// Whether members can keep paper books here; null until it has been asked.
+  bool? hasPaper;
 
   /// Whether shelves can have icons here; null until lists are first read.
   bool? hasShelfIcons;
@@ -161,6 +165,9 @@ class PercolateApi {
   /// Calls that only ask, though they are sent as if they changed something.
   static const _asking = {
     'my_books',
+    'my_paper_books',
+    'shelf_paper',
+    'finished_paper',
     'my_stats',
     'my_storage',
     'book_age',
@@ -189,6 +196,8 @@ class PercolateApi {
     'reorder_playlist',
     'set_finished',
     'start_over',
+    'add_paper_book',
+    'log_paper',
   };
 
   bool _reads(String method, String url) => method == 'GET'
@@ -388,7 +397,9 @@ class PercolateApi {
     void Function(List<Object?>)? rows,
   }) async {
     try {
-      final list = await _rpc('my_books') as List;
+      // both at once; the library does without the second
+      final paper = _myPaper();
+      final list = [...await _rpc('my_books') as List, ...await paper];
       rows?.call(list);
       return [
         for (final b in list) PercolateBook.fromJson(b as Map<String, dynamic>),
