@@ -621,24 +621,68 @@ Future<T?> percolatePick<T>(
   String? title,
 }) => percolateSheet<T>(
   context,
-  (context) => ListView(
-    shrinkWrap: true,
-    padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
-    children: [
-      if (title != null) ...[
-        PercolateSheetTitle(title),
-        const SizedBox(height: 12),
-      ],
-      for (final (value, label) in choices)
-        PercolateRow(
-          title: label,
-          bold: value == current,
-          trailing: value == current ? const Icon(Icons.check) : null,
-          onTap: () => Navigator.pop(context, value),
-        ),
-    ],
-  ),
+  (context) => _Pick<T>(choices: choices, current: current, title: title),
 );
+
+/// A list to pick one from, with a search over it once it is long.
+class _Pick<T> extends StatefulWidget {
+  const _Pick({required this.choices, this.current, this.title});
+
+  final List<(T, String)> choices;
+  final T? current;
+  final String? title;
+
+  @override
+  State<_Pick<T>> createState() => _PickState<T>();
+}
+
+class _PickState<T> extends State<_Pick<T>> {
+  var _words = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final searching = widget.choices.length > 8;
+    final wanted = _words.toLowerCase().split(' ');
+    final found = [
+      for (final c in widget.choices)
+        if (wanted.every(c.$2.toLowerCase().contains)) c,
+    ];
+    return Padding(
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+        children: [
+          if (widget.title != null) ...[
+            PercolateSheetTitle(widget.title!),
+            const SizedBox(height: 12),
+          ],
+          if (searching) ...[
+            TextField(
+              textInputAction: TextInputAction.search,
+              decoration: InputDecoration(
+                hintText: context.l10n.percolateSearch,
+                prefixIcon: const Icon(Icons.search),
+              ),
+              onChanged: (v) => setState(() => _words = v.trim()),
+            ),
+            const SizedBox(height: 8),
+          ],
+          if (found.isEmpty) PercolateNote(context.l10n.percolateNoMatches),
+          for (final (value, label) in found)
+            PercolateRow(
+              title: label,
+              bold: value == widget.current,
+              trailing: value == widget.current
+                  ? const Icon(Icons.check)
+                  : null,
+              onTap: () => Navigator.pop(context, value),
+            ),
+        ],
+      ),
+    );
+  }
+}
 
 /// Says that a circle's checkpoint has been reached.
 Future<void> percolateAtCheckpoint(BuildContext context, String label) =>

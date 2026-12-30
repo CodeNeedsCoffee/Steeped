@@ -512,10 +512,24 @@ class _PercolateBookScreenState extends ConsumerState<PercolateBookScreen> {
   /// Says this copy is of the same book as another in my library.
   Future<void> _join() async {
     final l10n = context.l10n;
-    final like = await percolatePick<PercolateBook>(context, [
+    // the likeliest first: a title that begins the same, then the same writer
+    String bare(PercolateBook b) =>
+        b.title.toLowerCase().split(RegExp(r'\s*[(\[:]')).first;
+    int unlikely(PercolateBook b) => bare(b) == bare(book)
+        ? 0
+        : b.authors.isNotEmpty && b.authors == book.authors
+        ? 1
+        : 2;
+    final others = [
       for (final b in _desk.titles.once(_desk.books.value))
-        if (b.id != book.id && (b.workId == null || b.workId != book.workId))
-          (b, [b.title, if (b.authors.isNotEmpty) b.authors].join(', ')),
+        if (b.id != book.id && (b.workId == null || b.workId != book.workId)) b,
+    ];
+    // gathered in turn, as a sort would not keep the library's order
+    final like = await percolatePick<PercolateBook>(context, [
+      for (var n = 0; n < 3; n++)
+        for (final b in others)
+          if (unlikely(b) == n)
+            (b, [b.title, if (b.authors.isNotEmpty) b.authors].join(', ')),
     ], title: l10n.percolateJoinTitle);
     if (like != null) await _restory(like.id);
   }
