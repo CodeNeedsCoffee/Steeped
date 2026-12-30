@@ -466,9 +466,12 @@ List<Widget> _found(
 
 /// Shelves of books from shops and libraries, and a search over all of them.
 class PercolateBrowseScreen extends StatefulWidget {
-  const PercolateBrowseScreen({required this.api, super.key});
+  const PercolateBrowseScreen({required this.api, this.search = '', super.key});
 
   final PercolateApi api;
+
+  /// What to look for straight away, if anything.
+  final String search;
 
   @override
   State<PercolateBrowseScreen> createState() => _PercolateBrowseScreenState();
@@ -493,6 +496,10 @@ class _PercolateBrowseScreenState extends State<PercolateBrowseScreen> {
     super.initState();
     unawaited(_wished.read());
     unawaited(_read());
+    if (widget.search.isNotEmpty) {
+      _search.text = widget.search;
+      unawaited(_ask());
+    }
   }
 
   @override

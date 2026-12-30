@@ -5785,6 +5785,12 @@ abstract class AppLocalizations {
   /// **'Close search'**
   String get percolateCloseSearch;
 
+  /// No description provided for @percolateFindToWish.
+  ///
+  /// In en, this message translates to:
+  /// **'Find “{words}” to wish for'**
+  String percolateFindToWish(String words);
+
   /// No description provided for @percolateNoMatches.
   ///
   /// In en, this message translates to:

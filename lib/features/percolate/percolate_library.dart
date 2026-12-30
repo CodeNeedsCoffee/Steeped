@@ -7,6 +7,8 @@ import '../../l10n/l10n.dart';
 import 'percolate_paper.dart';
 import 'percolate_api.dart';
 import 'percolate_book_menu.dart';
+import 'percolate_browse.dart';
+import 'percolate_social.dart';
 import 'percolate_desk.dart';
 import 'percolate_kept.dart';
 import 'percolate_ranges.dart';
@@ -589,9 +591,10 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
           ),
         ),
       ),
-      if (shown.isEmpty)
-        _note(narrowed ? l10n.percolateNoMatches : l10n.percolateNoBooks)
-      else if (_asList)
+      if (shown.isEmpty) ...[
+        _note(narrowed ? l10n.percolateNoMatches : l10n.percolateNoBooks),
+        ?_wishFor,
+      ] else if (_asList)
         PercolateSliverRows(count: shown.length, row: (i) => _row(shown[i]))
       else
         PercolateGrid(
@@ -623,6 +626,37 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
       key: _titles.once(value),
   };
 
+  /// Under a search that found nothing here: a way to wish for what was
+  /// typed, by looking for it in shops and libraries.
+  Widget? get _wishFor {
+    if (!_looking || widget.offline) return null;
+    final words = _search.trim();
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: PercolateMainButton(
+          icon: Icons.search,
+          label: context.l10n.percolateFindToWish(words),
+          onPressed: () => unawaited(_findToWish(words)),
+        ),
+      ),
+    );
+  }
+
+  /// Where the server can't look books up, the wish is typed in.
+  Future<void> _findToWish(String words) async {
+    final can = await widget.api.features(); // which never fails
+    if (!mounted) return;
+    if (!can.browse) {
+      await percolateTypeWish(context, widget.api, title: words);
+      return;
+    }
+    await percolateOpen(
+      context,
+      PercolateBrowseScreen(api: widget.api, search: words),
+    );
+  }
+
   List<Widget> _gathered(Map<String, List<PercolateBook>> groups, bool series) {
     final l10n = context.l10n;
     if (groups.isEmpty) {
@@ -632,6 +666,7 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
               ? l10n.percolateNoMatches
               : l10n.percolateNoBooks,
         ),
+        ?_wishFor,
       ];
     }
     final all = _once(groups).entries.toList();
@@ -759,8 +794,15 @@ class _PercolateLibraryState extends ConsumerState<PercolateLibrary> {
       ];
       return rows.isNotEmpty
           ? _rows(rows)
-          : _note(
-              _looking ? l10n.percolateNoMatches : l10n.percolateNoCollections,
+          : SliverMainAxisGroup(
+              slivers: [
+                _note(
+                  _looking
+                      ? l10n.percolateNoMatches
+                      : l10n.percolateNoCollections,
+                ),
+                ?_wishFor,
+              ],
             );
     },
   );

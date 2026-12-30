@@ -3362,6 +3362,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get percolateCloseSearch => 'Close search';
 
   @override
+  String percolateFindToWish(String words) {
+    return 'Find “$words” to wish for';
+  }
+
+  @override
   String get percolateNoMatches =>
       'Nothing matches. Remove a filter or try fewer words.';
 
