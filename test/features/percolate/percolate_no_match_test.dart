@@ -33,7 +33,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'legends and lattes');
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Find “legends and lattes” to wish for'));
+    await tester.tap(find.text('Add “legends and lattes” to your wish list'));
     await tester.pumpAndSettle();
     final found = tester.widget<PercolateBrowseScreen>(
       find.byType(PercolateBrowseScreen),

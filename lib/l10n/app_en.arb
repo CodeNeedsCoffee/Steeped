@@ -1672,7 +1672,7 @@
   "percolateShowCovers": "Show as covers",
   "percolateSearchHint": "Title, author, series, narrator or tag",
   "percolateCloseSearch": "Close search",
-  "percolateFindToWish": "Find “{words}” to wish for",
+  "percolateFindToWish": "Add “{words}” to your wish list",
   "@percolateFindToWish": {"placeholders": {"words": {"type": "String"}}},
   "percolateNoMatches": "Nothing matches. Remove a filter or try fewer words.",
   "percolateNoCollections": "No collections yet.",

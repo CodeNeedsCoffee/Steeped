@@ -3363,7 +3363,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String percolateFindToWish(String words) {
-    return 'Find “$words” to wish for';
+    return 'Add “$words” to your wish list';
   }
 
   @override

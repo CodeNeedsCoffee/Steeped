@@ -5788,7 +5788,7 @@ abstract class AppLocalizations {
   /// No description provided for @percolateFindToWish.
   ///
   /// In en, this message translates to:
-  /// **'Find “{words}” to wish for'**
+  /// **'Add “{words}” to your wish list'**
   String percolateFindToWish(String words);
 
   /// No description provided for @percolateNoMatches.
