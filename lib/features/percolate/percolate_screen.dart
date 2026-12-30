@@ -1211,15 +1211,6 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
         root: true,
         titleWidget: _switcher(),
         actions: [
-          if (_books.isNotEmpty)
-            IconButton(
-              tooltip: l10n.percolateSearch,
-              icon: const Icon(Icons.search),
-              onPressed: () {
-                _show(1);
-                setState(() => _finding = true);
-              },
-            ),
           if (!_offline) ...[_flame(), _bell()],
           _avatar(),
         ],
