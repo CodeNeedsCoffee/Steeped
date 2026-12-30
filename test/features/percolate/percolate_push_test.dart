@@ -85,4 +85,23 @@ void main() {
     expect(server.last('DELETE', '/rest/v1/devices').query['id'], isNotNull);
     expect(push.forgotten, isTrue);
   });
+
+  test('a phone is registered again when the app opens', () async {
+    final server = FakeServer({
+      'GET /rest/v1/preferences': [
+        {
+          'notify': ['jam'],
+        },
+      ],
+    });
+    await percolateKeepPush(fakeApi(server), _Push());
+    final token = server.last('POST', '/rest/v1/push_tokens').body! as Map;
+    expect(token['token'], 'fcm-1');
+  });
+
+  test('a phone nobody chose anything for is left alone', () async {
+    final server = FakeServer();
+    await percolateKeepPush(fakeApi(server), _Push());
+    expect(server.changes, isEmpty);
+  });
 }

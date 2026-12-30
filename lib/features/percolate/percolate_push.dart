@@ -105,6 +105,18 @@ Future<bool> percolateRegisterPush(PercolateApi api, PercolatePush push) async {
   return true;
 }
 
+/// Registers this phone again for an account that chose to be told things. The
+/// choices belong to the account and outlive the phone's address, which goes
+/// with a reinstall or a sign-out, and Google and Apple change it now and then.
+Future<void> percolateKeepPush(PercolateApi api, PercolatePush push) async {
+  try {
+    if (!await push.available() || (await api.notifyChoices()).isEmpty) return;
+    await percolateRegisterPush(api, push);
+  } on PercolateException {
+    // tried again the next time the app opens
+  }
+}
+
 /// Stops notifications to this phone, before signing out. [keepPhone] leaves
 /// the phone's address alone, for the other accounts still using it.
 Future<void> percolateForgetPush(

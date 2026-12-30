@@ -486,6 +486,7 @@ class _PercolateScreenState extends ConsumerState<PercolateScreen> {
     }
     _step = _Step.library;
     await _loadBooks();
+    unawaited(percolateKeepPush(_api, ref.read(percolatePushProvider)));
     if (_fresh) {
       _fresh = false;
       unawaited(_askAlerts());
