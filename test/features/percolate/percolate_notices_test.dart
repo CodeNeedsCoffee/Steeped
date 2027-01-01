@@ -10,10 +10,10 @@ class _Api extends PercolateApi {
 
   @override
   Future<List<PercolateNotice>> notices() async => [
-    for (final event in ['friend.request', 'something.new'])
+    for (final event in ['friend.request', 'wish.filled', 'something.new'])
       PercolateNotice(
         event: event,
-        data: const {'name': 'Ana'},
+        data: const {'name': 'Ana', 'title': 'Dune', 'book_id': 'b1'},
         at: DateTime(2030),
         read: false,
       ),
@@ -37,7 +37,8 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('Ana wants to be friends'), findsOneWidget);
-    expect(find.byType(PercolateRow), findsOneWidget);
+    expect(find.text('From your wish list: Dune is here'), findsOneWidget);
+    expect(find.byType(PercolateRow), findsNWidgets(2));
     expect(api.marked, isTrue);
   });
 }

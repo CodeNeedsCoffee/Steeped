@@ -77,7 +77,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -85,7 +86,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -3949,6 +3952,12 @@ abstract class AppLocalizations {
   /// **'Out now: {title}'**
   String percolateNoticeOut(String title);
 
+  /// No description provided for @percolateNoticeWish.
+  ///
+  /// In en, this message translates to:
+  /// **'From your wish list: {title} is here'**
+  String percolateNoticeWish(String title);
+
   /// No description provided for @percolateNoticeServerDown.
   ///
   /// In en, this message translates to:
@@ -4128,6 +4137,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'New checkpoints in your circles'**
   String get percolateAlertCheckpoints;
+
+  /// No description provided for @percolateAlertWishes.
+  ///
+  /// In en, this message translates to:
+  /// **'Books you wished for arrive'**
+  String get percolateAlertWishes;
 
   /// No description provided for @percolateAlertReleases.
   ///

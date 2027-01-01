@@ -12,6 +12,7 @@ List<(String, String)> _alertKinds(AppLocalizations l10n, bool admin) => [
   ('jam', l10n.percolateAlertJams),
   ('tandem', l10n.percolateAlertTandem),
   ('checkpoint', l10n.percolateAlertCheckpoints),
+  ('wish', l10n.percolateAlertWishes),
   ('release', l10n.percolateAlertReleases),
   ('rating', l10n.percolateAlertRatings),
   if (admin) ('server', l10n.percolateAlertServer),

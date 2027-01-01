@@ -24,6 +24,7 @@ String? percolateNoticeText(AppLocalizations l10n, PercolateNotice notice) {
     ),
     'release.announced' => l10n.percolateNoticeAnnounced(data('title')),
     'release.out' => l10n.percolateNoticeOut(data('title')),
+    'wish.filled' => l10n.percolateNoticeWish(data('title')),
     'server.down' => l10n.percolateNoticeServerDown,
     'job.failed' => l10n.percolateNoticeJobFailed(data('kind')),
     'admin.test' => l10n.percolateNoticeTest,
@@ -64,6 +65,10 @@ Future<void> Function()? percolateNoticeOpens(
       });
     case 'release.announced' || 'release.out':
       return () => percolateOpen(context, PercolateReleasesScreen(api: api));
+    case 'wish.filled':
+      final open = percolateOpensBook(context, api, id: '${data['book_id']}');
+      // one that came a moment ago may not be in the library here yet
+      return () async => open == null ? show(0) : open();
     default:
       return null;
   }

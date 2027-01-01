@@ -2313,6 +2313,11 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String percolateNoticeWish(String title) {
+    return 'From your wish list: $title is here';
+  }
+
+  @override
   String get percolateNoticeServerDown => 'The server has stopped answering';
 
   @override
@@ -2411,6 +2416,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get percolateAlertCheckpoints => 'New checkpoints in your circles';
+
+  @override
+  String get percolateAlertWishes => 'Books you wished for arrive';
 
   @override
   String get percolateAlertReleases => 'Releases you are waiting for';
